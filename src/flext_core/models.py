@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """DDD base models with Pydantic v2 validation and dispatcher-first CQRS.
 
 Expose ``FlextModels`` as the façade for entities, value objects, aggregates,

@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """FLEXT Core Constants - Thin MRO Facade.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.

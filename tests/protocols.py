@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Protocol definitions for flext-core tests.
 
 Provides TestsFlextProtocols, extending TestsFlextProtocols with flext-core-specific

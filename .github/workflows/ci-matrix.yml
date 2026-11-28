@@ -81,7 +81,7 @@ jobs:
           -e GITHUB_TOKEN
           -w /workspace/flext-core
           ci-matrix-${{ matrix.distro }}
-          bash -ec 'make setup && make check CHECK_PHASE=primary'
+          bash -ec 'make setup && make check'
   # End SECTION: distro-matrix
 
   # === SECTION: macos (managed) ===
@@ -113,8 +113,8 @@ jobs:
       # context): the matrix never keeps its own verb list.
       - name: Lifecycle acceptance
         run: |
-          CI=Y make setup
-          CI=Y make check CHECK_PHASE=primary
+          make setup
+          make check
   # End SECTION: macos
 
   # === SECTION: windows (managed) ===
@@ -147,6 +147,6 @@ jobs:
       - name: Lifecycle acceptance
         shell: bash
         run: |
-          CI=Y make setup
-          CI=Y make check CHECK_PHASE=primary
+          make setup
+          make check
 # End SECTION: windows

@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Constants for flext-core tests.
 
 MRO-composed constants facade — all constants defined in _constants/ mixins.
