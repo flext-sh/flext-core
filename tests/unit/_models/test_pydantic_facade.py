@@ -346,6 +346,13 @@ class TestsFlextCorePydanticDeclarations:
             ),
             eq=expected,
         )
+        consumer: p.BaseModel = payload
+        tm.that(
+            u.type_adapter(TypeForm(t.JsonDict)).validate_json(
+                consumer.model_dump_json(by_alias=True, exclude_computed_fields=True)
+            ),
+            eq={"value": payload.value},
+        )
 
     @staticmethod
     def test_secret_str_field_hides_value_and_round_trips() -> None:
