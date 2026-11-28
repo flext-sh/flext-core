@@ -1,4 +1,4 @@
-<!-- AUTO-GENERATED FILE — regenerate through `make gen` from the workspace root. -->
+<!-- AUTO-GENERATED FILE — regenerate through `make check` from the workspace root. -->
 <!-- Source of truth: `<workspace-root>/docs/guides/skill-automation-pattern.md`; adjust that workspace source, never this member projection. -->
 
 # flext-core - Skill Automation Pattern
@@ -52,15 +52,13 @@ Run only from the workspace root:
 ```bash
 make setup
 make help
-make gen
+make check
 make mod
-make gen
-make gen
-make fix
-make fmt
+make check
+make check
 make check
 make tests
-make gen
+make check
 ```
 
 The final generation run proves the fixed point. `make mod` owns structural

@@ -28,7 +28,7 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
     # packages: read only for distributions declared in codegen
-    # ci_package_registry_read: make gen/check resolve their GitHub Packages.
+    # ci_package_registry_read: make check/check resolve their GitHub Packages.
     permissions:
       contents: read
     # Why: GitHub-hosted runners share egress IPs, so the unauthenticated
@@ -124,7 +124,7 @@ jobs:
 
 
       - name: Generate documentation
-        run: make gen
+        run: make check
 
       - name: Build site
         run: make build
