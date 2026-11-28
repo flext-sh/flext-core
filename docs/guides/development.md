@@ -1,9 +1,11 @@
-<!-- AUTO-GENERATED FILE — regenerate through `make gen` from the workspace root. -->
+<!-- AUTO-GENERATED FILE — regenerate through `make check` from the workspace root. -->
 <!-- Source of truth: `<workspace-root>/docs/guides/development.md`; adjust that workspace source, never this member projection. -->
 
 # flext-core - Development
 
 > Project profile: `flext-core`
+
+<!-- Revision 2026-11-28.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -30,8 +32,8 @@ make setup
 make help
 ```
 
-Use only verbs printed by `make help`. Do not add project, file, pattern, changed-only,
-fix, or phase selectors to narrow a standard verb.
+Use only verbs printed by `make help`. Do not add undeclared project, file,
+pattern, changed-only, fix, or phase selectors to narrow a standard verb.
 
 ## Forward workflow
 
@@ -44,20 +46,10 @@ fix, or phase selectors to narrow a standard verb.
 4. Regenerate every managed projection from its source.
 5. Run the native gates without bypassing their orchestration.
 
-```bash
-make gen
-make mod
-make gen
-make gen
-make fix
-make fmt
-make check
-make tests
-make gen
-```
-
-The final generation run proves the fixed point. The test verb always retains and uses
-Testmon; a direct test-runner invocation is invalid evidence.
+Follow the [workspace validation cycle](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test)
+for setup, unchanged-input convergence, public runtime, tests and integration.
+Semantic refactoring runs only when required by the admitted change. The test verb
+retains and uses Testmon; a direct test-runner invocation is invalid evidence.
 
 ## Architecture and tests
 
@@ -77,7 +69,7 @@ Testmon; a direct test-runner invocation is invalid evidence.
 ## Documentation ownership
 
 Root guides are the writable source for generated member guides. Update the root source,
-then use `make gen`; never hand-edit generated copies.
+then run `make check`; never hand-edit generated copies.
 
 ## Related guides
 

@@ -86,11 +86,11 @@ jobs:
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
       - name: Boot
-        run: make setup
+        run: CI=Y make setup
       - name: Release plan and guard
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: make release-plan
+        run: CI=Y make release-plan
       - name: Save tool caches
         # Native cache action access mode remains authoritative before upload.
         # Only branch pushes and explicit dispatch publish. A pull request

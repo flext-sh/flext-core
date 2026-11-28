@@ -1,9 +1,11 @@
-<!-- AUTO-GENERATED FILE — regenerate through `make gen` from the workspace root. -->
+<!-- AUTO-GENERATED FILE — regenerate through `make check` from the workspace root. -->
 <!-- Source of truth: `<workspace-root>/docs/guides/testing.md`; adjust that workspace source, never this member projection. -->
 
 # flext-core - Testing
 
 > Project profile: `flext-core`
+
+<!-- Revision 2026-11-28.2; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -84,7 +86,7 @@ unchecked mapping, cast, or alternate model to satisfy the checker.
 
 ## Canonical execution
 
-Run tests only through the dispatcher at the workspace root:
+Run tests only through the selected repository's Make dispatcher:
 
 ```bash
 make tests
@@ -98,18 +100,18 @@ with a file or narrower directory. The runner accounts for collection, selection
 execution and declared exclusions through its existing typed receipts. Never
 clear or replace the database, or invoke the underlying runner directly.
 
-The supported Testmon environment combines installed toolchain provenance with current
-`config/*.yaml` content. Declare additional template and resource directories in the
-workspace manifest's `test_inputs.templates` and `test_inputs.resources`. Declare
-behavior-affecting environment variable names in `test_inputs.environment`; only their
-digests enter the environment identifier, never their values. Missing and empty values
-remain distinct. Directory creation, removal, and content changes invalidate the
-selection conservatively while preserving the same external database. Each downstream
-workspace owns its own declarations; the infrastructure template catalog does not stand
-in for downstream inputs. Declared directories use the existing authenticated physical
-inventory contract: symbolic links and multiply linked files fail explicitly. This is
-not an unrestricted filesystem dependency scanner; declare physical source inputs and
-repair the inventory owner if a legitimate native consumer requires another shape.
+The supported Testmon environment combines installed toolchain provenance, the
+elected pytest policy and the marker scope. Separating marker scopes preserves
+executions that another scope deselects. Configuration edits do not otherwise name
+a new environment: the existing recorder tracks the config files a test opens and
+the typed config leaves it reads, so changed inputs reselect their consumers while
+the persistent database remains available. The pytest policy itself keys the
+environment because it shapes the run rather than an individual test's behavior.
+
+`make.testmon_cache` owns the database filename and config-receipt directory. Both
+live in the elected fixture checkout when one supplies the run, otherwise in the repository
+checkout. The [config-receipt contract](#execution-budgets-and-the-shared-runner)
+explains how those reads affect incremental selection.
 
 For an explicitly requested complete execution, use:
 
@@ -117,12 +119,9 @@ For an explicitly requested complete execution, use:
 make tests-full
 ```
 
-`make tests-full` executes the complete applicable population once, without
-Testmon or a preliminary incremental run. It does not load the Testmon plugin,
-pass its options or database environment, acquire its lease, inspect or modify
-its database, or publish a cache receipt. The existing database remains untouched
-for later `make tests` runs. This is the latest operator clarification of
-2026-10-28, recorded in
+`make tests-full` executes the complete applicable population once without a
+preliminary incremental run, and records the execution in Testmon for later
+incremental runs. This is the 2026-11-19 amendment in
 ADR-029.
 Both operations retain source admission, runtime/input identity, applicability,
 original failures and the complete invocation deadline. Full execution is not
@@ -159,8 +158,8 @@ runner that violates this contract is repaired at its owner and rerun through Ma
 Each phase retains its mode, raw process outcome, collection manifest, and
 diagnostics. The latest receipt names the current attempt even when collection fails.
 Incremental phases retain their database and cache accounting. Full phases record
-no Testmon database, lease or cache publication and reconcile execution against
-their complete applicable inventory.
+their Testmon database and reconcile execution against their complete applicable
+inventory; a cache hit does not establish full execution.
 Warning totals include selection, inventory, and suite occurrences, with blocking and
 explicitly suspended warnings reported separately. The existing non-strict MRO
 enforcement suspension remains visible in those receipts. Unexpected skips block
@@ -192,15 +191,23 @@ of an earlier command. Use the existing typed receipt owner to retain each phase
 identity and outcome. Administrative PR integration does not replace native runtime,
 lint, type, coverage, or post-merge proof.
 
-Run the complete verification gate through the same dispatcher:
+Run the complete verification phase through the same dispatcher:
 
 ```bash
-make check
+make check CHECK_PHASE=complete
 ```
 
-The checker evaluates the current declared repository. An omitted project selection
-never expands to nested members; a root without project metadata fails even if it
-contains declared members. Fleet orchestration invokes each repository's own lifecycle.
+Bare `make check` selects the primary prerequisites. The complete phase retains
+the invocation context's gate partition and, outside the commit-hook context,
+adds projection and documentation validation. Local convergence and the CI/commit
+boundaries follow the check-phase contract.
+
+The lower-level checker resolves `scope=self` with no project selection to the
+current declared repository; a root without project metadata fails even if it
+contains declared members. The public `make check` route explicitly captures
+`scope=all`, including governed members. The
+workspace scope contract
+separates that inventory from projection and documentation scopes.
 
 Conformance can explicitly select multiple repository owners for one generation
 transaction. Lazy-init opens a separate Rope index for each selected owner and combines
@@ -209,7 +216,7 @@ scan to include submodules. A module target must resolve in exactly one selected
 Missing or ambiguous targets fail before publication, and repeated generation verifies
 the complete selected set.
 
-Run the declared operation without selectors. If a required workflow is missing,
+Use only the inputs declared for the operation. If a required workflow is missing,
 repair its existing owner and rerun the standard verb; do not introduce a parallel
 diagnostic command or revive retired aliases.
 
@@ -219,7 +226,7 @@ Member copies of this guide are generated projections. Change this root source a
 regenerate from the workspace root:
 
 ```bash
-make gen
+make check
 ```
 
 Do not edit a member projection by hand.
@@ -229,8 +236,9 @@ Do not edit a member projection by hand.
 Budgets are configuration-owned by `flext-infra/src/flext_infra/config/tooling.yaml`:
 `ordinary-timeout-seconds` (2 s) measures the test call, `slow-timeout-seconds`
 (20 s) applies to `slow` and the heavy capability markers, and
-`run-timeout-seconds` (240 s) is the fleet-wide suite clock — one invocation owns one
-budget across every member suite, and a per-member reset is rejected.
+`run-timeout-seconds` (240 s) is the per-member suite clock — each member owns its
+own budget from the moment it is dispatched, and a shared clock that leaves later
+members only the budget their predecessors did not spend is rejected.
 `harness-run-timeout-seconds` (fleet default 240 s) is the suite clock of
 `make tests-harness`, which also pays for the provisioning its harness fixtures
 own; a repository whose measured harness needs more declares it in its own
@@ -239,6 +247,22 @@ session setup, fixture teardown and plugin bookkeeping belong to the suite deadl
 item budget never pays for them. A test that starts a child process is a
 process-boundary test and carries the `slow` marker instead of straining the ordinary
 budget.
+
+At the suite deadline the runner sends SIGINT, then SIGTERM and SIGKILL at
+fractions of `termination-grace-seconds`. That reserve is what lets each worker
+flush its pending Testmon results and publish its profile before it is killed; a
+reserve too short loses both.
+
+`make tests` selects only the tests affected by a change. Besides the Python lines
+a test executes, Testmon records the config leaves the test reads: one receipt per
+leaf in the `config_receipts_directory` that `codegen.yaml` declares beside the
+Testmon database. Editing a YAML value then reselects only that value's consumers;
+without receipts every test depends on every config file and each run reselects
+the whole suite. A fresh checkout starts with an empty database, so its first
+runs select everything; each run stores the results its workers flushed, and the
+selection shrinks until a run fits the suite budget. Slow tests delay that warm-up
+directly, which is why a test over the ordinary budget is fixed or marked `slow`,
+never left to consume the suite clock.
 
 CLI coverage runs in-process through `u.Tests.cli_in_process`, which owns stream
 capture, the environment scope and termination-handler restoration; the caller keeps
