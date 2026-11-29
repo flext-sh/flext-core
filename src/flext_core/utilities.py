@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """FlextUtilities - Pure Facade for FLEXT Utility Classes.
 
 Runtime alias u: flat namespace via inheritance from _utilities/* subclasses.

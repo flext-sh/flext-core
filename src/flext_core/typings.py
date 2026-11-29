@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Type aliases and generics for the FLEXT ecosystem - Thin MRO Facade.
 
 Zero internal imports - depends only on stdlib, pydantic, pydantic-settings.
