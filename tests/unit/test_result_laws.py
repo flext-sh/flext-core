@@ -249,7 +249,17 @@ class TestsFlextCoreResultAlgebra:
         tm.that(chained.value, eq=x)
 
     @staticmethod
-    @given(err=st.text(min_size=1, max_size=50))
+    @given(
+        err=st.text(
+            # Draw Unicode scalars without building Hypothesis's UTF-8 lookup.
+            alphabet=st.one_of(
+                st.integers(min_value=0, max_value=0xD7FF),
+                st.integers(min_value=0xE000, max_value=0x10FFFF),
+            ).map(chr),
+            min_size=1,
+            max_size=50,
+        ),
+    )
     @settings(max_examples=50)
     def test_error_propagates_unchanged_through_map(err: str) -> None:
         """Test error propagates unchanged through map."""
