@@ -200,6 +200,16 @@ class TestsFlextCoreLazyMembers:
         "root = Root()\n"
     )
 
+    @staticmethod
+    def test_public_lazy_global_value_alias_resolves_on_cold_import() -> None:
+        """The public runtime alias includes the actual deferred-instance owner."""
+        probe = (
+            "from typing import get_args\n"
+            "from flext_core import FlextLazyInstance, t\n"
+            "assert FlextLazyInstance in get_args(t.ModuleGlobalValue.__value__)\n"
+        )
+        tm.ok(u.Cli.run((sys.executable, "-c", probe)))
+
     def test_deferred_instance_publishes_its_root_on_first_read(
         self,
         tmp_path: Path,
