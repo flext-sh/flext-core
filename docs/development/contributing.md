@@ -151,8 +151,8 @@ make test  # Full test suite with coverage
 
 # Quick validation during development
 make check # All read-only gates
-make fmt   # Auto-format code
-make fix   # Auto-fix findings (markdown, smells)
+make check   # Auto-format code
+make check   # Auto-fix findings (markdown, smells)
 ```
 
 ### Testing

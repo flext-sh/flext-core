@@ -1496,7 +1496,7 @@ _builtin_clean_generated: _builtin_require_interpreter
 # counts against a budget. GEN_PROFILE=1 / MOD_PROFILE=1 capture cProfile.
 GEN_PROFILE ?=
 MOD_PROFILE ?=
-# Check profiling is opt-in like generation (CHECK_PROFILE=1 make check).
+# Check profiling is opt-in like generation (make check).
 CHECK_PROFILE ?=
 
 # Generation rewrites .envrc projections, so on a host it re-authorizes direnv
