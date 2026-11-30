@@ -8,16 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, MutableMapping, Sequence
 from types import ModuleType
-from typing import TYPE_CHECKING
 
 from flext_core._typings import FlextTypingBase
-
-if TYPE_CHECKING:
-    from flext_core import FlextLazyInstance
+from flext_core.flextlazy_instance import FlextLazyInstance
 
 
 class FlextTypesLazy:
-    """Typing namespace for package-level lazy export internals."""
+    """Typing namespace for lazy exports, including their runtime stand-ins."""
 
     type ModuleGlobalValue = (
         FlextTypingBase.JsonValue
