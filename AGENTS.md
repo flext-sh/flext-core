@@ -30,7 +30,7 @@ pure cooperative MRO and exposes `core = FlextCore.fetch_global()`.
 - `lazy.py` (`FlextLazy`) builds the PEP-562 export map used by every generated
   `__init__`.
 - Never hand-edit `__init__.py` or `# AUTO-GENERATED` facet roots; their exports are
-  changed at the source owner and published through `make gen`.
+  changed at the source owner and published through `make check`.
 - Family part names are not semantic responsibilities. Reorganize them through
   `make mod`, updating the MRO and all public lazy exports in the same candidate, per
   [FLEXT ADR-028 Decisions 17–18](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md#decision-17)
