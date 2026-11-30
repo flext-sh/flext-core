@@ -101,6 +101,7 @@ class FlextProtocolsPydantic:
             exclude: set[str] | None = None,
             by_alias: bool | None = None,
             exclude_none: bool = False,
+            exclude_computed_fields: bool = False,
             round_trip: bool = False,
         ) -> str:
             """Serialize through the native JSON options structural consumers use."""

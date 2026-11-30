@@ -5,6 +5,8 @@
 
 > Project profile: `flext-core`
 
+<!-- Revision 2026-11-28.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Ownership order](#ownership-order)
@@ -196,33 +198,24 @@ assertion that acquisition or publication is already active. CRG creates its own
 wiki; AI Hub authenticates its publication and Infra consumes that artifact in
 the same documentation inventory. Do not copy the graph storage into `docs/`.
 
-Run each public command separately with the operator's timeout and the project's
-environment. For example:
+Run each declared public verb from the active worktree root in its owned runtime.
+Execution deadlines and admission remain owned by the typed Make/tooling policy
+and the [canonical commands rule](https://github.com/datacosmos-br/agents/blob/dev/rules/workflow/canonical-commands.md);
+this guide does not maintain another timeout wrapper or copy their configured limits.
 
-```bash
-rtk proxy timeout --signal=TERM --kill-after=5s 60s direnv exec . make setup
-rtk proxy timeout --signal=TERM --kill-after=5s 60s direnv exec . make check
-rtk proxy timeout --signal=TERM --kill-after=5s 60s direnv exec . make build
-```
-
-Generation/build do not replace the required format, fix, mod, check and test
-cycle. Verify rendered API signatures, docstrings, cross-references and local
+Generation and build do not replace the
+[workspace validation cycle](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test).
+Verify rendered API signatures, docstrings, cross-references and local
 llms artifacts with the real site consumer before claiming documentation delivery.
 
 ## Apply and validate
 
-Run configuration propagation and validation from the workspace root:
-
-```bash
-make check
-make check
-make tests
-make check
-```
-
-The second generation run must be a fixed point. Test validation retains the canonical
-Testmon cache. Do not invoke underlying tools or add project, file, pattern, phase, fix,
-or changed-only selectors.
+Follow that validation cycle from the active worktree root after configuration
+changes. Setup precedes local `make check`, which owns projection convergence;
+`make mod` applies only to admitted semantic refactoring. Prove unchanged inputs
+before public runtime and final tests. Test validation retains the canonical
+Testmon cache. Do not invoke underlying tools or add undeclared project, file,
+pattern, phase, fix, or changed-only selectors.
 
 Warnings, missing tools, stale projections, and empty output are failures. Fix their
 canonical owner and rerun the same root verb.

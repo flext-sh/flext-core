@@ -5,6 +5,8 @@
 
 > Project profile: `flext-core`
 
+<!-- Revision 2026-11-28.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Ownership](#ownership)
@@ -47,24 +49,12 @@ hardcoded project-owned values are prohibited.
 
 ## Canonical execution
 
-Run only from the workspace root:
+Follow the [workspace validation cycle](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test)
+from the active worktree root. It owns setup, unchanged-input convergence, public
+runtime, tests and integration. Use `make mod` only for the admitted structural
+transformation and its declared selection; no direct script or tool invocation is
+valid. `make tests` retains Testmon.
 
-```bash
-make setup
-make help
-make check
-make mod
-make check
-make check
-make check
-make tests
-make check
-```
-
-The final generation run proves the fixed point. `make mod` owns structural
-transformations; no direct script or tool invocation is valid. `make tests` always
-retains Testmon.
-
-Do not add project, file, pattern, action, phase, fix, or changed-only selectors. A
-missing capability is implemented at the canonical Make/flext-infra owner before the
-declared verb is rerun.
+Do not add undeclared project, file, pattern, action, phase, fix, or changed-only
+selectors. A missing capability is implemented at the canonical Make/flext-infra
+owner before the declared verb is rerun.

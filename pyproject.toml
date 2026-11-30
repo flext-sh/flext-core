@@ -64,6 +64,8 @@ Repository = "https://github.com/flext-sh/flext-core"
 
 [dependency-groups]
 dev = [
+  "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
+  "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
   "properdocs>=1.6.7",
   "types-networkx",
   "mkdocstrings-python>=2.0.9",
@@ -542,6 +544,8 @@ link-mode = "clone"
 override-dependencies = [
   "rope @ git+https://github.com/marlon-costa-dc/rope.git@ecdee0efcbfa1bbdbd070218de3c39716b0299aa",
   "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
+  "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
+  "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
 ]
 [[tool.uv.cache-keys]]
 file = "pyproject.toml"
@@ -561,10 +565,20 @@ dependencies = ["flext-core"]
 [tool.uv.exclude-dependencies.package]
 name = "flext-cli"
 
+[[tool.uv.exclude-dependencies]]
+dependencies = ["flext-core"]
+
+[tool.uv.exclude-dependencies.package]
+name = "flext-infra"
+
+[[tool.uv.exclude-dependencies]]
+dependencies = ["flext-core"]
+
+[tool.uv.exclude-dependencies.package]
+name = "flext-tests"
+
 [tool.uv.exclude-newer-package]
 soupsieve = false
-
-[tool.uv.sources]
 
 [tool.bandit]
 severity = "MEDIUM"
