@@ -14,7 +14,7 @@ repos:
         name: make setup
         language: system
         entry: >-
-          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); unset MAKEFLAGS; CI=C make setup'
+          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); unset MAKEFLAGS; make setup'
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
@@ -23,7 +23,7 @@ repos:
         name: make check CHECK_PHASE=primary
         language: system
         entry: >-
-          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); unset MAKEFLAGS; CI=C make check CHECK_PHASE=primary'
+          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); unset MAKEFLAGS; make check CHECK_PHASE=primary'
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
