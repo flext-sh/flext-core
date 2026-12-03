@@ -58,9 +58,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ github.sha }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ github.sha }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
       # An attached member builds from its workspace checkout, whose root lock
       # it installs, and runs its own verbs from its member directory.
@@ -105,9 +107,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ github.sha }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ github.sha }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
       # The ordered public acceptance steps (make.lifecycle_steps, ci
       # context): the matrix never keeps its own verb list.
@@ -138,9 +142,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ github.sha }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ github.sha }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
       # The ordered public acceptance steps (make.lifecycle_steps, ci
       # context): the matrix never keeps its own verb list.

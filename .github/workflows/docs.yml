@@ -12,7 +12,7 @@ name: Docs
       - "pyproject.toml"
 
       - ".github/workflows/docs.yml"
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions: {}
 
@@ -53,9 +53,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ github.sha }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ github.sha }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
 
       # Why: a cold runner re-downloaded every locked Mise tool
@@ -126,9 +128,12 @@ jobs:
       - name: Build site
         run: make build
 
-      # One check per run, on the tree the site was built from.
-      - name: Check documentation and projections
-        run: make check
+      # One check per run, on the tree the site was built from. The primary
+      # phase is the only checker phase CI runs; the complete phase is the
+      # operator-reserved on-demand local form and is never a CI step
+      # (operator 2026-12-01).
+      - name: Check documentation sources
+        run: make check CHECK_PHASE=primary
 
       # The site artifact exists only to feed deploy on main; an integration
       # push proves the build and uploads nothing.
@@ -163,7 +168,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: docs-reports
-          # Structured docs reports only — omit raw docs log trees that may carry
+          # Structured docs and check reports only — omit raw log trees that may carry
           # env-derived secrets from lifecycle commands.
           path: |
             flext-core/.reports/**/audit-summary.json
@@ -174,6 +179,8 @@ jobs:
             flext-core/apps/*/.reports/**/audit-report.md
             flext-core/apps/*/.reports/**/validate-summary.json
             flext-core/apps/*/.reports/**/validate-report.md
+            flext-core/.reports/gates/**/check/**/*.sarif
+            flext-core/.reports/gates/**/check/**/*.md
           if-no-files-found: error
           # The allowlisted reports live under hidden .reports directories.
           # upload-artifact excludes hidden paths unless this is explicit.

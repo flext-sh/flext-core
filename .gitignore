@@ -59,6 +59,10 @@
 .codex/skills/core.gc-*
 .codex/skills/gascity.*
 .codex/skills/gc.*
+.opencode/skills/.gc-skill-ownership.json
+.opencode/skills/core.gc-*
+.opencode/skills/gascity.*
+.opencode/skills/gc.*
 
 # Gas City rig runtime and lane worktrees (runtime state, never source)
 .gc/
@@ -208,8 +212,6 @@ fix-report.json
 # Backup files inside allowed directories
 **/*.bak
 **/*.bak.*
-**/*.bkp
-**/*.bkp?
 **/*.backup
 **/*.orig
 **/*.md.backup
@@ -306,7 +308,6 @@ base.mk
 __pyrefly_virtual__/
 .benchmarks/
 .archive/
-.bkp/
 .cache/
 .dolt_dropped_databases/
 .doltcfg/

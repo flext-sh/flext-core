@@ -74,7 +74,9 @@ jobs:
     name: Validate exact release candidate
     needs: identity
     permissions:
+
       contents: read
+
 
     uses: ./.github/workflows/ci.yml
     with:
@@ -113,9 +115,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ needs.identity.outputs.ref }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ needs.identity.outputs.ref }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
       - name: Authorize release pushes to flext-core
         working-directory: .
@@ -178,7 +182,9 @@ jobs:
     name: Validate release pull request commit
     needs: version
     permissions:
+
       contents: read
+
 
     uses: ./.github/workflows/ci.yml
     with:
@@ -211,9 +217,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ needs.identity.outputs.ref }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ needs.identity.outputs.ref }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
       - name: Authorize release pushes to flext-core
         working-directory: .
