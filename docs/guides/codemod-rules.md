@@ -138,11 +138,15 @@ file; global utilities retain one document per file as ast-grep requires.
 Computed fact utilities are serialized into the staged scan by the same typed JSON
 owner; they carry facts only (names, paths, regular expressions of published
 identities), never a pattern or a law of their own.
-Authored catalogs, fixtures and snapshots keep their existing source format.
+Authored catalogs, fixtures and snapshots keep their existing source format. Scope and
+partition producers and rule election share one authenticated observation of the
+packaged catalog per workspace snapshot. A new snapshot reads the catalog again.
+Library member selectors keep their identities and match no names when the captured
+project has no Python files.
 This avoids runtime-value normalization and one file write per elected scan
 rule without changing native rule identities, scopes, bindings or diagnostics.
 Parsed authored catalogs are reused only in process memory, keyed by provider,
-resource paths and exact current contents. Planning always authenticates the
+resource paths and exact current contents. Each independent plan authenticates the
 current files before selecting that entry. Infra does not serialize its parsed
 catalog into a separate persistent cache; native tool caches keep their own
 contracts.
@@ -425,8 +429,9 @@ These laws are authored rules over computed facts, each with fixtures (epic
   reads are rewritten to the binding ADR-028 Decision 10 elects.
 - **Constant type sets.** `isinstance(value, <set>)` outside the constants family,
   when the set is exactly a declared tuple-of-classes constant, is replaced by that
-  constant. The constant is elected by value from the facade's facts; two unmarked
-  constants with the same set fail with both paths.
+  constant. The rule renderer resolves deferred constants through the facade's
+  lazy member owner before electing the set by value. Two unmarked constants
+  with the same set fail with both paths.
 - **No deprecation window in this pipeline.** Every consumer of a renamed or moved
   name in the governed roots is rewired in the same cutover, so no pass-through or
   compatibility read survives.
