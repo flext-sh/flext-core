@@ -70,35 +70,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      CI: Y
       GITHUB_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        working-directory: flext-core
     steps:
-      - name: Checkout workspace flext-sh/flext
+      - name: Checkout
         uses: actions/checkout@v7
         with:
-          repository: flext-sh/flext
-          ref: 0.12.0-dev
           submodules: recursive
+
           persist-credentials: false
+
           fetch-depth: 0
-      - name: Pin flext-core at the tested commit
-        working-directory: .
-        env:
-          TESTED_REF: ${{ inputs.ref || github.sha }}
-        run: |
-          set -eu
-          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
-          git -C "flext-core" checkout --detach FETCH_HEAD
+          ref: ${{ inputs.ref || github.sha }}
       # Why: GitHub runners expose umask 002, so git checkout materializes
       # group-writable modes (0664) for tracked files. Canonical Mise
       # artifacts demand exact modes (0o644) and the conform gate fails loud
       # on any drift, so checkout content is normalized to canonical modes
       # once, before any gate runs.
       - name: Normalize checkout modes
-        working-directory: .
         run: chmod -R go-w .
 
       # The runner's own temporary directory, emptied at every job boundary,
@@ -136,7 +124,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
@@ -150,15 +137,15 @@ jobs:
       # CI approval, one visible step per ci workflow row (setup -> check -> tests).
       - name: make setup (blocking)
         id: approval-setup
-        run: CI=Y make setup
+        run: make setup
       # CI approval, one visible step per ci workflow row (setup -> check -> tests).
-      - name: make check CHECK_PHASE=primary (blocking)
+      - name: make check (blocking)
         id: approval-check-primary
         # Every approval verb reports once setup provisioned the environment,
         # so one red verdict never hides the others; a declared requirement
         # (workflow requires) admits the step only after that verb is green.
         if: ${{ !cancelled() && steps.approval-setup.outcome == 'success' }}
-        run: CI=Y make check CHECK_PHASE=primary
+        run: make check
       # CI approval, one visible step per ci workflow row (setup -> check -> tests).
       - name: make tests (blocking)
         id: approval-tests-primary
@@ -166,7 +153,7 @@ jobs:
         # so one red verdict never hides the others; a declared requirement
         # (workflow requires) admits the step only after that verb is green.
         if: ${{ !cancelled() && steps.approval-setup.outcome == 'success' && steps.approval-check-primary.outcome == 'success' }}
-        run: CI=Y make tests
+        run: make tests
       # Reports exist once any approval row after setup executed, whichever
       # row failed first (a failed tests row skips every later check row);
       # uploading after a setup failure would only add a second, misleading error.
@@ -178,33 +165,35 @@ jobs:
           # Structured reports only — omit raw pytest/tool logs that may carry
           # connection strings or env-derived secrets from integration fixtures.
           path: |
-            flext-core/.reports/**/audit-summary.json
-            flext-core/.reports/**/audit-report.md
-            flext-core/.reports/**/validate-summary.json
-            flext-core/.reports/**/validate-report.md
-            flext-core/.reports/check/**/*.sarif
-            flext-core/.reports/check/**/*.md
-            flext-core/.reports/gates/**/original-receipt.json
-            flext-core/.reports/gates/**/check/**/*.sarif
-            flext-core/.reports/gates/**/check/**/*.md
-            flext-core/.reports/codegen-plan.json
-            flext-core/.reports/codegen-publication.json
-            flext-core/.reports/codegen-publication/**/*.json
-            flext-core/.reports/setup-operations/*.json
+            .reports/**/audit-summary.json
+            .reports/**/audit-report.md
+            .reports/**/validate-summary.json
+            .reports/**/validate-report.md
+            .reports/check/**/*.sarif
+            .reports/check/**/*.md
+            .reports/gates/**/original-receipt.json
+            .reports/gates/**/check/**/*.sarif
+            .reports/gates/**/check/**/*.md
+            .reports/codegen-plan.json
+            .reports/codegen-publication.json
+            .reports/codegen-publication/**/*.json
+            .reports/setup-operations/*.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
-      # Preserve declared gate and test receipts after an approval executes,
-      # including a later complete check or custom post-step failure. A setup
-      # failure alone leaves no gate receipts and must not trigger this upload.
+      # Preserve the declared gate receipts and the JUnit test receipt after
+      # the primary check or a custom step fails. Only these structured
+      # receipts are archived, never the raw test report tree (logs, profiles,
+      # coverage). A setup failure alone leaves no gate receipts and must not
+      # trigger this upload.
       - name: Upload gate receipts on failure
         if: ${{ failure() && (steps.approval-check-primary.outcome == 'success' || steps.approval-check-primary.outcome == 'failure' || steps.approval-tests-primary.outcome == 'success' || steps.approval-tests-primary.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: flext-gate-receipts-${{ github.job }}-${{ github.run_id }}
           path: |
-            flext-core/.reports/gates/**
-            flext-core/.reports/tests/**
+            .reports/gates/**
+            .reports/tests/**/junit.xml
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -230,7 +219,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
