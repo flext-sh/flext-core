@@ -95,7 +95,6 @@ jobs:
       contents: write  # Push the release/next lane.
       pull-requests: write  # Open or update the release pull request.
     env:
-      CI: Y
       # GitHub standard: the built-in GITHUB_TOKEN with the declared job
       # permissions (contents: write, pull-requests: write) opens and updates
       # the release pull request. version-ci validates its resulting HEAD
@@ -115,6 +114,7 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        shell: bash
         env:
           TESTED_REF: ${{ needs.identity.outputs.ref }}
         run: |
@@ -123,6 +123,7 @@ jobs:
           git -C "flext-core" checkout --detach FETCH_HEAD
       - name: Authorize release pushes to flext-core
         working-directory: .
+        shell: bash
         env:
           PUSH_TOKEN: ${{ github.token }}
         run: |
@@ -159,7 +160,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
@@ -201,7 +201,6 @@ jobs:
       contents: write # Push the release tag and create the GitHub release.
 
     env:
-      CI: Y
       GH_TOKEN: ${{ github.token }}
     defaults:
       run:
@@ -217,6 +216,7 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        shell: bash
         env:
           TESTED_REF: ${{ needs.identity.outputs.ref }}
         run: |
@@ -225,6 +225,7 @@ jobs:
           git -C "flext-core" checkout --detach FETCH_HEAD
       - name: Authorize release pushes to flext-core
         working-directory: .
+        shell: bash
         env:
           PUSH_TOKEN: ${{ github.token }}
         run: |
@@ -261,7 +262,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims

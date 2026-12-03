@@ -37,7 +37,6 @@ jobs:
     # backend in Sync workspace toolchain), and docs generation reads the
     # governed sibling repos. The job token authenticates both, as in CI.
     env:
-      CI: Y
       GITHUB_TOKEN: ${{ github.token }}
     defaults:
       run:
@@ -53,6 +52,7 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        shell: bash
         env:
           TESTED_REF: ${{ github.sha }}
         run: |
@@ -88,7 +88,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
@@ -118,7 +117,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
@@ -132,8 +130,8 @@ jobs:
       # phase is the only checker phase CI runs; the complete phase is the
       # operator-reserved on-demand local form and is never a CI step
       # (operator 2026-12-01).
-      - name: Check documentation sources
-        run: make check CHECK_PHASE=primary
+      - name: make check (blocking)
+        run: make check
 
       # The site artifact exists only to feed deploy on main; an integration
       # push proves the build and uploads nothing.

@@ -37,6 +37,8 @@
 */.hooks.json.agents-governance.json
 .claude/*.agents-governance.json
 .gemini/*.agents-governance.json
+.gemini/settings.json
+.gemini/hooks/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 
@@ -212,6 +214,9 @@ fix-report.json
 # Backup files inside allowed directories
 **/*.bak
 **/*.bak.*
+**/*.bkp
+**/*.bkp?
+**/*.bkp.*
 **/*.backup
 **/*.orig
 **/*.md.backup
@@ -308,6 +313,7 @@ base.mk
 __pyrefly_virtual__/
 .benchmarks/
 .archive/
+.bkp/
 .cache/
 .dolt_dropped_databases/
 .doltcfg/

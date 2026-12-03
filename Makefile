@@ -13,9 +13,26 @@
 
 override SHELL := /bin/sh
 
-# Normalize the GitHub Actions environment before host admission or shell probes.
+# The verb detects its context natively before host admission or shell
+# probes (ADR-037): GitHub Actions exports GITHUB_ACTIONS=true and prek
+# exports PREK_HOOK_STAGE to every Git hook it runs. Callers pass no context
+# parameter; a bare `make <verb>` verifies in CI, runs the commit-stage gates
+# in the pre-commit hook and the local gate set in the pre-push hook, always
+# in the primary check phase.
 ifeq ($(GITHUB_ACTIONS),true)
 override CI := Y
+else ifeq ($(PREK_HOOK_STAGE),pre-commit)
+override CI := C
+else ifeq ($(PREK_HOOK_STAGE),pre-push)
+override CI := N
+endif
+# A phase inherited from the caller's environment never selects the complete
+# check in a natively detected CI or hook context; check-full passes its phase
+# on the private submake's command line, which this does not touch.
+ifneq ($(filter true,$(GITHUB_ACTIONS))$(filter pre-commit pre-push,$(PREK_HOOK_STAGE)),)
+ifeq ($(origin CHECK_PHASE),environment)
+override CHECK_PHASE := primary
+endif
 endif
 
 # === SECTION: host admission (managed) ===
@@ -126,12 +143,15 @@ $(error Resolution and member propagation are forbidden in CI)
 endif
 endif
 
-# The acquisition Mise is the official installer's default executable, shared by
-# every checkout; the committed min_version makes Mise refuse an older one.
+# The executed Mise is the pinned release inside Mise's own data directory
+# (toolchain.mise_bootstrap); the shared ~/.local/bin/mise belongs to another
+# owner and is never read or written here (flext-s2ugf.2.5).
 ifeq ($(OS),Windows_NT)
-override BOOTSTRAP_MISE := $(HOME)/.local/bin/mise.exe
+override MISE_DATA_ROOT := $(shell cygpath --unix "$(or $(MISE_DATA_DIR),$(LOCALAPPDATA)/mise)")
+override BOOTSTRAP_MISE := $(MISE_DATA_ROOT)/installs/github-jdx-mise/2026.12.1/bin/mise.exe
 else
-override BOOTSTRAP_MISE := $(HOME)/.local/bin/mise
+override MISE_DATA_ROOT := $(or $(MISE_DATA_DIR),$(or $(XDG_DATA_HOME),$(HOME)/.local/share)/mise)
+override BOOTSTRAP_MISE := $(MISE_DATA_ROOT)/installs/github-jdx-mise/2026.12.1/bin/mise
 endif
 
 # Git 2.38+ refuses the local file protocol uv uses to materialize its cached
@@ -221,6 +241,12 @@ ifneq ($(.SHELLSTATUS),0)
 $(error Cannot resolve selected Makefile directory: $(SELF_MAKEFILE))
 endif
 override export PROJECT_ROOT := $(MAKEFILE_ROOT)
+# Make-run Mise reads exactly this checkout's .mise.toml as trusted, never a
+# whole tree. Only the locked reader's reader-trust step writes the shared trust
+# store, recording this checkout for .envrc: a newer PATH Mise rewrites entries
+# the locked reader needs (flext-s2ugf.2.5). Set before any parse-time Mise read.
+override MISE_PATH_LIST_SEPARATOR := $(if $(filter Windows_NT,$(OS)),;,:)
+override export MISE_TRUSTED_CONFIG_PATHS := $(PROJECT_ROOT)/.mise.toml
 # The common tests verb always runs the complete configured target. Its suite
 # cannot be narrowed by a caller's environment or command-line assignment.
 override export FLEXT_PYTEST_TARGET_RAW := tests
@@ -306,7 +332,7 @@ MISE_CEILING_PATHS="$$(dirname "$${reader_root}")"; \
 MISE_AUTO_INSTALL=0; \
 MISE_OVERRIDE_CONFIG_FILENAMES=".mise.toml"; \
 export MISE_CONFIG_DIR MISE_SYSTEM_CONFIG_DIR MISE_GLOBAL_CONFIG_FILE MISE_CEILING_PATHS MISE_AUTO_INSTALL MISE_OVERRIDE_CONFIG_FILENAMES; \
-case "$${OS:-}" in (Windows_NT) reader_mise="$${HOME}/.local/bin/mise.exe" ;; (*) reader_mise="$${HOME}/.local/bin/mise" ;; esac; \
+reader_mise="$(BOOTSTRAP_MISE)"; \
 reader_mise="$$(MISE_LOCKED=1 "$${reader_mise}" -C "$${reader_root}" which mise)"; \
 if [ "$${OS:-}" = Windows_NT ]; then reader_mise="$$(cygpath --unix "$${reader_mise}")"; fi; \
 if [ "$${reader_root}" != "$${project_root}" ]; then \
@@ -418,6 +444,7 @@ CALLER_VIRTUAL_ENV := $(patsubst %/,%,$(VIRTUAL_ENV))
 ifneq ($(origin RUNTIME_ROOT),command line)
 override RUNTIME_ROOT := $(REPOSITORY_ROOT)
 endif
+override export MISE_TRUSTED_CONFIG_PATHS := $(PROJECT_ROOT)/.mise.toml$(MISE_PATH_LIST_SEPARATOR)$(RUNTIME_ROOT)/.mise.toml
 
 
 # Resolve the approved invocation's GitHub credential before network effects.
@@ -470,11 +497,7 @@ override GITHUB_AUTH_DIAGNOSTIC := github-auth source=$(subst command,gh,$(subst
 	extraction-exit=$(if $(filter command,$(GITHUB_AUTH_SOURCE)),$(or $(GITHUB_CREDENTIAL_STATUS),not-selected),not-selected) \
 	present=$(if $(GITHUB_TOKEN),yes,no) \
 	ci=$(if $(filter Y,$(CI)),ci,$(if $(filter N,$(CI)),local,unset))
-ifeq ($(MAKECMDGOALS),status)
-ifneq ($(filter status,$(PUBLIC_VERBS)),)
-$(info $(GITHUB_AUTH_DIAGNOSTIC))
-endif
-endif
+
 
 # Git and Mise discovery share the runtime boundary: an attached member's
 # verbs read workspace paths through the workspace runtime.
@@ -605,6 +628,13 @@ _bootstrap_setup_tools:
 			*) printf 'ERROR: bootstrap candidate has an invalid object ID length\n' >&2; exit 2 ;; \
 		esac; \
 	else bootstrap_git_status=$$?; fi; \
+	if [ "$(GITHUB_CREDENTIAL_SOURCE)" = command ] && { [ "$(GITHUB_CREDENTIAL_STATUS)" != 0 ] || [ -z "$${GITHUB_TOKEN:-}" ]; }; then \
+		bootstrap_stage=network-auth; \
+		printf '%s\n' '$(GITHUB_AUTH_DIAGNOSTIC)' >&2; \
+		printf 'ERROR: the declared GitHub credential command %s exited %s without a token; refusing anonymous network access\n' 'gh auth token' '$(GITHUB_CREDENTIAL_STATUS)' >&2; \
+		[ "$(GITHUB_CREDENTIAL_STATUS)" = 0 ] || exit "$(GITHUB_CREDENTIAL_STATUS)"; \
+		exit 2; \
+	fi; \
 	bootstrap_stage=network-auth; \
 	if git config --global --get-regexp '^url\.https?://[^ /]+:[^ /]+@.*\.insteadof$$' >/dev/null; then \
 		printf 'ERROR: Global Git URL rewrite configuration embeds credentials and shadows the fleet SSH route; correct that configuration at its owner\n' >&2; \
@@ -616,23 +646,6 @@ _bootstrap_setup_tools:
 			exit "$$rewrite_status"; \
 		fi; \
 	fi; \
-	bootstrap_stage=acquisition; \
-	mise_acquired=; \
-	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)"; mise_acquired="$${mise_acquired%% *}"; fi; \
-	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.11.11" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.11.11" ]; then \
-	export MISE_VERSION="2026.11.11"; \
-	export MISE_INSTALL_FROM_GITHUB=1 MISE_INSTALL_HELP=0; \
-	case "$${OS:-}" in \
-		(Windows_NT) \
-			powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
-		(*) \
-			mise_stage="$$(mktemp -d)"; \
-			curl --proto '=https' --tlsv1.2 -fsSL -o "$${mise_stage}/install.sh" https://mise.run; \
-			sh "$${mise_stage}/install.sh" ;; \
-	esac; \
-	fi; \
-	bootstrap_stage=trust; \
-	"$(BOOTSTRAP_MISE)" trust "$(PROJECT_ROOT)/.mise.toml"; \
 	bootstrap_stage=lock-pin; \
 	if MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; then :; else \
 		printf 'ERROR: mise.lock pins no usable github:jdx/mise release for this tree; run make upg\n' >&2; \
@@ -657,6 +670,8 @@ _bootstrap_setup_tools:
 				*) printf 'ERROR: installed Mise %s still does not report the locked %s after the locked reinstall\n' "$$mise_reader" "$$mise_pin" >&2; exit 2 ;; \
 			esac ;; \
 	esac; \
+	bootstrap_stage=reader-trust; \
+	"$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
 	export MISE_LOCKED=1; \
 	bootstrap_stage=tool-install; \
 	mkdir -p "$(dir $(MISE_SHIMS_DIR))"; \
@@ -671,7 +686,7 @@ _bootstrap_setup_tools:
 	bootstrap_stage=lifecycle; \
 	MISE_AUTO_INSTALL=0 "$${mise_binary}" -C "$(PROJECT_ROOT)" exec -- env "CI=$(CI)" $(SELF_MAKE) $(TOOL_BOOTSTRAP_LIFECYCLE); \
 	bootstrap_stage=complete; bootstrap_completed=true
-_bootstrap_setup_tools: _builtin_require_workspace _builtin_require_github_credential
+_bootstrap_setup_tools: _builtin_require_workspace
 
 # Local and CI consume the same native project/workspace declarations and lock.
 # Setup always bootstraps: `uv sync --frozen` installs exactly the committed
@@ -886,10 +901,10 @@ SYNC_UPGRADE_EXECUTOR_WITH = $(call TARGET_ENVIRONMENT,$(FLEXT_INFRA_EXECUTOR_VE
 # the compilation inside a test's time limit.
 
 
-override SETUP_SYNC_ARGS := --all-extras --all-groups --link-mode clone
+override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode clone
 
 ifeq ($(CI),Y)
-override SETUP_SYNC_ARGS := --all-extras --all-groups --link-mode clone --no-editable
+override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode clone --no-editable
 endif
 
 # Custom hooks are declared in CI too; load their selected physical Makefile.
@@ -1038,21 +1053,23 @@ _setup_trust: _builtin_require_workspace
 	trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM; \
 	bootstrap_stage=acquisition; \
 	mise_acquired=; \
-	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)"; mise_acquired="$${mise_acquired%% *}"; fi; \
-	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.11.11" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.11.11" ]; then \
-	export MISE_VERSION="2026.11.11"; \
+	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)" || mise_acquired=; mise_acquired="$${mise_acquired%% *}"; fi; \
+	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.12.1" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.12.1" ]; then \
+	export MISE_VERSION="2026.12.1"; \
 	export MISE_INSTALL_FROM_GITHUB=1 MISE_INSTALL_HELP=0; \
+	mise_dir="$$(dirname -- "$(BOOTSTRAP_MISE)")"; \
 	case "$${OS:-}" in \
 		(Windows_NT) \
-			powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
+			mkdir -p "$${mise_dir}"; \
+			MISE_INSTALL_PATH="$$(cygpath -w "$(BOOTSTRAP_MISE)")" powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
 		(*) \
-			mise_stage="$$(mktemp -d)"; \
+			mkdir -p "$${mise_dir}"; \
+			mise_stage="$$(mktemp -d "$${mise_dir}/.mise-stage.XXXXXX")"; \
 			curl --proto '=https' --tlsv1.2 -fsSL -o "$${mise_stage}/install.sh" https://mise.run; \
-			sh "$${mise_stage}/install.sh" ;; \
+			MISE_INSTALL_PATH="$${mise_stage}/mise" sh "$${mise_stage}/install.sh"; \
+			mv -f "$${mise_stage}/mise" "$(BOOTSTRAP_MISE)" ;; \
 	esac; \
-	fi; \
-	bootstrap_stage=trust; \
-	"$(BOOTSTRAP_MISE)" trust "$(PROJECT_ROOT)/.mise.toml";
+	fi;
 _setup_provision: _bootstrap_setup_tools
 
 else
@@ -1272,7 +1289,7 @@ _builtin_require_github_credential:
 		printf 'ERROR: the declared GitHub credential command %s exited %s without a token; refusing anonymous network access\n' 'gh auth token' '$(GITHUB_CREDENTIAL_STATUS)' >&2; \
 		[ "$(GITHUB_CREDENTIAL_STATUS)" = 0 ] || exit "$(GITHUB_CREDENTIAL_STATUS)"; \
 		exit 2; \
-	fi
+	fi;
 
 # Native Mise, not a shell parser, resolves the declared locked self entry.
 .PHONY: _builtin_require_mise
@@ -1376,28 +1393,31 @@ _upg_toolchain: _builtin_require_workspace _builtin_require_github_credential
 	esac; \
 	bootstrap_stage=acquisition; \
 	mise_acquired=; \
-	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)"; mise_acquired="$${mise_acquired%% *}"; fi; \
-	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.11.11" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.11.11" ]; then \
-	export MISE_VERSION="2026.11.11"; \
+	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)" || mise_acquired=; mise_acquired="$${mise_acquired%% *}"; fi; \
+	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.12.1" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.12.1" ]; then \
+	export MISE_VERSION="2026.12.1"; \
 	export MISE_INSTALL_FROM_GITHUB=1 MISE_INSTALL_HELP=0; \
+	mise_dir="$$(dirname -- "$(BOOTSTRAP_MISE)")"; \
 	case "$${OS:-}" in \
 		(Windows_NT) \
-			powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
+			mkdir -p "$${mise_dir}"; \
+			MISE_INSTALL_PATH="$$(cygpath -w "$(BOOTSTRAP_MISE)")" powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
 		(*) \
-			mise_stage="$$(mktemp -d)"; \
+			mkdir -p "$${mise_dir}"; \
+			mise_stage="$$(mktemp -d "$${mise_dir}/.mise-stage.XXXXXX")"; \
 			curl --proto '=https' --tlsv1.2 -fsSL -o "$${mise_stage}/install.sh" https://mise.run; \
-			sh "$${mise_stage}/install.sh" ;; \
+			MISE_INSTALL_PATH="$${mise_stage}/mise" sh "$${mise_stage}/install.sh"; \
+			mv -f "$${mise_stage}/mise" "$(BOOTSTRAP_MISE)" ;; \
 	esac; \
 	fi; \
-	bootstrap_stage=trust; \
-	"$(BOOTSTRAP_MISE)" trust "$(PROJECT_ROOT)/.mise.toml"; \
 	MISE_LOCKFILE=0 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; \
 	mise_reader="$$(MISE_LOCKFILE=0 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
 	if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
 	case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
-		"2026.11.11 "*) : ;; \
-		*) printf 'ERROR: the resolved Mise reader %s does not report the declared 2026.11.11; run make upg\n' "$$mise_reader" >&2; exit 2 ;; \
+		"2026.12.1 "*) : ;; \
+		*) printf 'ERROR: the resolved Mise reader %s does not report the declared 2026.12.1; run make upg\n' "$$mise_reader" >&2; exit 2 ;; \
 	esac; \
+	"$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
 	uv_lock="$(RUNTIME_ROOT)/uv.lock"; \
 	if [ -f "$$uv_lock" ]; then \
 		"$$mise_reader" fmt --stdin < /dev/null >/dev/null; \
@@ -1679,7 +1699,7 @@ _builtin-check-full:
 	+@$(SELF_MAKE) _activated-check CHECK_PHASE=complete
 
 _builtin-lints: _builtin_require_environment
-	@$(PROJECT_FLEXT_INFRA) check run --repository-root "$(PROJECT_ROOT)" --gate-set check --scope self --gates format --gates lint --gates pyrefly
+	@$(PROJECT_FLEXT_INFRA) check run --repository-root "$(PROJECT_ROOT)" --gate-set check --scope self --gates format,lint,pyrefly
 
 _builtin-tests: _builtin_tests_all
 _builtin-tests-full: _builtin_tests_full_all

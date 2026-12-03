@@ -36,7 +36,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      CI: Y
       GITHUB_TOKEN: ${{ github.token }}
     defaults:
       run:
@@ -52,6 +51,7 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        shell: bash
         env:
           TESTED_REF: ${{ github.sha }}
         run: |
@@ -81,18 +81,17 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
       - name: Boot
-        run: CI=Y make setup
+        run: make setup
       - name: Release plan and guard
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: CI=Y make release-plan
+        run: make release-plan
       - name: Save tool caches
         # Native cache action access mode remains authoritative before upload.
         # Only branch pushes and explicit dispatch publish. A pull request
@@ -111,7 +110,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
