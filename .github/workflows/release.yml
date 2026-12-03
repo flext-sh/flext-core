@@ -95,43 +95,19 @@ jobs:
       contents: write  # Push the release/next lane.
       pull-requests: write  # Open or update the release pull request.
     env:
-      CI: Y
       # GitHub standard: the built-in GITHUB_TOKEN with the declared job
       # permissions (contents: write, pull-requests: write) opens and updates
       # the release pull request. version-ci validates its resulting HEAD
       # directly: this token does not trigger pull-request or push workflows.
       GH_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        working-directory: flext-core
     steps:
-      - name: Checkout workspace flext-sh/flext
+      - name: Checkout
         uses: actions/checkout@v7
         with:
-          repository: flext-sh/flext
-          ref: 0.12.0-dev
-          submodules: recursive
-          persist-credentials: false
           fetch-depth: 0
-      - name: Pin flext-core at the tested commit
-        working-directory: .
-        env:
-          TESTED_REF: ${{ needs.identity.outputs.ref }}
-        run: |
-          set -eu
-          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
-          git -C "flext-core" checkout --detach FETCH_HEAD
-      - name: Authorize release pushes to flext-core
-        working-directory: .
-        env:
-          PUSH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          header="$(printf 'x-access-token:%s' "${PUSH_TOKEN}" | base64 -w0)"
-          printf '::add-mask::%s\n' "${header}"
-          git -C "flext-core" config --local \
-            "http.https://github.com/${GITHUB_REPOSITORY}/.extraheader" \
-            "AUTHORIZATION: basic ${header}"
+          ref: ${{ needs.identity.outputs.ref }}
+          submodules: recursive
+          token: ${{ github.token }}
       - name: Release identity
         run: |
           git config user.name "github-actions[bot]"
@@ -159,7 +135,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
@@ -201,39 +176,14 @@ jobs:
       contents: write # Push the release tag and create the GitHub release.
 
     env:
-      CI: Y
       GH_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        working-directory: flext-core
     steps:
-      - name: Checkout workspace flext-sh/flext
+      - name: Checkout release commit
         uses: actions/checkout@v7
         with:
-          repository: flext-sh/flext
-          ref: 0.12.0-dev
-          submodules: recursive
-          persist-credentials: false
           fetch-depth: 0
-      - name: Pin flext-core at the tested commit
-        working-directory: .
-        env:
-          TESTED_REF: ${{ needs.identity.outputs.ref }}
-        run: |
-          set -eu
-          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
-          git -C "flext-core" checkout --detach FETCH_HEAD
-      - name: Authorize release pushes to flext-core
-        working-directory: .
-        env:
-          PUSH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          header="$(printf 'x-access-token:%s' "${PUSH_TOKEN}" | base64 -w0)"
-          printf '::add-mask::%s\n' "${header}"
-          git -C "flext-core" config --local \
-            "http.https://github.com/${GITHUB_REPOSITORY}/.extraheader" \
-            "AUTHORIZATION: basic ${header}"
+          ref: ${{ needs.identity.outputs.ref }}
+          submodules: recursive
       - name: Release identity
         run: |
           git config user.name "github-actions[bot]"
@@ -261,7 +211,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims

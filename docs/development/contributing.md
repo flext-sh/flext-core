@@ -317,20 +317,13 @@ src/flext_core/
 
 **Import Guidelines:**
 
-```text
+```python
 # ✅ Good - Direct imports
-from flext_core import FlextContainer
-from flext_core import FlextContext
-from flext_core import FlextDispatcher
-from flext_core import FlextModels
-from flext_core import FlextSettings
-from flext_core import d, e, h, p, r, s, t, u, x
 
 # ❌ Bad - Star imports in production code
 from flext_core import *
 
 # ❌ Bad - Relative imports in public APIs
-from .result import r, p
 ```
 
 ## Review Process

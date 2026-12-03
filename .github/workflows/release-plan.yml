@@ -36,28 +36,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      CI: Y
       GITHUB_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        working-directory: flext-core
     steps:
-      - name: Checkout workspace flext-sh/flext
+      - name: Checkout
         uses: actions/checkout@v7
         with:
-          repository: flext-sh/flext
-          ref: 0.12.0-dev
-          submodules: recursive
-          persist-credentials: false
           fetch-depth: 0
-      - name: Pin flext-core at the tested commit
-        working-directory: .
-        env:
-          TESTED_REF: ${{ github.sha }}
-        run: |
-          set -eu
-          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
-          git -C "flext-core" checkout --detach FETCH_HEAD
+          submodules: recursive
+
+          persist-credentials: false
+
       # Why: the cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
@@ -81,18 +69,17 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
       - name: Boot
-        run: CI=Y make setup
+        run: make setup
       - name: Release plan and guard
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: CI=Y make release-plan
+        run: make release-plan
       - name: Save tool caches
         # Native cache action access mode remains authoritative before upload.
         # Only branch pushes and explicit dispatch publish. A pull request
@@ -111,7 +98,6 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.local/bin/mise
             ~/.cache/uv
             ~/.local/share/mise
             !~/.local/share/mise/shims
