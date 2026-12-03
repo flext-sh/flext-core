@@ -52,9 +52,11 @@ jobs:
           fetch-depth: 0
       - name: Pin flext-core at the tested commit
         working-directory: .
+        env:
+          TESTED_REF: ${{ github.sha }}
         run: |
           set -eu
-          git -C "flext-core" fetch --no-tags origin "${{ github.sha }}"
+          git -C "flext-core" fetch --no-tags origin "${TESTED_REF}"
           git -C "flext-core" checkout --detach FETCH_HEAD
       # Why: the cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
