@@ -87,44 +87,69 @@ def _descendants(cls: type) -> list[type]:
     return found
 
 
+_BOUND = "__lazy_bound__"
+_MISSES = "__lazy_misses__"
+
+
+class FlextLazyMissError(AttributeError):
+    """No declared lazy part stores the name (distinct from a failing part)."""
+
+
+def lazy_lookup(cls: type, name: str) -> object:
+    """Return the raw class-body value ``name`` resolves to for ``cls``.
+
+    The value is bound on the declaring owner unless a subclass declares its
+    own parts, which must keep the right to override it. A failure raised
+    while a part loads propagates unchanged.
+
+    Returns:
+        The value as the declaring class body stores it (descriptors unbound).
+
+    Raises:
+        FlextLazyMissError: When no declared part stores ``name``.
+
+    """
+    misses: set[str] = vars(cls).get(_MISSES, set())
+    lazy = LAZY_STATE.get("loader")
+    dunder = name.startswith("__") and name.endswith("__")
+    if dunder or name in misses or lazy is None:
+        raise FlextLazyMissError(name)
+    for owner in cls.__mro__:
+        parts: tuple[tuple[str, str], ...] = vars(owner).get("__lazy_parts__", ())
+        klass = _declaring_class(lazy, parts, name) if parts else None
+        if klass is None:
+            continue
+        value = vars(klass)[name]
+        if not any("__lazy_parts__" in vars(sub) for sub in _descendants(owner)):
+            setattr(owner, name, value)
+            setattr(owner, _BOUND, {*vars(owner).get(_BOUND, ()), name})
+        return value
+    setattr(cls, _MISSES, {*misses, name})
+    raise FlextLazyMissError(name)
+
+
+def lazy_bind(value: object, instance: object, owner: type) -> object:
+    """Apply the descriptor protocol to a raw class-body value.
+
+    Returns:
+        ``value`` bound to ``instance`` (or to ``owner`` when it is ``None``).
+
+    """
+    getter = getattr(type(value), "__get__", None)
+    return value if getter is None else getter(value, instance, owner)
+
+
 class FlextLazyNamespaceMeta(type):
     """Metaclass resolving missing class attributes from declared lazy parts."""
 
     def __getattr__(cls, name: str) -> object:
         """Resolve ``name`` from the class the parts' C3 order reaches first.
 
-        The value is bound on the declaring owner unless a subclass declares
-        its own parts, which must keep the right to override it.
-
         Returns:
             The class attribute.
 
-        Raises:
-            AttributeError: When no declared part stores ``name``.
-
         """
-        if name.startswith("__") and name.endswith("__"):
-            raise AttributeError(name)
-        misses: set[str] = vars(cls).get("__lazy_misses__", set())
-        lazy = LAZY_STATE.get("loader")
-        if name in misses or lazy is None:
-            raise AttributeError(name)
-        for owner in cls.__mro__:
-            parts: tuple[tuple[str, str], ...] = vars(owner).get("__lazy_parts__", ())
-            klass = _declaring_class(lazy, parts, name) if parts else None
-            if klass is None:
-                continue
-            value = vars(klass)[name]
-            if any("__lazy_parts__" in vars(sub) for sub in _descendants(owner)):
-                getter = getattr(value, "__get__", None)
-                return value if getter is None else getter(None, cls)
-            setattr(owner, name, value)
-            type.__setattr__(
-                owner, "__lazy_bound__", {*vars(owner).get("__lazy_bound__", ()), name}
-            )
-            return getattr(cls, name)
-        type.__setattr__(cls, "__lazy_misses__", {*misses, name})
-        raise AttributeError(name)
+        return lazy_bind(lazy_lookup(cls, name), None, cls)
 
 
 class FlextModelMeta(ModelMetaclass, FlextLazyNamespaceMeta):
@@ -162,4 +187,10 @@ class FlextModelMeta(ModelMetaclass, FlextLazyNamespaceMeta):
                 return FlextLazyNamespaceMeta.__getattr__(cls, name)
 
 
-__all__ = ("FlextLazyNamespaceMeta", "FlextModelMeta")
+__all__ = (
+    "FlextLazyMissError",
+    "FlextLazyNamespaceMeta",
+    "FlextModelMeta",
+    "lazy_bind",
+    "lazy_lookup",
+)

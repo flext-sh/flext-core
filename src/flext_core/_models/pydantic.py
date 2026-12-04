@@ -40,7 +40,12 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 
 from flext_core import FlextTypingNativeExport
-from flext_core.flextlazy_namespace import FlextModelMeta
+from flext_core.flextlazy_namespace import (
+    FlextLazyMissError,
+    FlextModelMeta,
+    lazy_bind,
+    lazy_lookup,
+)
 
 
 class FlextModelsPydantic:
@@ -186,10 +191,10 @@ class FlextModelsPydantic:
                     if name.startswith("_"):
                         raise
                     try:
-                        getattr(type(self), name)
-                    except AttributeError:
+                        value = lazy_lookup(type(self), name)
+                    except FlextLazyMissError:
                         raise error from None
-                return object.__getattribute__(self, name)
+                return lazy_bind(value, self, type(self))
 
         @override
         @classmethod

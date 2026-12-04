@@ -53,6 +53,61 @@ class TestsFlextCoreLazyNamespaceModels:
                 _ = getattr(instance, private)
 
     @staticmethod
+    def test_instance_resolves_when_a_descendant_declares_parts(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """An instance reads a member that stays unbound for a parted subclass."""
+        package = f"lazy_models_sub_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
+        owner, other = f"{package}.models_owner", f"{package}.models_other"
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over the owner part."""
+
+            lazy_namespace(Namespace, [(owner, "ModelsOwner")])
+
+            class Narrowed(Namespace):
+                """Subclass declaring its own parts."""
+
+            lazy_namespace(Narrowed, [(other, "ModelsOther")])
+
+            class Model(FlextModelsPydantic.BaseModel, Namespace):
+                """Model whose class namespace is lazy."""
+
+            member = "GAMMA"
+            tm.that(getattr(Model(), member), eq="gamma")
+
+    @staticmethod
+    def test_instance_miss_keeps_pydantic_error_and_broken_part_propagates(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """A plain miss reads as pydantic's error; a broken part is not a miss."""
+        package = f"lazy_models_err_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Plain(FlextModelsPydantic.BaseModel):
+                """Model without lazy parts."""
+
+            missing = "nope"
+            with u.Tests.raises(AttributeError, match="object has no attribute"):
+                _ = getattr(Plain(), missing)
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over a part that names no class."""
+
+            lazy_namespace(Namespace, [(f"{package}.models_owner", "NoSuchClass")])
+
+            class Broken(FlextModelsPydantic.BaseModel, Namespace):
+                """Model over the broken namespace."""
+
+            with u.Tests.raises(AttributeError, match="NoSuchClass"):
+                _ = getattr(Broken(), missing)
+
+    @staticmethod
     def test_local_models_referencing_each_other_are_fully_defined() -> None:
         """A model declared in a function resolves a sibling local model."""
 
