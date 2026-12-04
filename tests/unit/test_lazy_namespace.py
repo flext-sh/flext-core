@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import importlib
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, override
@@ -57,6 +58,44 @@ class TestsFlextCoreLazyNamespace:
             tm.that(list(Service.model_fields), has="flag")
             tm.that(Service.ALPHA, eq="alpha")
             tm.ok(Service().execute().value)
+
+    @staticmethod
+    def test_members_resolve_in_c3_order_of_the_parts(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """Overlapping and inherited members match a real ``class X(*parts)``."""
+        package = f"lazy_mro_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
+        module_path = f"{package}.mro_parts"
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over two parts sharing one base."""
+
+            lazy_namespace(
+                Namespace, [(module_path, "MroOne"), (module_path, "MroTwo")]
+            )
+            parts = importlib.import_module(module_path)
+
+            class Real(parts.MroOne, parts.MroTwo):
+                """The composition the lazy namespace stands for."""
+
+            for name in ("SHARED", "FIRST", "INHERITED_ONLY"):
+                tm.that(getattr(Namespace, name), eq=getattr(Real, name))
+
+    @staticmethod
+    def test_inherited_utility_member_resolves() -> None:
+        """A member the real mapper part only inherits resolves from its base."""
+
+        class Namespace(metaclass=FlextLazyNamespaceMeta):
+            """Class namespace over the real mapper utility part."""
+
+        lazy_namespace(
+            Namespace, [("flext_core._utilities.mapper", "FlextUtilitiesMapper")]
+        )
+        member = "_normalize_accessible_value"
+        tm.ok(callable(getattr(Namespace, member)))
 
 
 __all__: list[str] = ["TestsFlextCoreLazyNamespace"]

@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import builtins
 from typing import TYPE_CHECKING
 
 from flext_core.flextlazy_attribute import FlextLazyAttribute
@@ -28,6 +29,116 @@ class FlextLazy(FlextLazyExports):
 
         """
         return self._class_members(module_path, qualname)
+
+    def class_linearization(
+        self, parts: Sequence[tuple[str, str]]
+    ) -> tuple[tuple[str, str], ...] | None:
+        """Return the C3 order of ``class X(*parts)`` decoded without import.
+
+        Builtin bases end a chain and are left out of the order.
+
+        Returns:
+            The ``(module, qualname)`` classes in resolution order, or
+            ``None`` when a class statement or base cannot be decoded.
+
+        """
+        orders: dict[tuple[str, str], list[tuple[str, str]]] = {}
+
+        def linearize(node: tuple[str, str]) -> list[tuple[str, str]]:
+            if node not in orders:
+                bases = [
+                    base
+                    for base in (
+                        self._class_node(*node, path)
+                        for path in self._class_bases(*node)
+                    )
+                    if base is not None
+                ]
+                orders[node] = [
+                    node,
+                    *self.c3_merge([*(linearize(base) for base in bases), bases]),
+                ]
+            return orders[node]
+
+        try:
+            nodes = list(parts)
+            return tuple(self.c3_merge([*(linearize(node) for node in nodes), nodes]))
+        except (TypeError, LookupError, ImportError, StopIteration):
+            return None
+
+    @staticmethod
+    def c3_merge[N](sequences: Sequence[Sequence[N]]) -> list[N]:
+        """Merge base linearizations by the C3 rule ``type`` applies.
+
+        Returns:
+            The merged order.
+
+        Raises:
+            TypeError: When the sequences admit no consistent order.
+
+        """
+        merged: list[N] = []
+        pending = [list(sequence) for sequence in sequences if sequence]
+        while pending:
+            head = next(
+                (
+                    sequence[0]
+                    for sequence in pending
+                    if not any(sequence[0] in other[1:] for other in pending)
+                ),
+                None,
+            )
+            if head is None:
+                msg = "lazy parts admit no consistent method resolution order"
+                raise TypeError(msg)
+            merged.append(head)
+            pending = [
+                rest
+                for sequence in pending
+                if (rest := sequence[1:] if sequence[0] == head else sequence)
+            ]
+        return merged
+
+    def _class_node(
+        self, module_path: str, qualname: str, base: tuple[str, ...]
+    ) -> tuple[str, str] | None:
+        """Resolve one decoded base to the class statement that defines it.
+
+        Returns:
+            The base's ``(module, qualname)``, or ``None`` for a builtin.
+
+        Raises:
+            LookupError: When the base is bound by no class statement, no
+                followable ``from`` import and no builtin.
+
+        """
+        head, *path = base
+        scope = qualname.rpartition(".")[0]
+        classes = self._module_classes(module_path)
+        local = next(
+            (
+                name
+                for name in (f"{scope}.{head}" if scope else "", head)
+                if name in classes
+            ),
+            None,
+        )
+        if local is not None:
+            return module_path, ".".join((local, *path))
+        route = self._import_route(module_path, head)
+        if route is None:
+            if path or not isinstance(getattr(builtins, head, None), type):
+                msg = f"class {module_path}.{qualname} names an undecodable base {head}"
+                raise LookupError(msg)
+            return None
+        target, name = route
+        while name not in self._module_classes(target):
+            route = self._import_route(target, name)
+            if route is None:
+                msg = f"base {target}.{name} is not a decodable class statement"
+                raise LookupError(msg)
+            target, name = route
+        return target, ".".join((name, *path))
 
 
 def lazy_namespace(cls: type, parts: Sequence[tuple[str, str]]) -> type:

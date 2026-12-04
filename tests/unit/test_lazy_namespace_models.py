@@ -1,0 +1,97 @@
+"""A lazy class namespace works on FLEXT models without importing parts early.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from flext_core.lazy import FlextLazyNamespaceMeta, lazy_namespace
+from flext_core.models import FlextModelsPydantic
+from tests import tm, u
+
+if TYPE_CHECKING:
+    from tests import p
+
+
+class TestsFlextCoreLazyNamespaceModels:
+    """Models keep pydantic behaviour over a lazy class namespace."""
+
+    @staticmethod
+    def test_instance_reads_public_member_importing_only_owner(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """An instance resolves a public member; a private name does not."""
+        package = f"lazy_models_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
+        owner, other = f"{package}.models_owner", f"{package}.models_other"
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over the two model fixture parts."""
+
+            lazy_namespace(Namespace, [(owner, "ModelsOwner"), (other, "ModelsOther")])
+
+            class Model(FlextModelsPydantic.BaseModel, Namespace):
+                """Model whose class namespace is lazy."""
+
+                name: str = "x"
+
+            instance = Model()
+            tm.fail(owner in sys.modules)
+            tm.fail(other in sys.modules)
+            member, private = "GAMMA", "_hidden"
+            tm.that(getattr(instance, member), eq="gamma")
+            tm.ok(owner in sys.modules)
+            tm.fail(other in sys.modules)
+            with u.Tests.raises(AttributeError, match="_hidden"):
+                _ = getattr(instance, private)
+
+    @staticmethod
+    def test_nested_and_generic_models_build_without_importing_parts(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """Nested and generic models validate and keep fields; no part loads."""
+        package = f"lazy_models_gen_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
+        owner, other = f"{package}.models_owner", f"{package}.models_other"
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over the two model fixture parts."""
+
+            lazy_namespace(Namespace, [(owner, "ModelsOwner"), (other, "ModelsOther")])
+
+            class Inner(FlextModelsPydantic.BaseModel, Namespace):
+                """Inner model."""
+
+                value: int
+
+            class Outer(FlextModelsPydantic.BaseModel, Namespace):
+                """Model with a model field."""
+
+                inner: Inner
+
+            class Box[T](FlextModelsPydantic.BaseModel, Namespace):
+                """Generic model."""
+
+                item: T
+
+            tm.that(list(Outer.model_fields), eq=["inner"])
+            tm.that(Outer.model_validate({"inner": {"value": 3}}).inner.value, eq=3)
+            int_box = Box[int](item=5)
+            tm.that(list(Box[int].model_fields), eq=["item"])
+            tm.that(int_box.item, eq=5)
+            with u.Tests.raises(ValueError, match="item"):
+                Box[int].model_validate({"item": "not-an-int"})
+            tm.fail(owner in sys.modules)
+            tm.fail(other in sys.modules)
+
+
+__all__: list[str] = ["TestsFlextCoreLazyNamespaceModels"]

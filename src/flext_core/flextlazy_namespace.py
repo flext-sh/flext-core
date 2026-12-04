@@ -24,12 +24,14 @@ BUILDING: ContextVar[int] = ContextVar("BUILDING", default=0)
 class FlextLazyNamespaceMeta(type):
     """Metaclass resolving missing class attributes from declared lazy parts."""
 
-    _misses: ClassVar[set[tuple[int, str]]] = set()
+    _orders: ClassVar[
+        dict[tuple[tuple[str, str], ...], tuple[tuple[str, str], ...] | None]
+    ] = {}
     loader: ClassVar[FlextLazy | None] = None
     """Lazy-export owner bound by ``flext_core.lazy`` once its singleton exists."""
 
     def __getattr__(cls, name: str) -> object:
-        """Resolve ``name`` from the first ``__lazy_parts__`` part declaring it.
+        """Resolve ``name`` from the class the parts' C3 order reaches first.
 
         Returns:
             The class attribute after binding it on the declaring owner.
@@ -40,25 +42,49 @@ class FlextLazyNamespaceMeta(type):
         """
         if (name.startswith("__") and name.endswith("__")) or BUILDING.get() > 0:
             raise AttributeError(name)
-        key = (id(cls), name)
-        if key in FlextLazyNamespaceMeta._misses:
-            raise AttributeError(name)
+        misses: set[str] = vars(cls).get("__lazy_misses__", set())
         lazy = FlextLazyNamespaceMeta.loader
-        if lazy is None:
+        if name in misses or lazy is None:
             raise AttributeError(name)
         for owner in cls.__mro__:
             parts: tuple[tuple[str, str], ...] = vars(owner).get("__lazy_parts__", ())
-            for module_path, qualname in parts:
-                if name not in lazy.class_members(module_path, qualname):
-                    continue
-                for klass in FlextLazyNamespaceMeta._part_class(
-                    lazy, module_path, qualname
-                ).__mro__:
-                    if name in vars(klass):
-                        setattr(owner, name, vars(klass)[name])
-                        return getattr(cls, name)
-        FlextLazyNamespaceMeta._misses.add(key)
+            klass = (
+                FlextLazyNamespaceMeta._declaring_class(lazy, parts, name)
+                if parts
+                else None
+            )
+            if klass is not None:
+                setattr(owner, name, vars(klass)[name])
+                return getattr(cls, name)
+        type.__setattr__(cls, "__lazy_misses__", {*misses, name})
         raise AttributeError(name)
+
+    @staticmethod
+    def _declaring_class(
+        lazy: FlextLazy, parts: tuple[tuple[str, str], ...], name: str
+    ) -> type | None:
+        """Import the class that ``class X(*parts)`` resolves ``name`` from.
+
+        The C3 order is decoded without import; only its first class whose
+        body stores ``name`` is imported. Parts with an undecodable base are
+        imported and merged by their real ``__mro__``.
+
+        Returns:
+            The declaring class, or ``None`` when no class stores ``name``.
+
+        """
+        orders = FlextLazyNamespaceMeta._orders
+        if parts not in orders:
+            orders[parts] = lazy.class_linearization(parts)
+        order = orders[parts]
+        if order is None:
+            classes = [
+                FlextLazyNamespaceMeta._part_class(lazy, *part) for part in parts
+            ]
+            mro = lazy.c3_merge([*(klass.__mro__ for klass in classes), classes])
+            return next((klass for klass in mro if name in vars(klass)), None)
+        node = next((node for node in order if name in lazy.class_members(*node)), None)
+        return None if node is None else FlextLazyNamespaceMeta._part_class(lazy, *node)
 
     @staticmethod
     def _part_class(lazy: FlextLazy, module_path: str, qualname: str) -> type:
