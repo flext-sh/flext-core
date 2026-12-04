@@ -57,7 +57,11 @@ class TestsFlextCoreLazyNamespaceModels:
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
-        """An instance reads a member that stays unbound for a parted subclass."""
+        """An instance reads a member left unbound on its namespace.
+
+        ``Narrowed`` only has to exist: a descendant with its own parts keeps
+        ``Namespace`` from caching the value, which is the case under test.
+        """
         package = f"lazy_models_sub_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
         owner, other = f"{package}.models_owner", f"{package}.models_other"

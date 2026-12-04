@@ -20,19 +20,7 @@ if TYPE_CHECKING:
     from examples.shared import ExamplesFlextShared
     from examples.typings import t
     from examples.utilities import u
-    from flext_core import (
-        config,
-        core,
-        d,
-        e,
-        h,
-        lazy_bind,
-        lazy_lookup,
-        r,
-        s,
-        settings,
-        x,
-    )
+    from flext_core import config, core, d, e, h, r, s, settings, x
 
 
 __all__: tuple[str, ...] = (
@@ -48,8 +36,6 @@ __all__: tuple[str, ...] = (
     "d",
     "e",
     "h",
-    "lazy_bind",
-    "lazy_lookup",
     "m",
     "p",
     "r",
@@ -76,8 +62,6 @@ install_lazy_exports(
         "d": "flext_core",
         "e": "flext_core",
         "h": "flext_core",
-        "lazy_bind": "flext_core",
-        "lazy_lookup": "flext_core",
         "m": ".models",
         "p": ".protocols",
         "r": "flext_core",
