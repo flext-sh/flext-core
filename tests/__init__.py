@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from flext_tests import api, td, tf, tk, tm
 
     from flext_core import (
-        BUILDING,
         FlextCli,
         FlextConfig,
         FlextConstants,
@@ -78,7 +77,6 @@ if TYPE_CHECKING:
 
 
 __all__: tuple[str, ...] = (
-    "BUILDING",
     "FlextCli",
     "FlextConfig",
     "FlextConstants",
@@ -154,7 +152,6 @@ install_lazy_exports(
     __name__,
     globals(),
     {
-        "BUILDING": "flext_core",
         "FlextCli": "flext_core",
         "FlextConfig": "flext_core",
         "FlextConstants": "flext_core",

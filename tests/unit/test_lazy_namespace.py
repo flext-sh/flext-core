@@ -43,6 +43,11 @@ class TestsFlextCoreLazyNamespace:
             tm.fail(part_a in sys.modules)
             tm.fail(part_b in sys.modules)
             tm.that(Namespace.BETA, eq="beta")
+            tm.ok("BETA" in vars(Namespace))
+            tm.that(Namespace.BETA, eq="beta")
+            for _ in range(2):
+                with u.Tests.raises(AttributeError, match="MISSING"):
+                    _ = Namespace.MISSING
             tm.ok(part_b in sys.modules)
             tm.fail(part_a in sys.modules)
 
@@ -55,6 +60,7 @@ class TestsFlextCoreLazyNamespace:
                 def execute(self) -> p.Result[bool]:
                     return r[bool].ok(self.flag)
 
+            tm.fail(part_a in sys.modules)
             tm.that(list(Service.model_fields), has="flag")
             tm.that(Service.ALPHA, eq="alpha")
             tm.ok(Service().execute().value)
@@ -95,7 +101,13 @@ class TestsFlextCoreLazyNamespace:
             Namespace, [("flext_core._utilities.mapper", "FlextUtilitiesMapper")]
         )
         member = "_normalize_accessible_value"
-        tm.ok(callable(getattr(Namespace, member)))
+        real = getattr(
+            importlib.import_module(
+                "flext_core._utilities.mapper"
+            ).FlextUtilitiesMapper,
+            member,
+        )
+        tm.that(getattr(Namespace, member), eq=real)
 
 
 __all__: list[str] = ["TestsFlextCoreLazyNamespace"]

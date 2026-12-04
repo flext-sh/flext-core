@@ -1,5 +1,7 @@
 """Records the lazy namespace cost of the FlextUtilities parts in a fresh interpreter.
 
+The recorded file is a reference snapshot of this probe only.
+
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
@@ -11,7 +13,6 @@ import sys
 from pathlib import Path
 
 from tests import c, m, p, tm, u
-from tests.benchmark import test_lazy_performance
 
 
 class TestsFlextLazyNamespaceG3:
@@ -92,22 +93,10 @@ print(json.dumps({
         project_root = Path(__file__).resolve().parents[2]
         reports = project_root / ".reports"
         reports.mkdir(exist_ok=True)
-        baseline_file = reports / "lazy-baseline.json"
-        if not baseline_file.exists():
-            self._baseline(project_root, baseline_file)
-        baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
         record = self._run(self.PROBE, project_root)
         (reports / "lazy-namespace-g3.json").write_text(
-            json.dumps({**record, "baseline": baseline}, indent=2, sort_keys=True)
-            + "\n",
+            json.dumps(record, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
         tm.that(record["parts"], gt=0)
-
-    def _baseline(self, project_root: Path, baseline_file: Path) -> None:
-        probe = test_lazy_performance.TestsFlextLazyPerformance.PROBE
-        baseline = self._run(probe, project_root)
-        baseline_file.write_text(
-            json.dumps(baseline, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        tm.that(record["fallback"], eq=False)

@@ -53,6 +53,19 @@ class TestsFlextCoreLazyNamespaceModels:
                 _ = getattr(instance, private)
 
     @staticmethod
+    def test_local_models_referencing_each_other_are_fully_defined() -> None:
+        """A model declared in a function resolves a sibling local model."""
+
+        class Inner(FlextModelsPydantic.BaseModel):
+            port: int = 389
+
+        class Outer(FlextModelsPydantic.BaseModel):
+            entries: list[Inner]
+
+        built = Outer.model_validate({"entries": [{"port": 1}]})
+        tm.that(built.entries[0].port, eq=1)
+
+    @staticmethod
     def test_nested_and_generic_models_build_without_importing_parts(
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,

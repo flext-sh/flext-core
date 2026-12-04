@@ -12,7 +12,11 @@ from typing import TYPE_CHECKING
 from flext_core.flextlazy_attribute import FlextLazyAttribute
 from flext_core.flextlazy_exports import FlextLazyExports
 from flext_core.flextlazy_member import FlextLazyMember
-from flext_core.flextlazy_namespace import FlextLazyNamespaceMeta, FlextModelMeta
+from flext_core.flextlazy_namespace import (
+    LAZY_STATE,
+    FlextLazyNamespaceMeta,
+    FlextModelMeta,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,9 +47,14 @@ class FlextLazy(FlextLazyExports):
 
         """
         orders: dict[tuple[str, str], list[tuple[str, str]]] = {}
+        active: set[tuple[str, str]] = set()
 
         def linearize(node: tuple[str, str]) -> list[tuple[str, str]]:
+            if node in active:
+                msg = f"class {node[0]}.{node[1]} is its own base"
+                raise LookupError(msg)
             if node not in orders:
+                active.add(node)
                 bases = [
                     base
                     for base in (
@@ -58,6 +67,7 @@ class FlextLazy(FlextLazyExports):
                     node,
                     *self.c3_merge([*(linearize(base) for base in bases), bases]),
                 ]
+                active.discard(node)
             return orders[node]
 
         try:
@@ -119,7 +129,7 @@ class FlextLazy(FlextLazyExports):
             (
                 name
                 for name in (f"{scope}.{head}" if scope else "", head)
-                if name in classes
+                if name in classes and name != qualname
             ),
             None,
         )
@@ -132,11 +142,13 @@ class FlextLazy(FlextLazyExports):
                 raise LookupError(msg)
             return None
         target, name = route
+        seen = {route}
         while name not in self._module_classes(target):
             route = self._import_route(target, name)
-            if route is None:
+            if route is None or route in seen:
                 msg = f"base {target}.{name} is not a decodable class statement"
                 raise LookupError(msg)
+            seen.add(route)
             target, name = route
         return target, ".".join((name, *path))
 
@@ -154,13 +166,20 @@ def lazy_namespace(cls: type, parts: Sequence[tuple[str, str]]) -> type:
     if not issubclass(type(cls), FlextLazyNamespaceMeta):
         msg = f"{cls.__qualname__} metaclass is not FlextLazyNamespaceMeta"
         raise TypeError(msg)
+    for base in cls.__mro__[1:]:
+        for name in vars(base).get("__lazy_bound__", ()):
+            if name in vars(base):
+                delattr(base, name)
+        if "__lazy_bound__" in vars(base):
+            base.__lazy_bound__ = set()
+    cls.__lazy_misses__ = set()
     cls.__lazy_parts__ = tuple(parts)
     return cls
 
 
 lazy = FlextLazy()
 """Shared ``FlextLazy`` singleton used by package-level lazy exports."""
-FlextLazyNamespaceMeta.loader = lazy
+LAZY_STATE["loader"] = lazy
 build_lazy_import_map = lazy.build_map
 """Convenience alias for building flat lazy import maps."""
 lazy_getattr = lazy.get

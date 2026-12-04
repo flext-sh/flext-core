@@ -8,3 +8,11 @@ class Pep695Part[T]:
 
     def double(self, value: int) -> int:
         return value * 2
+
+
+class Pep695Base:
+    INHERITED = "inherited"
+
+
+class Pep695Child[T](Pep695Base):
+    OWN = "own"

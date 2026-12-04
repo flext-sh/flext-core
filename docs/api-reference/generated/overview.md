@@ -21,9 +21,9 @@
 - Main facades: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
   `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher` (+22 more)
 - Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `BUILDING`, `FlextCli`, `FlextConfig`, `FlextConstants`,
-  `FlextContainer`, `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`,
-  `FlextDispatcher`, `FlextExceptions` (+36 more)
+- Public symbol exports: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
+  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher`,
+  `FlextExceptions`, `FlextHandlers` (+35 more)
 - Exported module shortcuts: `lazy`
 - Generated module pages: `26`
 

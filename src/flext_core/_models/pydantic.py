@@ -182,10 +182,13 @@ class FlextModelsPydantic:
                 """
                 try:
                     return super().__getattr__(name)
-                except AttributeError:
+                except AttributeError as error:
                     if name.startswith("_"):
                         raise
-                getattr(type(self), name)
+                    try:
+                        getattr(type(self), name)
+                    except AttributeError:
+                        raise error from None
                 return object.__getattribute__(self, name)
 
         @override

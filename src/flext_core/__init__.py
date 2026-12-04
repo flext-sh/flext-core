@@ -39,11 +39,7 @@ if TYPE_CHECKING:
     from flext_core.flextlazy_exports import FlextLazyExports
     from flext_core.flextlazy_instance import FlextLazyInstance
     from flext_core.flextlazy_member import FlextLazyMember
-    from flext_core.flextlazy_namespace import (
-        BUILDING,
-        FlextLazyNamespaceMeta,
-        FlextModelMeta,
-    )
+    from flext_core.flextlazy_namespace import FlextLazyNamespaceMeta, FlextModelMeta
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
     from flext_core.handlers import FlextHandlers, h
     from flext_core.lazy import (
@@ -70,7 +66,6 @@ if TYPE_CHECKING:
 
 
 __all__: tuple[str, ...] = (
-    "BUILDING",
     "FlextCli",
     "FlextConfig",
     "FlextConstants",
@@ -142,7 +137,6 @@ install_lazy_exports(
     __name__,
     globals(),
     {
-        "BUILDING": ".flextlazy_namespace",
         "FlextCli": ".cli",
         "FlextConfig": "._config",
         "FlextConstants": ".constants",

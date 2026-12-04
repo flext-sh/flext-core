@@ -338,7 +338,12 @@ class FlextLazyBootstrap:
         # ``Generic`` base (``.type_params``, ``.generic_base``), which is no
         # base to follow.
         generic = scope.co_name.startswith(self.generic_scope_prefix)
-        skipped = packing | {op["LOAD_DEREF"], op["STORE_FAST_LOAD_FAST"]}
+        skipped = packing | {
+            op["LOAD_DEREF"],
+            op["STORE_FAST_LOAD_FAST"],
+            op["STORE_FAST"],
+            op["LOAD_FAST"],
+        }
         for opcode, argument in units[index + (4 if generic else 3) :]:
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
                 return tuple(bases)
@@ -346,6 +351,10 @@ class FlextLazyBootstrap:
                 continue
             if opcode == op["LOAD_NAME"]:
                 bases.append((scope.co_names[argument],))
+            elif generic and opcode == op["LOAD_GLOBAL"]:
+                # The generic scope is a function: a base is a global load,
+                # whose lowest bit is the push-null flag.
+                bases.append((scope.co_names[argument >> 1],))
             elif opcode == op["LOAD_ATTR"] and bases:
                 # ``LOAD_ATTR`` keeps a method-load flag in its lowest bit.
                 bases[-1] = (*bases[-1], scope.co_names[argument >> 1])
