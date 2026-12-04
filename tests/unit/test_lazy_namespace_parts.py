@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import importlib
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -36,12 +37,14 @@ class TestsFlextCoreLazyNamespaceParts:
 
             parts = [(module_path, "Pep695Part")]
             lazy_namespace(Namespace, parts)
-            real = importlib.import_module(module_path).Pep695Part
             loader = FlextLazyNamespaceMeta.loader
             tm.that(loader is not None, eq=True)
             if loader is not None:
-                order = loader.class_linearization(parts)
-                tm.that(order is None or order == tuple(parts), eq=True)
+                tm.that(loader.class_linearization(parts), eq=tuple(parts))
+            tm.that(Namespace.Alias is not None, eq=True)
+            loaded = {name for name in sys.modules if name.startswith(f"{package}.")}
+            tm.that(loaded, eq={module_path})
+            real = importlib.import_module(module_path).Pep695Part
             tm.that(Namespace.double, eq=real.double)
             tm.that(Namespace.Alias, eq=real.Alias)
 

@@ -334,10 +334,15 @@ class FlextLazyBootstrap:
         bases: list[tuple[str, ...]] = []
         # MAKE_FUNCTION, then the class name, then one load chain per base;
         # a long base list is packed into a list and called with ``*args``.
-        for opcode, argument in units[index + 3 :]:
+        # A PEP 695 statement adds the closure attribute and the implicit
+        # ``Generic`` base (``.type_params``, ``.generic_base``), which is no
+        # base to follow.
+        generic = scope.co_name.startswith(self.generic_scope_prefix)
+        skipped = packing | {op["LOAD_DEREF"], op["STORE_FAST_LOAD_FAST"]}
+        for opcode, argument in units[index + (4 if generic else 3) :]:
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
                 return tuple(bases)
-            if opcode in packing:
+            if opcode in (skipped if generic else packing):
                 continue
             if opcode == op["LOAD_NAME"]:
                 bases.append((scope.co_names[argument],))
