@@ -89,13 +89,30 @@ class FlextLazyBootstrap:
 
     @property
     def cache_stats(self) -> Mapping[str, int]:
-        """Expose cache sizes for diagnostics/observability."""
+        """Expose the sizes of the resettable export caches."""
         return {
             "module_cache": len(self.module_cache),
             "child_lazy_cache": len(self.child_lazy_cache),
             "child_merge_cache": len(self.child_merge_cache),
             "normalized_map_cache": len(self.normalized_map_cache),
             "install_cache": len(self.install_cache),
+        }
+
+    @property
+    def discovery_stats(self) -> Mapping[str, int]:
+        """Expose the sizes of the stand-in discovery state.
+
+        These count the modules whose code was read without importing them
+        (``code_cache``), the modules whose class statements were decoded
+        (``class_cache``), the modules whose import bindings were decoded
+        (``import_cache``) and the stand-in classes built (``standins``). The
+        state is kept for the life of the process, so ``reset`` leaves it.
+        """
+        return {
+            "code_cache": len(self.code_cache),
+            "class_cache": len(self.class_cache),
+            "import_cache": len(self.import_cache),
+            "standins": len(self.standins),
         }
 
     @staticmethod
