@@ -56,40 +56,6 @@ class TestsFlextConstantsOther:
         ),
     )
 
-    LAZY_BENCHMARK_REAL_SYMBOLS: ClassVar[Sequence[str]] = (
-        "FlextConstants",
-        "FlextContainer",
-        "FlextContext",
-        "FlextModels",
-        "FlextProtocols",
-        "FlextService",
-        "FlextSettings",
-        "FlextUtilities",
-        "c",
-        "m",
-        "p",
-        "r",
-        "t",
-        "u",
-    )
-    LAZY_BENCHMARK_EXTRA_INSTALL_MAPS: ClassVar[tuple[dict[str, str], ...]] = (
-        {
-            "_types": ".typings:FlextTypes",
-            "_models": ".models:FlextModels",
-            "_utils": ".utilities:FlextUtilities",
-        },
-        {
-            "_svc": ".service:FlextService",
-            "_container": ".container:FlextContainer",
-            "_context": ".context:FlextContext",
-        },
-        {
-            "_const": ".constants:FlextConstants",
-            "_proto": ".protocols:FlextProtocols",
-            "_result": ".result:r",
-        },
-    )
-
     CORE_PACKAGE_NAME: ClassVar[str] = "flext-core"
     PACKAGE_INFO_REQUIRED_KEYS: ClassVar[frozenset[str]] = frozenset({
         "name",

@@ -1,4 +1,4 @@
-"""Performance benchmarks for lazy export installation and symbol resolution.
+"""Baseline of the lazy runtime counters, recorded from a fresh interpreter.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,87 +6,83 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import json
 import sys
-import time
-from types import ModuleType
+from pathlib import Path
 
-from tests import c, install_lazy_exports, lazy, tm
+from tests import c, m, p, tm, u
 
 
 class TestsFlextLazyPerformance:
-    """Benchmarks for lazy installation and lazy symbol resolution."""
+    """Records load-independent counters of the lazy runtime."""
 
-    class LazyBenchmark:
-        """Helpers for benchmark execution."""
+    COUNTER_KEYS = (
+        "module_cache",
+        "child_lazy_cache",
+        "child_merge_cache",
+        "normalized_map_cache",
+        "install_cache",
+        "code_cache",
+        "class_cache",
+        "import_cache",
+        "standins",
+    )
+    OWNER_MODULE = "flext_core._utilities.text"
+    PROBE = """
+import json
+import sys
 
-        @staticmethod
-        def new_virtual_module(module_name: str) -> ModuleType:
-            """Create an isolated module namespace for lazy-install timing.
+import flext_core
+from flext_core import lazy, u
 
-            Returns:
-                The resulting ``ModuleType``.
+def stats():
+    return {**lazy.cache_stats, **lazy.discovery_stats}
 
-            """
-            module = ModuleType(module_name)
-            module.__dict__.update({
-                "__name__": module_name,
-                "__package__": "flext_core",
-                "__all__": [],
-            })
-            return module
 
-        @staticmethod
-        def exercise_lazy_path(*, reset_between_iterations: bool) -> None:
-            """Exercise one complete lazy export installation path."""
-            if reset_between_iterations:
-                lazy.reset()
+before_modules = set(sys.modules)
+before = {"modules": len(before_modules), "stats": stats()}
+u.normalize_alnum("Lazy Baseline")
+after = {"modules": len(sys.modules), "stats": stats()}
+imported = sorted(
+    name
+    for name in set(sys.modules) - before_modules
+    if name.startswith("flext_core._utilities.")
+)
+print(json.dumps({
+    "accessed": "u.normalize_alnum",
+    "before_access": before,
+    "after_access": after,
+    "utilities_imported": imported,
+}))
+"""
 
-            for index, lazy_map in enumerate(c.Tests.LAZY_BENCHMARK_EXTRA_INSTALL_MAPS):
-                module_name = f"flext_core_{index}"
-                virtual_module = (
-                    TestsFlextLazyPerformance.LazyBenchmark.new_virtual_module(
-                        module_name,
-                    )
-                )
-                sys.modules[module_name] = virtual_module
-                try:
-                    install_lazy_exports(
-                        module_name,
-                        virtual_module.__dict__,
-                        lazy_map,
-                    )
-                finally:
-                    del sys.modules[module_name]
-
-        @staticmethod
-        def run(*, reset_between_iterations: bool, iterations: int) -> float:
-            """Return elapsed seconds for repeated lazy-path execution.
-
-            Returns:
-                Elapsed seconds for repeated lazy-path execution.
-
-            """
-            start = time.perf_counter()
-            for _ in range(iterations):
-                TestsFlextLazyPerformance.LazyBenchmark.exercise_lazy_path(
-                    reset_between_iterations=reset_between_iterations,
-                )
-            return time.perf_counter() - start
-
+    @c.Tests.MARK.slow
     @c.Tests.MARK.benchmark
-    def test_lazy_install_and_resolution_cold_path(self) -> None:
-        """Benchmark cold path with cache reset before each iteration."""
-        lazy.reset()
-        elapsed = self.LazyBenchmark.run(reset_between_iterations=True, iterations=120)
-        tm.that(elapsed, gt=0.0)
-        tm.that(lazy.cache_stats["install_cache"], gt=0)
+    def test_lazy_counters_baseline(self) -> None:
+        """Record the lazy counters before and after one utility access."""
+        project_root = Path(__file__).resolve().parents[2]
+        output: p.Cli.CommandOutput = tm.ok(
+            u.Cli.run_raw(
+                [sys.executable, "-c", self.PROBE],
+                cwd=project_root,
+                options=m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+            ),
+        )
+        tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=output.stderr)
+        baseline = json.loads(output.stdout)
 
-    @c.Tests.MARK.benchmark
-    def test_lazy_install_and_resolution_warm_path(self) -> None:
-        """Benchmark warm path with cache reuse across iterations."""
-        lazy.reset()
-        _ = self.LazyBenchmark.run(reset_between_iterations=False, iterations=10)
-        elapsed = self.LazyBenchmark.run(reset_between_iterations=False, iterations=120)
+        reports = project_root / ".reports"
+        reports.mkdir(exist_ok=True)
+        (reports / "lazy-baseline.json").write_text(
+            json.dumps(baseline, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
 
-        tm.that(elapsed, gt=0.0)
-        tm.that(lazy.cache_stats["install_cache"], gt=0)
+        before = baseline["before_access"]
+        after = baseline["after_access"]
+        tm.that(before["modules"], gt=0)
+        tm.that(after["modules"], gte=before["modules"])
+        for key in self.COUNTER_KEYS:
+            tm.that(before["stats"][key], gte=0)
+            tm.that(after["stats"][key], gte=before["stats"][key])
+        tm.that(baseline["utilities_imported"], has=self.OWNER_MODULE)
