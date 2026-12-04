@@ -28,7 +28,7 @@ from typing import (
 
 from pydantic import BaseModel
 
-from flext_core import c, m, p, t
+from flext_core import c, lazy, m, p, t
 from flext_core._utilities import FlextUtilitiesModelRuntime
 
 if TYPE_CHECKING:
@@ -145,6 +145,55 @@ class FlextUtilitiesDiscovery:
             )
             raise TypeError(msg)
         return operations
+
+    @staticmethod
+    @functools.cache
+    def service_operation_listing(
+        module_path: str,
+        qualname: str,
+    ) -> tuple[p.ServiceOperationListing, ...]:
+        """List the operations of a service class without importing its module.
+
+        The class linearization and each class body are decoded from bytecode;
+        classes from the service root down are merged in MRO order, first
+        definition winning, and the result is sorted by name.
+
+        Returns:
+            The name and summary of each public operation.
+
+        Raises:
+            TypeError: If a class statement of the linearization is not decodable.
+
+        """
+        root = FlextUtilitiesDiscovery._service_root(
+            lazy.load("flext_core.service").FlextService,
+        )
+        stop = (root.__module__, root.__qualname__)
+        order = lazy.class_linearization(((module_path, qualname),), stop=stop)
+        if order is None:
+            msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
+                service=qualname,
+                module=module_path,
+            )
+            raise TypeError(msg)
+        below = order[: order.index(stop)] if stop in order else order
+        merged: dict[str, str] = {}
+        for owner_module, owner_qualname in below:
+            for name, summary in lazy.class_operations(
+                owner_module,
+                owner_qualname,
+                excluded=c.NON_OPERATION_DECORATORS,
+            ):
+                if name not in dir(root):
+                    merged.setdefault(name, summary)
+        return tuple(
+            m.ServiceOperationListing(
+                name=name,
+                public_name=name.replace("_", "-"),
+                summary=merged[name],
+            )
+            for name in sorted(merged)
+        )
 
     @staticmethod
     def _service_root(service_type: type) -> type:
