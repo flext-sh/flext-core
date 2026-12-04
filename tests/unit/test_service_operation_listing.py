@@ -10,9 +10,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING
 
-import pytest
-
-from tests import tm, u
+from tests import c, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -47,7 +45,7 @@ class TestsFlextCoreServiceOperationListing:
             tm.that(listing[2].summary, eq="Report readiness.")
 
     @staticmethod
-    @pytest.mark.parametrize(
+    @c.Tests.MARK.parametrize(
         ("module", "service", "names"),
         [
             ("facade_service", "FacadeService", ["ping"]),
