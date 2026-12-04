@@ -25,6 +25,22 @@ class FlextConstantsMixins:
 
     HANDLER_ATTR: ClassVar[str] = "_flext_handler_config_"
     FACTORY_ATTR: ClassVar[str] = "_flext_factory_config_"
+    NON_OPERATION_DECORATORS: ClassVar[frozenset[str]] = frozenset({
+        "property",
+        "cached_property",
+        "classmethod",
+        "staticmethod",
+        "field_validator",
+        "model_validator",
+        "computed_field",
+        "field_serializer",
+        "model_serializer",
+        "validator",
+        "root_validator",
+        "setter",
+        "getter",
+        "deleter",
+    })
 
     @unique
     class RegistrationScope(StrEnum):

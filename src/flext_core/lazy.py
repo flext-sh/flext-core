@@ -7,6 +7,10 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import builtins
+import dis
+import inspect
+import sys
+from types import CodeType
 from typing import TYPE_CHECKING
 
 from flext_core.flextlazy_attribute import FlextLazyAttribute
@@ -19,7 +23,7 @@ from flext_core.flextlazy_namespace import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Sequence, Set as AbstractSet
 
 
 class FlextLazy(FlextLazyExports):
@@ -34,12 +38,58 @@ class FlextLazy(FlextLazyExports):
         """
         return self._class_members(module_path, qualname)
 
+    def class_operations(
+        self,
+        module_path: str,
+        qualname: str,
+        *,
+        excluded: AbstractSet[str] = frozenset(),
+    ) -> tuple[tuple[str, str], ...]:
+        """Return the public functions a class body declares, decoded without import.
+
+        A member counts when the body holds a function code object of that name
+        whose last binding carries no decorator named in ``excluded`` (the
+        decorator names are the loads between the previous store and the
+        function); the summary is the first docstring line read from the code
+        object (``co_consts[0]``), empty when absent.
+
+        Returns:
+            ``(name, summary)`` per public function, in declaration order.
+
+        """
+        body, _ = self._class_statement(module_path, qualname)
+        op = dis.opmap
+        operations: dict[str, str] = {}
+        decorators = list[str]()
+        pending: CodeType | None = None
+        for opcode, argument in self._units(body):
+            if opcode == op["LOAD_NAME"]:
+                decorators.append(body.co_names[argument])
+            elif opcode == op["LOAD_ATTR"] and decorators:
+                decorators[-1] = body.co_names[argument >> 1]
+            elif opcode == op["LOAD_CONST"] and isinstance(
+                body.co_consts[argument], CodeType
+            ):
+                pending = body.co_consts[argument]
+            elif opcode == op["STORE_NAME"]:
+                name = body.co_names[argument]
+                operations.pop(name, None)
+                summary = self._function_summary(pending, qualname, name)
+                if summary is not None and excluded.isdisjoint(decorators):
+                    operations[name] = summary
+                decorators, pending = list[str](), None
+        return tuple(operations.items())
+
     def class_linearization(
-        self, parts: Sequence[tuple[str, str]]
+        self,
+        parts: Sequence[tuple[str, str]],
+        *,
+        stop: tuple[str, str] | None = None,
     ) -> tuple[tuple[str, str], ...] | None:
         """Return the C3 order of ``class X(*parts)`` decoded without import.
 
-        Builtin bases end a chain and are left out of the order.
+        Builtin bases end a chain and are left out of the order; so does the
+        ``stop`` class, whose own statement is never decoded.
 
         Returns:
             The ``(module, qualname)`` classes in resolution order, or
@@ -47,6 +97,7 @@ class FlextLazy(FlextLazyExports):
 
         """
         orders: dict[tuple[str, str], list[tuple[str, str]]] = {}
+        live: dict[tuple[str, str], type] = {}
         active: set[tuple[str, str]] = set()
 
         def linearize(node: tuple[str, str]) -> list[tuple[str, str]]:
@@ -55,18 +106,38 @@ class FlextLazy(FlextLazyExports):
                 raise LookupError(msg)
             if node not in orders:
                 active.add(node)
-                bases = [
-                    base
-                    for base in (
-                        self._class_node(*node, path)
-                        for path in self._class_bases(*node)
-                    )
-                    if base is not None
-                ]
-                orders[node] = [
-                    node,
-                    *self.c3_merge([*(linearize(base) for base in bases), bases]),
-                ]
+                if node in live and node != stop:
+                    orders[node] = [
+                        (klass.__module__, klass.__qualname__)
+                        for klass in live[node].__mro__
+                        if klass.__module__ != builtins.__name__
+                    ]
+                else:
+                    resolved = [
+                        base
+                        for base in (
+                            self._class_node(*node, path)
+                            for path in (
+                                () if node == stop else self._class_bases(*node)
+                            )
+                        )
+                        if base is not None
+                    ]
+                    bases = [
+                        (base.__module__, base.__qualname__)
+                        if isinstance(base, type)
+                        else base
+                        for base in resolved
+                    ]
+                    live.update({
+                        (base.__module__, base.__qualname__): base
+                        for base in resolved
+                        if isinstance(base, type)
+                    })
+                    orders[node] = [
+                        node,
+                        *self.c3_merge([*(linearize(base) for base in bases), bases]),
+                    ]
                 active.discard(node)
             return orders[node]
 
@@ -75,6 +146,29 @@ class FlextLazy(FlextLazyExports):
             return tuple(self.c3_merge([*(linearize(node) for node in nodes), nodes]))
         except (TypeError, LookupError, ImportError, StopIteration):
             return None
+
+    @staticmethod
+    def _function_summary(
+        code: CodeType | None, qualname: str, name: str
+    ) -> str | None:
+        """Return the summary of a public function body bound to ``name``.
+
+        Returns:
+            The first docstring line (empty when absent), or ``None`` when
+            ``code`` is no public function body of that name in the class.
+
+        """
+        if (
+            code is None
+            or code.co_name != name
+            or not code.co_flags & inspect.CO_OPTIMIZED
+            or code.co_qualname != f"{qualname}.{name}"
+            or name.startswith("_")
+        ):
+            return None
+        doc = code.co_consts[0] if code.co_consts else None
+        lines = doc.strip().splitlines() if isinstance(doc, str) else []
+        return lines[0] if lines else ""
 
     @staticmethod
     def c3_merge[N](sequences: Sequence[Sequence[N]]) -> list[N]:
@@ -111,11 +205,16 @@ class FlextLazy(FlextLazyExports):
 
     def _class_node(
         self, module_path: str, qualname: str, base: tuple[str, ...]
-    ) -> tuple[str, str] | None:
+    ) -> tuple[str, str] | type | None:
         """Resolve one decoded base to the class statement that defines it.
 
+        A base bound by no statement but already present in a loaded module (a
+        facade alias such as ``s``) resolves live from that module; no module is
+        imported for it.
+
         Returns:
-            The base's ``(module, qualname)``, or ``None`` for a builtin.
+            The base's ``(module, qualname)``, the live class, or ``None`` for a
+            builtin.
 
         Raises:
             LookupError: When the base is bound by no class statement, no
@@ -144,6 +243,13 @@ class FlextLazy(FlextLazyExports):
         target, name = route
         seen = {route}
         while name not in self._module_classes(target):
+            loaded = sys.modules.get(target)
+            found = getattr(loaded, name, None) if loaded is not None else None
+            if isinstance(found, type):
+                for part in path:
+                    found = getattr(found, part, None)
+                if isinstance(found, type):
+                    return found
             route = self._import_route(target, name)
             if route is None or route in seen:
                 msg = f"base {target}.{name} is not a decodable class statement"

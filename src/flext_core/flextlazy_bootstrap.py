@@ -331,7 +331,9 @@ class FlextLazyBootstrap:
             if opcode == op["LOAD_CONST"] and scope.co_consts[argument] is body
         )
         packing = {op["BUILD_LIST"], op["LIST_APPEND"], op["CALL_INTRINSIC_1"]}
-        bases: list[tuple[str, ...]] = []
+        bases: list[tuple[str, ...] | None] = []
+        # A subscripted base (``s[bool]``) loads its index after the name; the
+        # index is a placeholder that ``BINARY_SUBSCR`` drops again.
         # MAKE_FUNCTION, then the class name, then one load chain per base;
         # a long base list is packed into a list and called with ``*args``.
         # A PEP 695 statement adds the closure attribute and the implicit
@@ -346,8 +348,12 @@ class FlextLazyBootstrap:
         }
         for opcode, argument in units[index + (4 if generic else 3) :]:
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
-                return tuple(bases)
+                if None in bases:
+                    break
+                return tuple(base for base in bases if base is not None)
             if opcode in (skipped if generic else packing):
+                continue
+            if self._subscript_index(bases, opcode, argument):
                 continue
             if opcode == op["LOAD_NAME"]:
                 bases.append((scope.co_names[argument],))
@@ -355,9 +361,9 @@ class FlextLazyBootstrap:
                 # The generic scope is a function: a base is a global load,
                 # whose lowest bit is the push-null flag.
                 bases.append((scope.co_names[argument >> 1],))
-            elif opcode == op["LOAD_ATTR"] and bases:
+            elif opcode == op["LOAD_ATTR"] and bases and bases[-1] is not None:
                 # ``LOAD_ATTR`` keeps a method-load flag in its lowest bit.
-                bases[-1] = (*bases[-1], scope.co_names[argument >> 1])
+                bases[-1] = (*(bases[-1] or ()), scope.co_names[argument >> 1])
             else:
                 break
         msg = (
@@ -365,6 +371,31 @@ class FlextLazyBootstrap:
             "a dotted name; no stand-in represents it"
         )
         raise TypeError(msg)
+
+    @staticmethod
+    def _subscript_index(
+        bases: list[tuple[str, ...] | None], opcode: int, argument: int
+    ) -> bool:
+        """Apply a subscript-index unit of a base to ``bases``.
+
+        A constant or tuple of an index becomes a placeholder and the
+        subscript drops it, leaving the subscripted name as the base.
+
+        Returns:
+            Whether the unit was a subscript-index unit.
+
+        """
+        op = dis.opmap
+        if opcode == op["LOAD_CONST"] and bases:
+            bases.append(None)
+        elif opcode == op["BUILD_TUPLE"] and len(bases) >= argument:
+            del bases[len(bases) - argument :]
+            bases.append(None)
+        elif opcode == op["BINARY_SUBSCR"] and len(bases) > 1:
+            bases.pop()
+        else:
+            return False
+        return True
 
     def _class_members(self, module_path: str, qualname: str) -> tuple[str, ...]:
         """Return the names the class body stores, mangled as the class stores them.
