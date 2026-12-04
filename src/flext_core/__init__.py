@@ -39,6 +39,11 @@ if TYPE_CHECKING:
     from flext_core.flextlazy_exports import FlextLazyExports
     from flext_core.flextlazy_instance import FlextLazyInstance
     from flext_core.flextlazy_member import FlextLazyMember
+    from flext_core.flextlazy_namespace import (
+        BUILDING,
+        FlextLazyNamespaceMeta,
+        FlextModelMeta,
+    )
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
     from flext_core.handlers import FlextHandlers, h
     from flext_core.lazy import (
@@ -49,6 +54,7 @@ if TYPE_CHECKING:
         lazy,
         lazy_getattr,
         lazy_member,
+        lazy_namespace,
         merge_lazy_imports,
         normalize_lazy_imports,
         resolve_lazy_members,
@@ -64,6 +70,7 @@ if TYPE_CHECKING:
 
 
 __all__: tuple[str, ...] = (
+    "BUILDING",
     "FlextCli",
     "FlextConfig",
     "FlextConstants",
@@ -80,7 +87,9 @@ __all__: tuple[str, ...] = (
     "FlextLazyExports",
     "FlextLazyInstance",
     "FlextLazyMember",
+    "FlextLazyNamespaceMeta",
     "FlextMixins",
+    "FlextModelMeta",
     "FlextModels",
     "FlextProtocols",
     "FlextRegistry",
@@ -115,6 +124,7 @@ __all__: tuple[str, ...] = (
     "lazy",
     "lazy_getattr",
     "lazy_member",
+    "lazy_namespace",
     "m",
     "merge_lazy_imports",
     "normalize_lazy_imports",
@@ -132,6 +142,7 @@ install_lazy_exports(
     __name__,
     globals(),
     {
+        "BUILDING": ".flextlazy_namespace",
         "FlextCli": ".cli",
         "FlextConfig": "._config",
         "FlextConstants": ".constants",
@@ -148,7 +159,9 @@ install_lazy_exports(
         "FlextLazyExports": ".flextlazy_exports",
         "FlextLazyInstance": ".flextlazy_instance",
         "FlextLazyMember": ".flextlazy_member",
+        "FlextLazyNamespaceMeta": ".flextlazy_namespace",
         "FlextMixins": ".mixins",
+        "FlextModelMeta": ".flextlazy_namespace",
         "FlextModels": ".models",
         "FlextProtocols": ".protocols",
         "FlextRegistry": ".registry",
@@ -180,6 +193,7 @@ install_lazy_exports(
         "lazy": ".lazy",
         "lazy_getattr": ".lazy",
         "lazy_member": ".lazy",
+        "lazy_namespace": ".lazy",
         "m": ".models",
         "merge_lazy_imports": ".lazy",
         "normalize_lazy_imports": ".lazy",

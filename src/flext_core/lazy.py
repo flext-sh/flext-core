@@ -6,17 +6,50 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from flext_core.flextlazy_attribute import FlextLazyAttribute
 from flext_core.flextlazy_exports import FlextLazyExports
 from flext_core.flextlazy_member import FlextLazyMember
+from flext_core.flextlazy_namespace import FlextLazyNamespaceMeta, FlextModelMeta
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextLazy(FlextLazyExports):
     """Public lazy export facade."""
 
+    def class_members(self, module_path: str, qualname: str) -> tuple[str, ...]:
+        """Return the member names a class body stores, decoded without import.
+
+        Returns:
+            The non-dunder member names in binding order.
+
+        """
+        return self._class_members(module_path, qualname)
+
+
+def lazy_namespace(cls: type, parts: Sequence[tuple[str, str]]) -> type:
+    """Declare the class-body parts that ``cls`` resolves its members from.
+
+    Returns:
+        ``cls`` carrying ``__lazy_parts__``.
+
+    Raises:
+        TypeError: When the metaclass of ``cls`` does not resolve lazy parts.
+
+    """
+    if not issubclass(type(cls), FlextLazyNamespaceMeta):
+        msg = f"{cls.__qualname__} metaclass is not FlextLazyNamespaceMeta"
+        raise TypeError(msg)
+    cls.__lazy_parts__ = tuple(parts)
+    return cls
+
 
 lazy = FlextLazy()
 """Shared ``FlextLazy`` singleton used by package-level lazy exports."""
+FlextLazyNamespaceMeta.loader = lazy
 build_lazy_import_map = lazy.build_map
 """Convenience alias for building flat lazy import maps."""
 lazy_getattr = lazy.get
@@ -42,6 +75,8 @@ __all__ = (
     "FlextLazy",
     "FlextLazyAttribute",
     "FlextLazyMember",
+    "FlextLazyNamespaceMeta",
+    "FlextModelMeta",
     "build_lazy_import_map",
     "cleanup_submodule_namespace",
     "defer_lazy_bases",
@@ -50,6 +85,7 @@ __all__ = (
     "lazy",
     "lazy_getattr",
     "lazy_member",
+    "lazy_namespace",
     "merge_lazy_imports",
     "normalize_lazy_imports",
     "resolve_lazy_members",

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from flext_tests import api, td, tf, tk, tm
 
     from flext_core import (
+        BUILDING,
         FlextCli,
         FlextConfig,
         FlextConstants,
@@ -31,7 +32,9 @@ if TYPE_CHECKING:
         FlextLazyExports,
         FlextLazyInstance,
         FlextLazyMember,
+        FlextLazyNamespaceMeta,
         FlextMixins,
+        FlextModelMeta,
         FlextModels,
         FlextProtocols,
         FlextRegistry,
@@ -57,6 +60,7 @@ if TYPE_CHECKING:
         lazy,
         lazy_getattr,
         lazy_member,
+        lazy_namespace,
         merge_lazy_imports,
         normalize_lazy_imports,
         r,
@@ -74,6 +78,7 @@ if TYPE_CHECKING:
 
 
 __all__: tuple[str, ...] = (
+    "BUILDING",
     "FlextCli",
     "FlextConfig",
     "FlextConstants",
@@ -90,7 +95,9 @@ __all__: tuple[str, ...] = (
     "FlextLazyExports",
     "FlextLazyInstance",
     "FlextLazyMember",
+    "FlextLazyNamespaceMeta",
     "FlextMixins",
+    "FlextModelMeta",
     "FlextModels",
     "FlextProtocols",
     "FlextRegistry",
@@ -125,6 +132,7 @@ __all__: tuple[str, ...] = (
     "lazy",
     "lazy_getattr",
     "lazy_member",
+    "lazy_namespace",
     "m",
     "merge_lazy_imports",
     "normalize_lazy_imports",
@@ -146,6 +154,7 @@ install_lazy_exports(
     __name__,
     globals(),
     {
+        "BUILDING": "flext_core",
         "FlextCli": "flext_core",
         "FlextConfig": "flext_core",
         "FlextConstants": "flext_core",
@@ -162,7 +171,9 @@ install_lazy_exports(
         "FlextLazyExports": "flext_core",
         "FlextLazyInstance": "flext_core",
         "FlextLazyMember": "flext_core",
+        "FlextLazyNamespaceMeta": "flext_core",
         "FlextMixins": "flext_core",
+        "FlextModelMeta": "flext_core",
         "FlextModels": "flext_core",
         "FlextProtocols": "flext_core",
         "FlextRegistry": "flext_core",
@@ -197,6 +208,7 @@ install_lazy_exports(
         "lazy": "flext_core",
         "lazy_getattr": "flext_core",
         "lazy_member": "flext_core",
+        "lazy_namespace": "flext_core",
         "m": ".models",
         "merge_lazy_imports": "flext_core",
         "normalize_lazy_imports": "flext_core",
