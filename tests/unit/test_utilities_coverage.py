@@ -14,7 +14,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import c, t, tm, u
+import sys
+
+from tests import c, p, t, tm, u
 
 
 class TestsFlextCoreUtilitiesCoverage:
@@ -95,6 +97,7 @@ class TestsFlextCoreUtilitiesCoverage:
             ("0", 7, 7),
             ("000", 7, 7),
             (" 0 ", 7, 7),
+            ("\x1c10\x1c", 7, 10),
             ("010", 7, 10),
             ("\u00b2", 7, 7),
             ("\u0666", 7, 6),
@@ -111,6 +114,28 @@ class TestsFlextCoreUtilitiesCoverage:
     ) -> None:
         """to_positive_int returns strictly positive ints, else the default."""
         tm.that(u.to_positive_int(value, default=default), eq=expected)
+
+    @staticmethod
+    def test_to_positive_int_uses_default_for_native_digit_limit() -> None:
+        """The public converter honors the default at CPython's digit limit."""
+        consumer = (
+            "import sys\n"
+            "from flext_core import u\n"
+            "value = '1' * (sys.get_int_max_str_digits() + 1)\n"
+            "print(u.to_positive_int(value, default=7))\n"
+        )
+        executed: p.Cli.CommandOutput = tm.ok(
+            u.Cli.run_raw((
+                sys.executable,
+                "-X",
+                f"int_max_str_digits={sys.int_info.default_max_str_digits}",
+                "-c",
+                consumer,
+            )),
+        )
+        tm.ok(u.Cli.process_succeeded(executed.outcome))
+        tm.that(executed.stdout, eq="7\n")
+        tm.that(executed.stderr, empty=True)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
