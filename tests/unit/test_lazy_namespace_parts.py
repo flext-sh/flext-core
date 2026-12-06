@@ -209,6 +209,12 @@ class TestsFlextCoreLazyNamespaceParts:
             Namespace.NAME = "authored"
             lazy_namespace(Namespace, [(module_path, "OverrideA")])
             tm.that(Child.NAME, eq="authored")
+            del Namespace.NAME
+            tm.that(Child.NAME, eq="a")
+            authored = Namespace.NAME
+            Namespace.NAME = authored
+            lazy_namespace(Namespace, [(module_path, "OverrideB")])
+            tm.that(Child.NAME, eq=authored)
 
     @staticmethod
     def test_subclass_parts_win_over_base_parts(

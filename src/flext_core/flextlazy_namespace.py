@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 import pydantic
 
@@ -91,6 +91,19 @@ _BOUND = "__lazy_bound__"
 _MISSES = "__lazy_misses__"
 
 
+def lazy_invalidate(cls: type) -> None:
+    """Clear cached answers and misses affected by declaring ``cls`` parts."""
+    descendants = (cls, *_descendants(cls))
+    for owner in (*cls.__mro__[1:], *descendants):
+        for name in vars(owner).get(_BOUND, ()):
+            if name in vars(owner):
+                delattr(owner, name)
+        if _BOUND in vars(owner):
+            setattr(owner, _BOUND, set())
+    for owner in descendants:
+        setattr(owner, _MISSES, set())
+
+
 class FlextLazyMissError(AttributeError):
     """No declared lazy part stores the name (distinct from a failing part)."""
 
@@ -149,6 +162,14 @@ def lazy_bind(value: object, instance: object, owner: type) -> object:
 
 class FlextLazyNamespaceMeta(type):
     """Metaclass resolving missing class attributes from declared lazy parts."""
+
+    @override
+    def __setattr__(cls, name: str, value: object) -> None:
+        """Transfer ownership of an explicitly assigned member to the caller."""
+        super().__setattr__(name, value)
+        bound: set[str] | None = vars(cls).get(_BOUND)
+        if bound is not None and name in bound:
+            super().__setattr__(_BOUND, bound - {name})
 
     def __getattr__(cls, name: str) -> object:
         """Resolve ``name`` from the class the parts' C3 order reaches first.
