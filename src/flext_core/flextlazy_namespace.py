@@ -99,14 +99,15 @@ def lazy_lookup(cls: type, name: str) -> object:
     """Return the raw class-body value ``name`` resolves to for ``cls``.
 
     The value is bound on the declaring owner unless a subclass declares its
-    own parts, which must keep the right to override it. A failure raised
-    while a part loads propagates unchanged.
+    own parts, which must keep the right to override it. Attribute failures
+    while resolving a part become import failures with their original cause.
 
     Returns:
         The value as the declaring class body stores it (descriptors unbound).
 
     Raises:
         FlextLazyMissError: When no declared part stores ``name``.
+        ImportError: When resolving a declared part raises ``AttributeError``.
 
     """
     misses: set[str] = vars(cls).get(_MISSES, set())
@@ -116,7 +117,14 @@ def lazy_lookup(cls: type, name: str) -> object:
         raise FlextLazyMissError(name)
     for owner in cls.__mro__:
         parts: tuple[tuple[str, str], ...] = vars(owner).get("__lazy_parts__", ())
-        klass = _declaring_class(lazy, parts, name) if parts else None
+        try:
+            klass = _declaring_class(lazy, parts, name) if parts else None
+        except AttributeError as exc:
+            msg = (
+                f"lazy namespace {cls.__module__}.{cls.__qualname__} "
+                f"could not resolve {name!r} from parts {parts!r}"
+            )
+            raise ImportError(msg) from exc
         if klass is None:
             continue
         value = vars(klass)[name]
