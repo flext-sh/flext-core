@@ -86,7 +86,7 @@ class TestsFlextCoreLazyNamespaceModels:
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
-        """A plain miss reads as pydantic's error; a broken part is not a miss."""
+        """A plain miss stays distinct from a part broken after model construction."""
         package = f"lazy_models_err_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
         with tm.scope(python_paths=[str(tmp_path)]):
@@ -101,10 +101,10 @@ class TestsFlextCoreLazyNamespaceModels:
             class Namespace(metaclass=FlextLazyNamespaceMeta):
                 """Class namespace over a part that names no class."""
 
-            lazy_namespace(Namespace, [(f"{package}.models_owner", "NoSuchClass")])
-
             class Broken(m.BaseModel, Namespace):
-                """Model over the broken namespace."""
+                """Model whose namespace becomes broken before the first read."""
+
+            lazy_namespace(Namespace, [(f"{package}.models_owner", "NoSuchClass")])
 
             for target in (Broken, Broken()):
                 with u.Tests.raises(ImportError, match="NoSuchClass") as raised:

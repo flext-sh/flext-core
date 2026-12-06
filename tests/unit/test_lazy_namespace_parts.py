@@ -156,7 +156,7 @@ class TestsFlextCoreLazyNamespaceParts:
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
-        """A name read before the parts exist resolves once they are declared."""
+        """A late declaration clears misses in descendants with their own parts."""
         package = TestsFlextCoreLazyNamespaceParts._package(
             fixture_tree, tmp_path, "late_decl"
         )
@@ -205,6 +205,10 @@ class TestsFlextCoreLazyNamespaceParts:
             lazy_namespace(Namespace, [(module_path, "OverrideB")])
             tm.that(Child.NAME, eq="b")
             tm.that(Namespace.STABLE, eq="authored")
+
+            Namespace.NAME = "authored"
+            lazy_namespace(Namespace, [(module_path, "OverrideA")])
+            tm.that(Child.NAME, eq="authored")
 
     @staticmethod
     def test_subclass_parts_win_over_base_parts(
