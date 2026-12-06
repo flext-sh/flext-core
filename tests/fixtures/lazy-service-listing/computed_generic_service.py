@@ -38,4 +38,3 @@ class ComputedAttributeService[T](s[TypeFactory.result_type()]):
     def ping(self) -> p.Result[bool]:
         """Answer the computed attribute ping."""
         return r[bool].ok(value=True)
-

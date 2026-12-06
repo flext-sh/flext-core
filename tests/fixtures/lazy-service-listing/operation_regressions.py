@@ -141,4 +141,3 @@ class UndecodableService(service_base()):
     def run(self) -> p.Result[bool]:
         """Run the service."""
         return r[bool].ok(value=True)
-

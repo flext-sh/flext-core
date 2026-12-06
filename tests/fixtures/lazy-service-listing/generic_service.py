@@ -31,4 +31,3 @@ class CapturedGenericService[T](s[T]):
     def ping(self) -> p.Result[bool]:
         """Answer the captured generic ping."""
         return r[bool].ok(value=bool(T))
-

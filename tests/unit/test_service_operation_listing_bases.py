@@ -27,12 +27,12 @@ class TestsFlextCoreServiceOperationListingBases:
         stop = (FlextService.__module__, FlextService.__qualname__)
         tm.that(lazy.class_linearization((stop,), stop=stop), eq=(stop,))
 
+    @staticmethod
     @c.Tests.MARK.parametrize(
         "qualname",
         ["GenericService", "GenericPairService", "CapturedGenericService"],
     )
     def test_pep695_subscripted_bases_match_live_operations(
-        self,
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
         qualname: str,
@@ -52,11 +52,11 @@ class TestsFlextCoreServiceOperationListingBases:
                 eq=[(o.name, o.public_name, o.summary) for o in live],
             )
 
+    @staticmethod
     @c.Tests.MARK.parametrize(
         "qualname", ["ComputedService", "ComputedAttributeService"]
     )
     def test_computed_subscript_is_rejected_without_import(
-        self,
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
         qualname: str,
@@ -69,4 +69,3 @@ class TestsFlextCoreServiceOperationListingBases:
             with u.Tests.raises(TypeError, match="cannot be listed without import"):
                 u.service_operation_listing(module_path, qualname)
             tm.fail(module_path in sys.modules)
-

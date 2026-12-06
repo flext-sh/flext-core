@@ -44,6 +44,7 @@ class TestsFlextCoreServiceOperationListing:
             tm.that(listing[0].public_name, eq="fetch-items")
             tm.that(listing[2].summary, eq="Report readiness.")
 
+    @staticmethod
     @c.Tests.MARK.parametrize(
         ("module", "service", "names"),
         [
@@ -57,7 +58,6 @@ class TestsFlextCoreServiceOperationListing:
         ],
     )
     def test_facade_base_and_decorated_members(
-        self,
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
         module: str,

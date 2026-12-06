@@ -19,8 +19,8 @@ if TYPE_CHECKING:
 class TestsFlextCoreServiceOperationListingRegressions:
     """Descriptor filtering, shadowing and invalid service declarations."""
 
+    @staticmethod
     def test_function_metadata_is_not_a_decorator(
-        self,
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
@@ -45,6 +45,7 @@ class TestsFlextCoreServiceOperationListingRegressions:
             )
             tm.fail(module_path in sys.modules)
 
+    @staticmethod
     @c.Tests.MARK.parametrize(
         ("qualname", "names"),
         [
@@ -53,13 +54,12 @@ class TestsFlextCoreServiceOperationListingRegressions:
         ],
     )
     def test_listing_respects_aliases_and_shadowed_bindings(
-        self,
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
         qualname: str,
         names: list[str],
     ) -> None:
-        """Listing agrees with live discovery after aliases and non-function overrides."""
+        """Aliases and non-function overrides match live discovery."""
         package = f"listing_bindings_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-service-listing", destination=tmp_path / package)
         module_path = f"{package}.operation_regressions"
@@ -77,6 +77,7 @@ class TestsFlextCoreServiceOperationListingRegressions:
                 ],
             )
 
+    @staticmethod
     @c.Tests.MARK.parametrize(
         ("qualname", "message"),
         [
@@ -86,7 +87,6 @@ class TestsFlextCoreServiceOperationListingRegressions:
         ],
     )
     def test_invalid_service_fails_without_import(
-        self,
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
         qualname: str,
@@ -105,9 +105,10 @@ class TestsFlextCoreServiceOperationListingRegressions:
                     service=qualname,
                     module=module_path,
                     members=", ".join(
-                        sorted(get_protocol_members(p.Service) & vars(p.Service).keys()),
+                        sorted(
+                            get_protocol_members(p.Service) & vars(p.Service).keys(),
+                        ),
                     ),
                 ),
             )
             tm.fail(module_path in sys.modules)
-
