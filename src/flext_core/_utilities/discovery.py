@@ -189,13 +189,21 @@ class FlextUtilitiesDiscovery:
         merged: dict[str, str] = {}
         shadowed = set(dir(root))
         for owner_module, owner_qualname in below:
-            merged.update(
-                (name, summary)
-                for name, summary in lazy.class_operations(
+            try:
+                operations = lazy.class_operations(
                     owner_module,
                     owner_qualname,
                     excluded=c.NON_OPERATION_DECORATORS,
                 )
+            except TypeError as exc:
+                msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
+                    service=qualname,
+                    module=module_path,
+                )
+                raise TypeError(msg) from exc
+            merged.update(
+                (name, summary)
+                for name, summary in operations
                 if name not in shadowed
             )
             shadowed.update(lazy.class_members(owner_module, owner_qualname))

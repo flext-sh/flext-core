@@ -74,6 +74,25 @@ class TestsFlextCoreServiceOperationListingBases:
 
     @staticmethod
     @c.Tests.MARK.parametrize(
+        "qualname",
+        ["ShadowedContainer.Service", "DeletedShadowContainer.Service"],
+    )
+    def test_class_local_base_does_not_resolve_to_global_service(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        qualname: str,
+    ) -> None:
+        """A local base stays undecodable even when its alias is deleted later."""
+        package = f"service_listing_shadowed_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.generic_service"
+        with tm.scope(python_paths=[str(tmp_path)]):
+            with u.Tests.raises(TypeError, match="cannot be listed without import"):
+                u.service_operation_listing(module_path, qualname)
+            tm.fail(module_path in sys.modules)
+
+    @staticmethod
+    @c.Tests.MARK.parametrize(
         "qualname", ["ComputedService", "ComputedAttributeService"]
     )
     def test_computed_subscript_is_rejected_without_import(

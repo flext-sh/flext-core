@@ -55,14 +55,24 @@ class FlextLazy(FlextLazyExports):
         Returns:
             ``(name, summary)`` per public function, in declaration order.
 
+        Raises:
+            TypeError: If control flow prevents decoding the final class bindings.
+
         """
         body, _ = self._class_statement(module_path, qualname)
+        units = self._units(body)
+        if body.co_exceptiontable or any(opcode in dis.hasjump for opcode, _ in units):
+            msg = (
+                f"class {module_path}.{qualname} has control flow that cannot be "
+                "decoded without execution"
+            )
+            raise TypeError(msg)
         op = dis.opmap
         operations: dict[str, str] = {}
         bindings: dict[str, str | tuple[CodeType, bool] | None] = {}
         stack: list[str | tuple[CodeType, bool] | None] = []
         calls = {op["CALL"], op["CALL_KW"], op["CALL_FUNCTION_EX"]}
-        for opcode, argument in self._units(body):
+        for opcode, argument in units:
             if opcode == op["LOAD_NAME"]:
                 name = body.co_names[argument]
                 route = self._import_route(module_path, name)
@@ -251,18 +261,17 @@ class FlextLazy(FlextLazyExports):
     def _function_summary(
         code: CodeType | None, qualname: str, name: str
     ) -> str | None:
-        """Return the summary of a public function body bound to ``name``.
+        """Return the summary of a class-owned function bound to a public ``name``.
 
         Returns:
             The first docstring line (empty when absent), or ``None`` when
-            ``code`` is no public function body of that name in the class.
+            ``code`` is not a function owned by the class or the binding is private.
 
         """
         if (
             code is None
-            or code.co_name != name
             or not code.co_flags & inspect.CO_OPTIMIZED
-            or code.co_qualname != f"{qualname}.{name}"
+            or code.co_qualname.rpartition(".")[0] != qualname
             or name.startswith("_")
         ):
             return None

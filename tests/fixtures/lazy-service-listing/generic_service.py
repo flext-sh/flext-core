@@ -42,3 +42,35 @@ class Container:
         def ping(self) -> p.Result[bool]:
             """Answer the nested generic ping."""
             return r[bool].ok(value=True)
+
+
+class OtherBase[T]:
+    """A generic base outside the service hierarchy."""
+
+
+class ShadowedContainer:
+    """A local alias takes precedence over the global service facade."""
+
+    s = OtherBase
+
+    class Service[T](s[T]):
+        """Use the class-local base instead of the global service facade."""
+
+        def ping(self) -> p.Result[bool]:
+            """Answer the shadowed generic ping."""
+            return r[bool].ok(value=True)
+
+
+class DeletedShadowContainer:
+    """A later deletion does not change an already evaluated class base."""
+
+    s = OtherBase
+
+    class Service[T](s[T]):
+        """Keep the local base chosen before the alias is deleted."""
+
+        def ping(self) -> p.Result[bool]:
+            """Answer the deleted-shadow generic ping."""
+            return r[bool].ok(value=True)
+
+    del s

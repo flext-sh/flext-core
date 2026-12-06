@@ -352,8 +352,15 @@ class FlextLazyBootstrap:
                 continue
             if self._subscript_index(bases, opcode, argument):
                 continue
-            if opcode == op["LOAD_NAME"]:
-                bases.append((scope.co_names[argument],))
+            if opcode in {op["LOAD_NAME"], op["LOAD_FROM_DICT_OR_GLOBALS"]}:
+                bases.append(
+                    self._class_base_name(
+                        module_path,
+                        qualname,
+                        scope.co_names[argument],
+                        classdict_lookup=opcode == op["LOAD_FROM_DICT_OR_GLOBALS"],
+                    ),
+                )
             elif generic and opcode == op["LOAD_GLOBAL"] and not argument & 1:
                 # The generic scope is a function: a base is a global load,
                 # whose lowest bit is the push-null flag.
@@ -389,7 +396,7 @@ class FlextLazyBootstrap:
         """
         op = dis.opmap
         loaded: tuple[str, ...]
-        if opcode == op["LOAD_DEREF"]:
+        if opcode in {op["LOAD_DEREF"], op["LOAD_FROM_DICT_OR_DEREF"]}:
             names = (
                 *scope.co_varnames,
                 *(name for name in scope.co_cellvars if name not in scope.co_varnames),
@@ -407,8 +414,38 @@ class FlextLazyBootstrap:
             loaded = tuple(scope.co_varnames[index] for index in indices)
         else:
             return False
-        bases.extend(None for name in loaded if not name.startswith("."))
+        bases.extend(
+            None
+            for name in loaded
+            if not name.startswith(".") and name != "__classdict__"
+        )
         return True
+
+    def _class_base_name(
+        self,
+        module_path: str,
+        qualname: str,
+        name: str,
+        *,
+        classdict_lookup: bool,
+    ) -> tuple[str, ...] | None:
+        """Return a name path while keeping class-dictionary bindings opaque.
+
+        Returns:
+            The decoded name path, or an opaque value for a class-dictionary store.
+
+        """
+        if not classdict_lookup:
+            return (name,)
+        parent = qualname.rpartition(".")[0]
+        body, _ = self._class_statement(module_path, parent)
+        store = dis.opmap["STORE_NAME"]
+        if any(
+            opcode == store and body.co_names[argument] == name
+            for opcode, argument in self._units(body)
+        ):
+            return None
+        return (name,)
 
     @staticmethod
     def _subscript_index(
