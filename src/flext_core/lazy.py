@@ -84,27 +84,32 @@ class FlextLazy(FlextLazyExports):
                 bindings.pop(name, None)
                 operations.pop(name, None)
             elif opcode in calls:
-                if opcode == op["CALL_KW"]:
-                    stack.pop()
-                count = (
-                    1 + (argument & 1)
-                    if opcode == op["CALL_FUNCTION_EX"]
-                    else argument
-                )
-                callee, receiver = stack[-count - 2], stack[-count - 1]
-                del stack[-count - 2 :]
-                if isinstance(receiver, tuple) and not count:
-                    stack.append((
-                        receiver[0],
-                        receiver[1] or isinstance(callee, str) and callee in excluded,
-                    ))
-                else:
-                    stack.append(callee if isinstance(callee, str) else None)
+                self._operation_call(opcode, argument, stack, excluded)
             elif opcode == op["SET_FUNCTION_ATTRIBUTE"]:
                 stack[-2:] = stack[-1:]
             elif opcode != op["MAKE_FUNCTION"]:
                 self._operation_stack(body, opcode, argument, stack)
         return tuple(operations.items())
+
+    @staticmethod
+    def _operation_call(
+        opcode: int,
+        argument: int,
+        stack: list[str | tuple[CodeType, bool] | None],
+        excluded: AbstractSet[str],
+    ) -> None:
+        """Apply decorator calls without treating their arguments as decorators."""
+        op = dis.opmap
+        if opcode == op["CALL_KW"]:
+            stack.pop()
+        count = 1 + (argument & 1) if opcode == op["CALL_FUNCTION_EX"] else argument
+        callee, receiver = stack[-count - 2], stack[-count - 1]
+        del stack[-count - 2 :]
+        if isinstance(receiver, tuple) and not count:
+            blocked = receiver[1] or (isinstance(callee, str) and callee in excluded)
+            stack.append((receiver[0], blocked))
+        else:
+            stack.append(callee if isinstance(callee, str) else None)
 
     @staticmethod
     def _operation_stack(
@@ -139,19 +144,26 @@ class FlextLazy(FlextLazyExports):
         }:
             return
         else:
-            effect = dis.stack_effect(
-                opcode, argument if opcode in dis.hasarg else None,
-            )
-            if opcode in {op["UNPACK_SEQUENCE"], op["UNPACK_EX"]}:
-                stack.pop()
-                stack.extend([None] * (effect + 1))
-            else:
-                if effect < 0:
-                    del stack[effect:]
-                elif effect > 0:
-                    stack.extend([None] * effect)
-                if stack and not dis.opname[opcode].startswith(("STORE_", "DELETE_")):
-                    stack[-1] = None
+            FlextLazy._operation_expression(opcode, argument, stack)
+
+    @staticmethod
+    def _operation_expression(
+        opcode: int,
+        argument: int,
+        stack: list[str | tuple[CodeType, bool] | None],
+    ) -> None:
+        """Preserve native stack balance without evaluating expression values."""
+        effect = dis.stack_effect(opcode, argument if opcode in dis.hasarg else None)
+        if opcode in {dis.opmap["UNPACK_SEQUENCE"], dis.opmap["UNPACK_EX"]}:
+            stack.pop()
+            stack.extend([None] * (effect + 1))
+        else:
+            if effect < 0:
+                del stack[effect:]
+            elif effect > 0:
+                stack.extend([None] * effect)
+            if stack and not dis.opname[opcode].startswith(("STORE_", "DELETE_")):
+                stack[-1] = None
 
     def class_linearization(
         self,

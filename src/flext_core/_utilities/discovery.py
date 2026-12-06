@@ -189,13 +189,15 @@ class FlextUtilitiesDiscovery:
         merged: dict[str, str] = {}
         shadowed = set(dir(root))
         for owner_module, owner_qualname in below:
-            for name, summary in lazy.class_operations(
-                owner_module,
-                owner_qualname,
-                excluded=c.NON_OPERATION_DECORATORS,
-            ):
-                if name not in shadowed:
-                    merged[name] = summary
+            merged.update(
+                (name, summary)
+                for name, summary in lazy.class_operations(
+                    owner_module,
+                    owner_qualname,
+                    excluded=c.NON_OPERATION_DECORATORS,
+                )
+                if name not in shadowed
+            )
             shadowed.update(lazy.class_members(owner_module, owner_qualname))
         if not merged:
             msg = c.ERR_SERVICE_NO_OPERATIONS.format(
