@@ -20,6 +20,7 @@ from flext_core.flextlazy_namespace import (
     LAZY_STATE,
     FlextLazyNamespaceMeta,
     FlextModelMeta,
+    lazy_invalidate,
 )
 
 if TYPE_CHECKING:
@@ -393,13 +394,7 @@ def lazy_namespace(cls: type, parts: Sequence[tuple[str, str]]) -> type:
     if not issubclass(type(cls), FlextLazyNamespaceMeta):
         msg = f"{cls.__qualname__} metaclass is not FlextLazyNamespaceMeta"
         raise TypeError(msg)
-    for base in cls.__mro__[1:]:
-        for name in vars(base).get("__lazy_bound__", ()):
-            if name in vars(base):
-                delattr(base, name)
-        if "__lazy_bound__" in vars(base):
-            base.__lazy_bound__ = set()
-    cls.__lazy_misses__ = set()
+    lazy_invalidate(cls)
     cls.__lazy_parts__ = tuple(parts)
     return cls
 
