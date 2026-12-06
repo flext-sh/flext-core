@@ -74,3 +74,65 @@ class DeletedShadowContainer:
             return r[bool].ok(value=True)
 
     del s
+
+
+class DeletedBeforeContainer:
+    """An alias deleted before declaration leaves the global facade visible."""
+
+    s = OtherBase
+    del s
+
+    class Service[T](s[T]):
+        """Use the global service facade after the local alias is deleted."""
+
+        def ping(self) -> p.Result[bool]:
+            """Answer the deleted-before generic ping."""
+            return r[bool].ok(value=True)
+
+
+class LateShadowContainer:
+    """A later alias cannot change the base already chosen by the service."""
+
+    class Service[T](s[T]):
+        """Use the global service facade before the local alias is assigned."""
+
+        def ping(self) -> p.Result[bool]:
+            """Answer the late-shadow generic ping."""
+            return r[bool].ok(value=True)
+
+    s = OtherBase
+
+
+class ConditionalShadowContainer:
+    """A conditional deletion cannot establish an unconditional global lookup."""
+
+    FLAG = False
+    s = OtherBase
+    if FLAG:
+        del s
+
+    class Service[T](s[T]):
+        """Keep the local base when the deletion branch is not taken."""
+
+        def ping(self) -> p.Result[bool]:
+            """Answer the conditional-shadow generic ping."""
+            return r[bool].ok(value=True)
+
+
+class LoopShadowContainer:
+    """A backedge can change the base before the final nested declaration."""
+
+    iteration = 0
+    while True:
+
+        class Service[T](s[T]):
+            """Use the base visible in the current iteration."""
+
+            def ping(self) -> p.Result[bool]:
+                """Answer the loop-shadow generic ping."""
+                return r[bool].ok(value=True)
+
+        s = OtherBase
+        iteration += 1
+        if iteration == 2:
+            break

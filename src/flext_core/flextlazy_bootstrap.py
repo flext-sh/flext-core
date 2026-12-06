@@ -431,21 +431,32 @@ class FlextLazyBootstrap:
     ) -> tuple[str, ...] | None:
         """Return a name path while keeping class-dictionary bindings opaque.
 
+        Class scopes with jumps or exception handlers are not decodable. In a
+        straight-line scope, bindings are read only up to the nested declaration.
+
         Returns:
-            The decoded name path, or an opaque value for a class-dictionary store.
+            The decoded name path, or an opaque value when it cannot be resolved.
 
         """
         if not classdict_lookup:
             return (name,)
         parent = qualname.rpartition(".")[0]
         body, _ = self._class_statement(module_path, parent)
-        store = dis.opmap["STORE_NAME"]
-        if any(
-            opcode == store and body.co_names[argument] == name
-            for opcode, argument in self._units(body)
-        ):
+        units = self._units(body)
+        if body.co_exceptiontable or any(opcode in dis.hasjump for opcode, _ in units):
             return None
-        return (name,)
+        _, declaration = self._class_statement(module_path, qualname)
+        op = dis.opmap
+        bound = False
+        for opcode, argument in units:
+            if opcode == op["LOAD_CONST"] and body.co_consts[argument] is declaration:
+                return None if bound else (name,)
+            if (
+                opcode in {op["STORE_NAME"], op["DELETE_NAME"]}
+                and body.co_names[argument] == name
+            ):
+                bound = opcode == op["STORE_NAME"]
+        return None
 
     @staticmethod
     def _subscript_index(
