@@ -31,3 +31,14 @@ class CapturedGenericService[T](s[T]):
     def ping(self) -> p.Result[bool]:
         """Answer the captured generic ping."""
         return r[bool].ok(value=bool(T))
+
+
+class Container:
+    """Keep a generic service in a class namespace."""
+
+    class Service[T](s[T]):
+        """Resolve its base through the enclosing class dictionary."""
+
+        def ping(self) -> p.Result[bool]:
+            """Answer the nested generic ping."""
+            return r[bool].ok(value=True)

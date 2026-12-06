@@ -136,6 +136,23 @@ class DeletedBindingService(ShadowService):
     del removed
 
 
+class AliasedOperationsService(s[bool]):
+    """The final binding name determines whether a method alias is public."""
+
+    def run(self) -> p.Result[bool]:
+        """Run the shared operation."""
+        return r[bool].ok(value=True)
+
+    alias = run
+    _private_alias = run
+
+    def _hidden(self) -> p.Result[bool]:
+        """Expose the private implementation through its public alias."""
+        return r[bool].ok(value=True)
+
+    exposed = _hidden
+
+
 class PlainWorker:
     """A class outside the service hierarchy."""
 

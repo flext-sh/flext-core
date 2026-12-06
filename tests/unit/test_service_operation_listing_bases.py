@@ -53,6 +53,26 @@ class TestsFlextCoreServiceOperationListingBases:
             )
 
     @staticmethod
+    def test_nested_pep695_base_matches_live_operations(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """A nested generic service resolves class-dictionary lookups without import."""
+        package = f"service_listing_nested_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.generic_service"
+        with tm.scope(python_paths=[str(tmp_path)]):
+            listing = u.service_operation_listing(module_path, "Container.Service")
+            tm.fail(module_path in sys.modules)
+            tm.that([operation.name for operation in listing], eq=["ping"])
+            service_type = importlib.import_module(module_path).Container.Service
+            live = u.service_operations(service_type)
+            tm.that(
+                [(o.name, o.public_name, o.summary) for o in listing],
+                eq=[(o.name, o.public_name, o.summary) for o in live],
+            )
+
+    @staticmethod
     @c.Tests.MARK.parametrize(
         "qualname", ["ComputedService", "ComputedAttributeService"]
     )

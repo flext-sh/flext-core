@@ -52,6 +52,7 @@ class TestsFlextCoreServiceOperationListingRegressions:
             ("AliasedService", ["keyword", "positional"]),
             ("ShadowService", ["run"]),
             ("DeletedBindingService", ["run"]),
+            ("AliasedOperationsService", ["alias", "exposed", "run"]),
         ],
     )
     def test_listing_respects_aliases_and_shadowed_bindings(
@@ -80,23 +81,38 @@ class TestsFlextCoreServiceOperationListingRegressions:
 
     @staticmethod
     @c.Tests.MARK.parametrize(
-        ("qualname", "message"),
+        ("module", "qualname", "message"),
         [
-            ("PlainWorker", c.ERR_SERVICE_NOT_A_SERVICE),
-            ("EmptyService", c.ERR_SERVICE_NO_OPERATIONS),
-            ("UndecodableService", c.ERR_SERVICE_LISTING_UNDECODABLE),
+            ("operation_regressions", "PlainWorker", c.ERR_SERVICE_NOT_A_SERVICE),
+            ("operation_regressions", "EmptyService", c.ERR_SERVICE_NO_OPERATIONS),
+            (
+                "operation_regressions",
+                "UndecodableService",
+                c.ERR_SERVICE_LISTING_UNDECODABLE,
+            ),
+            (
+                "control_flow_service",
+                "ConditionalService",
+                c.ERR_SERVICE_LISTING_UNDECODABLE,
+            ),
+            (
+                "control_flow_service",
+                "ExceptionalService",
+                c.ERR_SERVICE_LISTING_UNDECODABLE,
+            ),
         ],
     )
     def test_invalid_service_fails_without_import(
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
+        module: str,
         qualname: str,
         message: str,
     ) -> None:
         """Invalid service catalogues raise the typed error without import effects."""
         package = f"listing_invalid_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-service-listing", destination=tmp_path / package)
-        module_path = f"{package}.operation_regressions"
+        module_path = f"{package}.{module}"
         with tm.scope(python_paths=[str(tmp_path)]):
             with u.Tests.raises(TypeError) as raised:
                 u.service_operation_listing(module_path, qualname)
