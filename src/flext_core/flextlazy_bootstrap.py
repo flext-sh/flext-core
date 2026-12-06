@@ -340,28 +340,30 @@ class FlextLazyBootstrap:
         # ``Generic`` base (``.type_params``, ``.generic_base``), which is no
         # base to follow.
         generic = scope.co_name.startswith(self.generic_scope_prefix)
-        skipped = packing | {
-            op["LOAD_DEREF"],
-            op["STORE_FAST_LOAD_FAST"],
-            op["STORE_FAST"],
-            op["LOAD_FAST"],
-        }
+        skipped = packing | {op["STORE_FAST"]}
         for opcode, argument in units[index + (4 if generic else 3) :]:
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
                 if None in bases:
                     break
                 return tuple(base for base in bases if base is not None)
+            if generic and self._generic_index(scope, bases, opcode, argument):
+                continue
             if opcode in (skipped if generic else packing):
                 continue
             if self._subscript_index(bases, opcode, argument):
                 continue
             if opcode == op["LOAD_NAME"]:
                 bases.append((scope.co_names[argument],))
-            elif generic and opcode == op["LOAD_GLOBAL"]:
+            elif generic and opcode == op["LOAD_GLOBAL"] and not argument & 1:
                 # The generic scope is a function: a base is a global load,
                 # whose lowest bit is the push-null flag.
                 bases.append((scope.co_names[argument >> 1],))
-            elif opcode == op["LOAD_ATTR"] and bases and bases[-1] is not None:
+            elif (
+                opcode == op["LOAD_ATTR"]
+                and not argument & 1
+                and bases
+                and bases[-1] is not None
+            ):
                 # ``LOAD_ATTR`` keeps a method-load flag in its lowest bit.
                 bases[-1] = (*(bases[-1] or ()), scope.co_names[argument >> 1])
             else:
@@ -371,6 +373,42 @@ class FlextLazyBootstrap:
             "a dotted name; no stand-in represents it"
         )
         raise TypeError(msg)
+
+    @staticmethod
+    def _generic_index(
+        scope: CodeType,
+        bases: list[tuple[str, ...] | None],
+        opcode: int,
+        argument: int,
+    ) -> bool:
+        """Preserve type-parameter loads while omitting compiler bookkeeping.
+
+        Returns:
+            Whether the instruction loads a local or captured generic value.
+
+        """
+        op = dis.opmap
+        loaded: tuple[str, ...]
+        if opcode == op["LOAD_DEREF"]:
+            names = (
+                *scope.co_varnames,
+                *(name for name in scope.co_cellvars if name not in scope.co_varnames),
+                *scope.co_freevars,
+            )
+            loaded = (names[argument],)
+        elif opcode == op["LOAD_FAST"]:
+            loaded = (scope.co_varnames[argument],)
+        elif opcode in {op["LOAD_FAST_LOAD_FAST"], op["STORE_FAST_LOAD_FAST"]}:
+            indices = (
+                (argument >> 4, argument & 15)
+                if opcode == op["LOAD_FAST_LOAD_FAST"]
+                else (argument & 15,)
+            )
+            loaded = tuple(scope.co_varnames[index] for index in indices)
+        else:
+            return False
+        bases.extend(None for name in loaded if not name.startswith("."))
+        return True
 
     @staticmethod
     def _subscript_index(
@@ -406,6 +444,7 @@ class FlextLazyBootstrap:
         """
         body, _ = self._class_statement(module_path, qualname)
         store, extend = dis.opmap["STORE_NAME"], dis.opmap["EXTENDED_ARG"]
+        delete = dis.opmap["DELETE_NAME"]
         raw, names, stored, prefix = body.co_code, body.co_names, dict[str, None](), 0
         # Inline ``CACHE`` units never carry ``STORE_NAME``; ``EXTENDED_ARG``
         # prefixes fold into the argument.
@@ -414,6 +453,8 @@ class FlextLazyBootstrap:
             prefix = argument << 8 if opcode == extend else 0
             if opcode == store:
                 stored[names[argument]] = None
+            elif opcode == delete:
+                stored.pop(names[argument], None)
         return tuple(
             name
             for name in stored

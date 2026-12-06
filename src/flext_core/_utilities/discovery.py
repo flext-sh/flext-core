@@ -162,7 +162,8 @@ class FlextUtilitiesDiscovery:
             The name and summary of each public operation.
 
         Raises:
-            TypeError: If a class statement of the linearization is not decodable.
+            TypeError: If the class is not a service, has no operations, or a
+                class statement of the linearization is not decodable.
 
         """
         root = FlextUtilitiesDiscovery._service_root(
@@ -176,16 +177,32 @@ class FlextUtilitiesDiscovery:
                 module=module_path,
             )
             raise TypeError(msg)
-        below = order[: order.index(stop)] if stop in order else order
+        if stop not in order:
+            members = get_protocol_members(p.Service) & vars(p.Service).keys()
+            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
+                service=qualname,
+                module=module_path,
+                members=", ".join(sorted(members)),
+            )
+            raise TypeError(msg)
+        below = order[: order.index(stop)]
         merged: dict[str, str] = {}
+        shadowed = set(dir(root))
         for owner_module, owner_qualname in below:
             for name, summary in lazy.class_operations(
                 owner_module,
                 owner_qualname,
                 excluded=c.NON_OPERATION_DECORATORS,
             ):
-                if name not in dir(root):
-                    merged.setdefault(name, summary)
+                if name not in shadowed:
+                    merged[name] = summary
+            shadowed.update(lazy.class_members(owner_module, owner_qualname))
+        if not merged:
+            msg = c.ERR_SERVICE_NO_OPERATIONS.format(
+                service=qualname,
+                module=module_path,
+            )
+            raise TypeError(msg)
         return tuple(
             m.ServiceOperationListing(
                 name=name,

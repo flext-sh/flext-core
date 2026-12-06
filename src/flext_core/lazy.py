@@ -47,11 +47,10 @@ class FlextLazy(FlextLazyExports):
     ) -> tuple[tuple[str, str], ...]:
         """Return the public functions a class body declares, decoded without import.
 
-        A member counts when the body holds a function code object of that name
-        whose last binding carries no decorator named in ``excluded`` (the
-        decorator names are the loads between the previous store and the
-        function); the summary is the first docstring line read from the code
-        object (``co_consts[0]``), empty when absent.
+        Track function values through decorator calls and their final binding.
+        Function attributes and decorator arguments are separate stack values;
+        only the applied decorator's imported name is checked against
+        ``excluded``. The summary is the first line of the function docstring.
 
         Returns:
             ``(name, summary)`` per public function, in declaration order.
@@ -60,25 +59,99 @@ class FlextLazy(FlextLazyExports):
         body, _ = self._class_statement(module_path, qualname)
         op = dis.opmap
         operations: dict[str, str] = {}
-        decorators = list[str]()
-        pending: CodeType | None = None
+        bindings: dict[str, str | tuple[CodeType, bool] | None] = {}
+        stack: list[str | tuple[CodeType, bool] | None] = []
+        calls = {op["CALL"], op["CALL_KW"], op["CALL_FUNCTION_EX"]}
         for opcode, argument in self._units(body):
             if opcode == op["LOAD_NAME"]:
-                decorators.append(body.co_names[argument])
-            elif opcode == op["LOAD_ATTR"] and decorators:
-                decorators[-1] = body.co_names[argument >> 1]
-            elif opcode == op["LOAD_CONST"] and isinstance(
-                body.co_consts[argument], CodeType
-            ):
-                pending = body.co_consts[argument]
+                name = body.co_names[argument]
+                route = self._import_route(module_path, name)
+                stack.append(bindings.get(name, route[1] if route else name))
             elif opcode == op["STORE_NAME"]:
                 name = body.co_names[argument]
+                value = stack.pop()
+                bindings[name] = value
                 operations.pop(name, None)
-                summary = self._function_summary(pending, qualname, name)
-                if summary is not None and excluded.isdisjoint(decorators):
+                summary = self._function_summary(
+                    value[0] if isinstance(value, tuple) and not value[1] else None,
+                    qualname,
+                    name,
+                )
+                if summary is not None:
                     operations[name] = summary
-                decorators, pending = list[str](), None
+            elif opcode == op["DELETE_NAME"]:
+                name = body.co_names[argument]
+                bindings.pop(name, None)
+                operations.pop(name, None)
+            elif opcode in calls:
+                if opcode == op["CALL_KW"]:
+                    stack.pop()
+                count = (
+                    1 + (argument & 1)
+                    if opcode == op["CALL_FUNCTION_EX"]
+                    else argument
+                )
+                callee, receiver = stack[-count - 2], stack[-count - 1]
+                del stack[-count - 2 :]
+                if isinstance(receiver, tuple) and not count:
+                    stack.append((
+                        receiver[0],
+                        receiver[1] or isinstance(callee, str) and callee in excluded,
+                    ))
+                else:
+                    stack.append(callee if isinstance(callee, str) else None)
+            elif opcode == op["SET_FUNCTION_ATTRIBUTE"]:
+                stack[-2:] = stack[-1:]
+            elif opcode != op["MAKE_FUNCTION"]:
+                self._operation_stack(body, opcode, argument, stack)
         return tuple(operations.items())
+
+    @staticmethod
+    def _operation_stack(
+        body: CodeType,
+        opcode: int,
+        argument: int,
+        stack: list[str | tuple[CodeType, bool] | None],
+    ) -> None:
+        """Track names and function code; keep other expression values opaque."""
+        op = dis.opmap
+        if opcode == op["LOAD_CONST"]:
+            value = body.co_consts[argument]
+            stack.append((value, False) if isinstance(value, CodeType) else None)
+        elif opcode == op["IMPORT_FROM"]:
+            stack.append(body.co_names[argument])
+        elif opcode == op["LOAD_ATTR"]:
+            stack.pop()
+            stack.append(body.co_names[argument >> 1])
+            if argument & 1:
+                stack.append(None)
+        elif opcode == op["COPY"]:
+            stack.append(stack[-argument])
+        elif opcode == op["SWAP"]:
+            stack[-1], stack[-argument] = stack[-argument], stack[-1]
+        elif opcode in {
+            op["RESUME"],
+            op["NOP"],
+            op["SETUP_ANNOTATIONS"],
+            op["COPY_FREE_VARS"],
+            op["MAKE_CELL"],
+            op["RETURN_CONST"],
+        }:
+            return
+        else:
+            effect = dis.stack_effect(
+                opcode, argument if opcode in dis.hasarg else None,
+            )
+            if opcode in {op["UNPACK_SEQUENCE"], op["UNPACK_EX"]}:
+                stack.pop()
+                stack.extend([None] * (effect + 1))
+            else:
+                if effect < 0:
+                    del stack[effect:]
+                elif effect > 0:
+                    stack.extend([None] * effect)
+                if stack and not dis.opname[opcode].startswith(("STORE_", "DELETE_")):
+                    stack[-1] = None
 
     def class_linearization(
         self,
@@ -88,8 +161,8 @@ class FlextLazy(FlextLazyExports):
     ) -> tuple[tuple[str, str], ...] | None:
         """Return the C3 order of ``class X(*parts)`` decoded without import.
 
-        Builtin bases end a chain and are left out of the order; so does the
-        ``stop`` class, whose own statement is never decoded.
+        Builtin bases end a chain and are left out of the order. The ``stop``
+        class remains in the order, but its statement and bases are not decoded.
 
         Returns:
             The ``(module, qualname)`` classes in resolution order, or

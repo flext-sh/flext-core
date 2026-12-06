@@ -51,6 +51,7 @@ class TestsFlextCoreServiceOperationListingRegressions:
         [
             ("AliasedService", ["keyword", "positional"]),
             ("ShadowService", ["run"]),
+            ("DeletedBindingService", ["run"]),
         ],
     )
     def test_listing_respects_aliases_and_shadowed_bindings(

@@ -119,6 +119,23 @@ class ShadowService(ShadowBase):
         return 1
 
 
+class DeletedBindingService(ShadowService):
+    """Deleted class bindings do not remain in the operation catalogue."""
+
+    @property
+    def run(self) -> int:
+        """Temporarily hide the inherited operation."""
+        return 1
+
+    del run
+
+    def removed(self) -> p.Result[bool]:
+        """This local operation is deleted before class creation."""
+        return r[bool].ok(value=True)
+
+    del removed
+
+
 class PlainWorker:
     """A class outside the service hierarchy."""
 
