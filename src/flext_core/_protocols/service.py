@@ -105,6 +105,25 @@ class FlextProtocolsService:
             """Original unbound operation, invoked with the provided service."""
             ...
 
+    @runtime_checkable
+    class ServiceOperationListing(FlextProtocolsBase.ContractModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def name(self) -> str:
+            """Method name that implements the operation."""
+            ...
+
+        @property
+        def public_name(self) -> str:
+            """Transport-facing name of the operation."""
+            ...
+
+        @property
+        def summary(self) -> str:
+            """First docstring line of the operation."""
+            ...
+
     # ------------------------------------------------------------------
     # RuntimeBootstrapProvider — a service base that declares its runtime
     # ------------------------------------------------------------------
