@@ -1,0 +1,113 @@
+"""Regression coverage for service-operation listing without imports.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from typing import TYPE_CHECKING, get_protocol_members
+
+from tests import c, lazy, p, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+class TestsFlextCoreServiceOperationListingRegressions:
+    """Descriptor filtering, shadowing and invalid service declarations."""
+
+    def test_function_metadata_is_not_a_decorator(
+        self,
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """Annotations, defaults and decorator arguments do not exclude functions."""
+        package = f"listing_metadata_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.operation_regressions"
+        with tm.scope(python_paths=[str(tmp_path)]):
+            operations = lazy.class_operations(
+                module_path,
+                "AnnotationMembers",
+                excluded=c.NON_OPERATION_DECORATORS,
+            )
+            tm.that(
+                operations,
+                eq=(
+                    ("annotated", "Keep a property annotation."),
+                    ("defaulted", "Keep a staticmethod default."),
+                    ("positional", "Keep a decorator argument."),
+                    ("keyword", "Keep a decorator keyword."),
+                ),
+            )
+            tm.fail(module_path in sys.modules)
+
+    @c.Tests.MARK.parametrize(
+        ("qualname", "names"),
+        [
+            ("AliasedService", ["keyword", "positional"]),
+            ("ShadowService", ["run"]),
+        ],
+    )
+    def test_listing_respects_aliases_and_shadowed_bindings(
+        self,
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        qualname: str,
+        names: list[str],
+    ) -> None:
+        """Listing agrees with live discovery after aliases and non-function overrides."""
+        package = f"listing_bindings_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.operation_regressions"
+        with tm.scope(python_paths=[str(tmp_path)]):
+            listing = u.service_operation_listing(module_path, qualname)
+            tm.fail(module_path in sys.modules)
+            service = getattr(importlib.import_module(module_path), qualname)
+            operations = u.service_operations(service)
+            tm.that([item.name for item in listing], eq=names)
+            tm.that(
+                [(item.name, item.public_name, item.summary) for item in listing],
+                eq=[
+                    (item.name, item.public_name, item.summary)
+                    for item in operations
+                ],
+            )
+
+    @c.Tests.MARK.parametrize(
+        ("qualname", "message"),
+        [
+            ("PlainWorker", c.ERR_SERVICE_NOT_A_SERVICE),
+            ("EmptyService", c.ERR_SERVICE_NO_OPERATIONS),
+            ("UndecodableService", c.ERR_SERVICE_LISTING_UNDECODABLE),
+        ],
+    )
+    def test_invalid_service_fails_without_import(
+        self,
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        qualname: str,
+        message: str,
+    ) -> None:
+        """Invalid service catalogues raise the typed error without import effects."""
+        package = f"listing_invalid_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.operation_regressions"
+        with tm.scope(python_paths=[str(tmp_path)]):
+            with u.Tests.raises(TypeError) as raised:
+                u.service_operation_listing(module_path, qualname)
+            tm.that(
+                str(raised.value),
+                eq=message.format(
+                    service=qualname,
+                    module=module_path,
+                    members=", ".join(
+                        sorted(get_protocol_members(p.Service) & vars(p.Service).keys()),
+                    ),
+                ),
+            )
+            tm.fail(module_path in sys.modules)
+
