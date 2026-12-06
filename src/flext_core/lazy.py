@@ -71,14 +71,7 @@ class FlextLazy(FlextLazyExports):
                 name = body.co_names[argument]
                 value = stack.pop()
                 bindings[name] = value
-                operations.pop(name, None)
-                summary = self._function_summary(
-                    value[0] if isinstance(value, tuple) and not value[1] else None,
-                    qualname,
-                    name,
-                )
-                if summary is not None:
-                    operations[name] = summary
+                self._store_operation(qualname, name, value, operations)
             elif opcode == op["DELETE_NAME"]:
                 name = body.co_names[argument]
                 bindings.pop(name, None)
@@ -90,6 +83,23 @@ class FlextLazy(FlextLazyExports):
             elif opcode != op["MAKE_FUNCTION"]:
                 self._operation_stack(body, opcode, argument, stack)
         return tuple(operations.items())
+
+    def _store_operation(
+        self,
+        qualname: str,
+        name: str,
+        value: str | tuple[CodeType, bool] | None,
+        operations: dict[str, str],
+    ) -> None:
+        """Replace the operation entry with the final class binding."""
+        operations.pop(name, None)
+        summary = self._function_summary(
+            value[0] if isinstance(value, tuple) and not value[1] else None,
+            qualname,
+            name,
+        )
+        if summary is not None:
+            operations[name] = summary
 
     @staticmethod
     def _operation_call(
@@ -208,12 +218,7 @@ class FlextLazy(FlextLazyExports):
                         )
                         if base is not None
                     ]
-                    bases = [
-                        (base.__module__, base.__qualname__)
-                        if isinstance(base, type)
-                        else base
-                        for base in resolved
-                    ]
+                    bases = [self._class_reference(base) for base in resolved]
                     live.update({
                         (base.__module__, base.__qualname__): base
                         for base in resolved
@@ -231,6 +236,16 @@ class FlextLazy(FlextLazyExports):
             return tuple(self.c3_merge([*(linearize(node) for node in nodes), nodes]))
         except (TypeError, LookupError, ImportError, StopIteration):
             return None
+
+    @staticmethod
+    def _class_reference(base: tuple[str, str] | type) -> tuple[str, str]:
+        """Return the defining module and qualified name of a decoded or live class.
+
+        Returns:
+            The class reference used by the C3 linearization.
+
+        """
+        return (base.__module__, base.__qualname__) if isinstance(base, type) else base
 
     @staticmethod
     def _function_summary(
@@ -328,13 +343,9 @@ class FlextLazy(FlextLazyExports):
         target, name = route
         seen = {route}
         while name not in self._module_classes(target):
-            loaded = sys.modules.get(target)
-            found = getattr(loaded, name, None) if loaded is not None else None
-            if isinstance(found, type):
-                for part in path:
-                    found = getattr(found, part, None)
-                if isinstance(found, type):
-                    return found
+            found = self._loaded_class(target, name, path)
+            if found is not None:
+                return found
             route = self._import_route(target, name)
             if route is None or route in seen:
                 msg = f"base {target}.{name} is not a decodable class statement"
@@ -342,6 +353,22 @@ class FlextLazy(FlextLazyExports):
             seen.add(route)
             target, name = route
         return target, ".".join((name, *path))
+
+    @staticmethod
+    def _loaded_class(module_path: str, name: str, path: Sequence[str]) -> type | None:
+        """Resolve a class path only through a module already loaded by the runtime.
+
+        Returns:
+            The live class, or ``None`` when the loaded path names no class.
+
+        """
+        loaded = sys.modules.get(module_path)
+        found = getattr(loaded, name, None) if loaded is not None else None
+        if not isinstance(found, type):
+            return None
+        for part in path:
+            found = getattr(found, part, None)
+        return found if isinstance(found, type) else None
 
 
 def lazy_namespace(cls: type, parts: Sequence[tuple[str, str]]) -> type:
