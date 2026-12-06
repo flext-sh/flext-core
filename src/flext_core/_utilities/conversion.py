@@ -157,7 +157,7 @@ class FlextUtilitiesConversion:
             return value if value > 0 else default
         if isinstance(value, float) and value.is_integer():
             return int(value) if value > 0 else default
-        if isinstance(value, str) and value.strip().isdigit():
+        if isinstance(value, str) and value.strip().isdecimal():
             parsed = int(value)
             return parsed if parsed > 0 else default
         return default
