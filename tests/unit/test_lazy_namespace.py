@@ -11,8 +11,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
-from flext_core.lazy import FlextLazyNamespaceMeta, lazy_namespace
-from tests import r, s, tm, u
+from tests import FlextLazyNamespaceMeta, FlextUtilities, lazy_namespace, r, s, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -43,7 +42,7 @@ class TestsFlextCoreLazyNamespace:
             tm.fail(part_a in sys.modules)
             tm.fail(part_b in sys.modules)
             tm.that(Namespace.BETA, eq="beta")
-            tm.ok("BETA" in vars(Namespace))
+            tm.ok(part_b in sys.modules)
             tm.that(Namespace.BETA, eq="beta")
             for _ in range(2):
                 with u.Tests.raises(AttributeError, match="MISSING"):
@@ -92,22 +91,20 @@ class TestsFlextCoreLazyNamespace:
 
     @staticmethod
     def test_inherited_utility_member_resolves() -> None:
-        """A member the real mapper part only inherits resolves from its base."""
+        """An inherited public utility resolves and executes through the namespace."""
 
         class Namespace(metaclass=FlextLazyNamespaceMeta):
-            """Class namespace over the real mapper utility part."""
+            """Class namespace over the public utilities facade."""
 
         lazy_namespace(
-            Namespace, [("flext_core._utilities.mapper", "FlextUtilitiesMapper")]
+            Namespace,
+            [(FlextUtilities.__module__, FlextUtilities.__qualname__)],
         )
-        member = "_normalize_accessible_value"
-        real = getattr(
-            importlib.import_module(
-                "flext_core._utilities.mapper"
-            ).FlextUtilitiesMapper,
-            member,
-        )
-        tm.that(getattr(Namespace, member), eq=real)
+        member = "extract"
+        resolved = getattr(Namespace, member)
+        tm.that(resolved, eq=FlextUtilities.extract)
+        result = resolved({"profile": {"name": "Ada"}}, "profile.name")
+        tm.that(result.unwrap(), eq="Ada")
 
 
 __all__: list[str] = ["TestsFlextCoreLazyNamespace"]
