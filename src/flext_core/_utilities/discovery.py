@@ -307,7 +307,7 @@ class FlextUtilitiesDiscovery:
     ) -> None:
         """Raise on shape defects: collisions, async, generics, signatures."""
         error = FlextUtilitiesDiscovery._error
-        owners = [owner for owner in below if func.__name__ in vars(owner)]
+        owners = [owner for owner in below if where[1] in vars(owner)]
         if any(not issubclass(owners[0], owner) for owner in owners[1:]):
             siblings = ", ".join(owner.__qualname__ for owner in owners)
             defect = c.ERR_SERVICE_OPERATION_COLLISION.format(owners=siblings)
