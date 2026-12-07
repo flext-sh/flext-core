@@ -318,8 +318,8 @@ class TestsFlextLoggings:
             tm.fail(internal_path in output)
 
     @staticmethod
-    def test_typed_level_entrypoints_emit_their_native_severity() -> None:
-        """Law 8: info/error/fatal emit INFO/ERROR/CRITICAL through the owner."""
+    def test_typed_level_entrypoints_emit_severity_and_carry_the_stack() -> None:
+        """Law 8: info/error/fatal emit severity and exceptions carry the stack."""
         for method, expected in (
             ("info", "INFO"),
             ("error", "ERROR"),
@@ -330,16 +330,23 @@ class TestsFlextLoggings:
                 result = getattr(u, method)(f"law8 {method} probe")
             tm.ok(result)
             tm.ok(expected in stream.getvalue().upper())
-
-    @staticmethod
-    def test_logging_inside_exception_carries_the_stack() -> None:
-        """Law 8: every level includes the active exception stack."""
         stream = io.StringIO()
         with redirect_stderr(stream):
             try:
-                raise ValueError("law8 trace probe")
+                TestsFlextLoggings._raise_trace_probe()
             except ValueError:
                 u.warning("recovered by rule")
         output = stream.getvalue()
         tm.ok("ValueError" in output)
         tm.ok("law8 trace probe" in output)
+
+    @staticmethod
+    def _raise_trace_probe() -> None:
+        """Raise the probe exception outside any try block.
+
+        Raises:
+            ValueError: The probe exception carrying the stack marker.
+
+        """
+        message = "law8 trace probe"
+        raise ValueError(message)
