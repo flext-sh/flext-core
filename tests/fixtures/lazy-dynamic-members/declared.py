@@ -17,7 +17,8 @@ class Declared:
     if TYPE_CHECKING:
 
         @staticmethod
-        def spawn() -> str: ...
+        def spawn() -> str:
+            """Name the provider; only the provider binds it at run time."""
 
 
 class Provider:

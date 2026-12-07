@@ -58,7 +58,6 @@ class FlextProtocolsService:
         @property
         def public_name(self) -> str:
             """Transport-facing name of the operation."""
-            ...
 
         @property
         def summary(self) -> str:
@@ -68,17 +67,14 @@ class FlextProtocolsService:
         @property
         def kind(self) -> c.HandlerType:
             """CQRS kind: query for reads, command for writes."""
-            ...
 
         @property
         def default(self) -> bool:
             """Whether this operation is the service default."""
-            ...
 
         @property
         def scope(self) -> str:
             """Access scope required to invoke the operation."""
-            ...
 
         @property
         def execution_mode(self) -> str:
