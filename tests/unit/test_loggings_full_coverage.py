@@ -316,3 +316,37 @@ class TestsFlextLoggings:
         tm.ok("tests/unit/test_loggings_full_coverage.py" in output)
         for internal_path in c.LOGGING_INTERNAL_PATH_FRAGMENTS:
             tm.fail(internal_path in output)
+
+    @staticmethod
+    def test_typed_level_entrypoints_emit_severity_and_carry_the_stack() -> None:
+        """Law 8: info/error/fatal emit severity and exceptions carry the stack."""
+        for method, expected in (
+            ("info", "INFO"),
+            ("error", "ERROR"),
+            ("fatal", "CRITICAL"),
+        ):
+            stream = io.StringIO()
+            with redirect_stderr(stream):
+                result = getattr(u, method)(f"law8 {method} probe")
+            tm.ok(result)
+            tm.ok(expected in stream.getvalue().upper())
+        stream = io.StringIO()
+        with redirect_stderr(stream):
+            try:
+                TestsFlextLoggings._raise_trace_probe()
+            except ValueError:
+                u.warning("recovered by rule")
+        output = stream.getvalue()
+        tm.ok("ValueError" in output)
+        tm.ok("law8 trace probe" in output)
+
+    @staticmethod
+    def _raise_trace_probe() -> None:
+        """Raise the probe exception outside any try block.
+
+        Raises:
+            ValueError: The probe exception carrying the stack marker.
+
+        """
+        message = "law8 trace probe"
+        raise ValueError(message)
