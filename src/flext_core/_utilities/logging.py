@@ -11,6 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 
 import structlog
@@ -59,6 +60,8 @@ class FlextUtilitiesLogging(
             The native logging result.
 
         """
+        if context.get("exc_info") is None and sys.exc_info()[0] is not None:
+            context["exc_info"] = True
         return cls._direct_logger().log(
             level if level is not None else c.LogLevel.INFO,
             message,
@@ -110,6 +113,42 @@ class FlextUtilitiesLogging(
 
         """
         return cls.log(message, *args, level=c.LogLevel.WARNING, **context)
+
+    @classmethod
+    def info(
+        cls, message: str, *args: p.LogValue, **context: p.LogValue
+    ) -> p.LogResult:
+        """Emit INFO for normal, informative calls (Law 8).
+
+        Returns:
+            The native logging result.
+
+        """
+        return cls.log(message, *args, level=c.LogLevel.INFO, **context)
+
+    @classmethod
+    def error(
+        cls, message: str, *args: p.LogValue, **context: p.LogValue
+    ) -> p.LogResult:
+        """Emit ERROR for a failure recovered by the rules (Law 8).
+
+        Returns:
+            The native logging result.
+
+        """
+        return cls.log(message, *args, level=c.LogLevel.ERROR, **context)
+
+    @classmethod
+    def fatal(
+        cls, message: str, *args: p.LogValue, **context: p.LogValue
+    ) -> p.LogResult:
+        """Emit FATAL for the action that aborts the process (Law 8; == CRITICAL).
+
+        Returns:
+            The native logging result.
+
+        """
+        return cls.log(message, *args, level=c.LogLevel.CRITICAL, **context)
 
     @classmethod
     def failure(
