@@ -776,9 +776,11 @@ class TestsFlextLoggingNativeEmission:
             tm.that(stream.getvalue(), has="stack_trace")
         else:
             rendered = u.Cli.json_as_mapping(tm.ok(u.Cli.json_loads(stream.getvalue())))
-            detail = u.Cli.json_pick_str(rendered, "exception")
+            detail = rendered["exception"]
             tm.that(detail, lacks=["Traceback", '  File "'])
-            tm.ok(detail.endswith("boundary diagnostic\n\n"))
+            tm.ok(
+                isinstance(detail, str) and detail.endswith("boundary diagnostic\n\n")
+            )
             tm.that(rendered, lacks="stack_trace")
         tm.ok(original.__cause__ is cause)
         tm.ok(original.__traceback__ is original_traceback)
