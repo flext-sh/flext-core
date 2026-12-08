@@ -1,5 +1,7 @@
 # Logging Guide
 
+<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Calls and settings](#calls-and-settings)
@@ -49,6 +51,12 @@ direct call.
 An explicit `log_level` wins over `debug`; debug selects DEBUG only without an
 explicit level. Trace changes detail, never severity or threshold: ERROR plus
 trace still suppresses DEBUG/trace events but adds detailed ERROR stacks.
+
+With `trace=False`, the exception field uses native Python formatting with no
+traceback frames. It retains exception chains and notes under Python's normal
+cause/context rules. Only the formatter's final newline is removed; message and
+note whitespace is preserved. `trace=True` keeps the native structured stacks
+without locals. Neither presentation changes the saved exception or traceback.
 
 Core settings own `log_level`, `debug`, `trace`, `logging_profile`, and
 `async_logging`, sourced through `FLEXT_*` environment fields. Child settings keep
