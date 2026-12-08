@@ -1,5 +1,7 @@
 # Pydantic v2 Patterns
 
+<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Overview](#overview)
@@ -40,6 +42,22 @@ The metadata delegates schema construction; it does not reconstruct validated
 instances. The protocol and model must be structurally compatible. This does not
 make unrelated implementations of the protocol valid model inputs: instance reuse,
 subclass serialization and validation remain governed by the selected model preset.
+
+**Class metadata capabilities.** Consumers that inspect declared field names use
+`p.ModelFields`. It exposes only the read-only `model_fields` property, preserving
+the native mapping of names to field metadata. Pydantic model classes and structural
+providers of that property satisfy the capability without a `model_config` member.
+
+`p.ModelType` inherits `p.ModelFields` and retains its existing module, name,
+qualified-name and `model_config` metadata. Select that larger capability only when
+the consumer needs it. `p.BaseModel` continues to own validation and serialization
+operations; instance operations do not establish class metadata.
+
+The runtime-checkable protocols establish member presence, not field-value or
+signature validation. Read the original class metadata and model values directly;
+do not dump or reconstruct a model to inspect its declared fields. Pydantic's
+[native field metadata](https://github.com/pydantic/pydantic/blob/v2.14.4/pydantic/main.py#L292-L301)
+remains class-owned.
 
 ## Base Model + Field
 
