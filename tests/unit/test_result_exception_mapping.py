@@ -186,6 +186,9 @@ class TestsFlextCoreResultExceptionMapping:
         def reject_recovery(_error: str) -> p.Result[int]:
             raise exc
 
+        def reject_failure(_failure: p.FailureLike) -> Never:
+            raise exc
+
         match combinator:
             case "map_error":
                 result = r[int].fail("error").map_error(reject_error)
@@ -194,7 +197,7 @@ class TestsFlextCoreResultExceptionMapping:
             case "lash":
                 result = r[int].fail("error").lash(reject_recovery)
             case "tap_error":
-                result = r[int].fail("error").tap_error(reject_error)
+                result = r[int].fail("error").tap_error(reject_failure)
 
         tm.ok(result.failure)
         tm.ok(result.exception is exc)

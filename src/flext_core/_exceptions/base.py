@@ -52,7 +52,6 @@ class FlextExceptionsBase:
         correlation_id: str | None
         metadata: p.Metadata
         timestamp: float
-        auto_log: bool
         args: tuple[str, ...]
 
         _error_domains: ClassVar[Mapping[str, c.ErrorDomain]] = {
@@ -126,7 +125,6 @@ class FlextExceptionsBase:
                 final_kwargs_dict,
             )
             self.timestamp = time.time()
-            self.auto_log = options.auto_log
 
         @override
         def __str__(self) -> str:
@@ -168,7 +166,7 @@ class FlextExceptionsBase:
             if opts is None:
                 # Keyword-form construction: the tested public contract accepts
                 # the ExceptionInitOptions fields as direct keywords (e.g.
-                # ``BaseError("m", error_code="E_BASE", auto_log=False)``).
+                # ``BaseError("m", error_code="E_BASE", auto_correlation=True)``).
                 # Extract exactly the remaining option keys from the kwargs so
                 # they feed the typed options instead of falling into the
                 # generic extra bucket; ``metadata`` is a named parameter.
@@ -182,7 +180,6 @@ class FlextExceptionsBase:
                         "context",
                         c.ContextKey.CORRELATION_ID,
                         "auto_correlation",
-                        "auto_log",
                         "merged_kwargs",
                     )
                     if key in extra_kwargs

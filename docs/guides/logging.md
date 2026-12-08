@@ -15,22 +15,36 @@ Use the public Core `u` facade over native `structlog` and logging handlers:
 
 | Call                                           | Meaning                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `u.log(message, *args, level=None, **context)` | Ordinary INFO; `level` selects another standard severity.                            |
+| `u.log(event, *args, level=None, **context)`   | Ordinary INFO; `level` selects another standard severity.                            |
 | `u.trace(...)`                                 | DEBUG detail, admitted only when `trace` is enabled and the threshold permits DEBUG. |
 | `u.debug(...)`                                 | DEBUG through the same pipeline.                                                     |
 | `u.info(...)`                                  | INFO: the normal, informative call.                                                  |
 | `u.warning(...)`                               | WARNING: an anomaly with no impact on the result.                                    |
 | `u.error(...)`                                 | ERROR: a failure the rules already recovered from.                                   |
 | `u.fatal(...)`                                 | FATAL (CRITICAL): the action aborts, with no safe continuation.                      |
-| `u.failure(..., exception=cause)`              | ERROR with the original `BaseException`, including its saved traceback.              |
 
 `u.trace`, `u.debug`, `u.info`, `u.warning`, `u.error` and `u.fatal` are the six
 severities of Law 8, and this facade is their owner: a consumer never allocates
 its own logger to reach one. Pick the severity by what happened to the action,
 never by how bad the message reads: an anomaly that changes nothing is
 `warning`, a failure a declared rule recovered from is `error`, and only an
-abort without safe continuation is `fatal`. Use `u.failure` instead of `u.error`
-when the original exception, with its traceback, is the evidence.
+abort without safe continuation is `fatal`.
+
+Every severity accepts a message or a failed result as its event. A failure
+contributes its message, `error_code`, redacted `error_data` and causal
+exception with its saved traceback, so the railway carries the evidence and the
+boundary that handles it emits once:
+
+```python
+from flext_core import r, u
+
+failure = r[int].fail_op("load batch", ValueError("bad row"))
+_ = failure.tap_error(u.warning)
+```
+
+An API propagates its failure and never logs it; the service or CLI boundary
+that decides what the failure means picks the severity with `tap_error` or a
+direct call.
 
 An explicit `log_level` wins over `debug`; debug selects DEBUG only without an
 explicit level. Trace changes detail, never severity or threshold: ERROR plus
@@ -57,7 +71,7 @@ from io import StringIO
 
 from structlog.contextvars import bound_contextvars
 
-from flext_core import c, m, p, u
+from flext_core import c, m, p, r, u
 
 prior_settings: p.LoggingSettings = u.logging_settings()
 prior_options: p.StructlogOptions = u.logging_options()
@@ -92,7 +106,7 @@ try:
         _ = u.debug("batch_ready")
         _ = u.warning("partial_batch")
         _ = u.trace("batch_detail", row_count=2)
-        _ = u.failure("batch_failed", exception=cause)
+        _ = u.error(r[bool].fail("batch_failed", exception=cause))
     output = json_stream.getvalue().splitlines()
     assert len(receipts) == len(output)
     first = u.json_mapping_adapter().validate_json(output[0])

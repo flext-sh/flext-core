@@ -194,9 +194,9 @@ class TestsFlextCoreResultAlgebra:
     def test_tap_error_runs_effect_only_on_failure() -> None:
         """Test tap error runs effect only on failure."""
         seen: list[str] = []
-        r[int].ok(1).tap_error(seen.append)
+        r[int].ok(1).tap_error(lambda failure: seen.append(failure.error or ""))
         tm.that(seen, eq=[])
-        r[int].fail("boom").tap_error(seen.append)
+        r[int].fail("boom").tap_error(lambda failure: seen.append(failure.error or ""))
         tm.that(seen, eq=["boom"])
 
     # ------------------------------------------------------------------ #

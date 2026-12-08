@@ -159,10 +159,10 @@ class TestsFlextCoreDispatcher:
         tm.that(second.dispatch(message).failure)
 
     @staticmethod
-    def test_handler_exception_preserves_cause_and_emits_real_diagnostics(
+    def test_handler_exception_propagates_its_cause_without_logging(
         capfd: p.Tests.OutputCapture,
     ) -> None:
-        """Handler failures retain their cause and emit native diagnostics."""
+        """The dispatcher propagates a handler failure; only its handler logs."""
         dispatcher = FlextDispatcher()
         cause = RuntimeError("native handler failure")
 
@@ -174,8 +174,8 @@ class TestsFlextCoreDispatcher:
         captured = capfd.readouterr()
         tm.that(result.failure)
         tm.that(result.exception is cause)
-        tm.that(captured.out + captured.err, contains=type(cause).__name__)
-        tm.that(captured.out + captured.err, contains=str(cause))
+        tm.that(result.error, contains=str(cause))
+        tm.that(captured.out + captured.err, lacks=str(cause))
 
     @staticmethod
     def test_bound_method_repeat_is_idempotent_and_another_receiver_conflicts() -> None:

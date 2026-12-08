@@ -210,8 +210,10 @@ class TestsFlextCoreResultRecoveryAndObservation:
         seen_fail: list[str] = []
         seen_ok: list[str] = []
 
-        r[int].fail("boom").tap_error(seen_fail.append)
-        r[int].ok(5).tap_error(seen_ok.append)
+        r[int].fail("boom").tap_error(
+            lambda failure: seen_fail.append(failure.error or "")
+        )
+        r[int].ok(5).tap_error(lambda failure: seen_ok.append(failure.error or ""))
 
         tm.that(seen_fail, eq=["boom"])
         tm.that(seen_ok, eq=[])

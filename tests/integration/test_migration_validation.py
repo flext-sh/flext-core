@@ -141,13 +141,21 @@ class TestsFlextCoreMigrationValidation:
         seen: list[int] = []
         errors: list[str] = []
 
-        ok_after = r[int].ok(_OBSERVED_VALUE).tap(seen.append).tap_error(errors.append)
+        ok_after = (
+            r[int]
+            .ok(_OBSERVED_VALUE)
+            .tap(seen.append)
+            .tap_error(lambda failure: errors.append(failure.error or ""))
+        )
         tm.that(seen, eq=[_OBSERVED_VALUE])
         tm.that(errors, empty=True)
         tm.that(ok_after.value, eq=_OBSERVED_VALUE)
 
         fail_after: p.Result[int] = (
-            r[int].fail("z").tap(seen.append).tap_error(errors.append)
+            r[int]
+            .fail("z")
+            .tap(seen.append)
+            .tap_error(lambda failure: errors.append(failure.error or ""))
         )
         tm.that(seen, eq=[_OBSERVED_VALUE])
         tm.that(errors, eq=["z"])

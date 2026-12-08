@@ -16,6 +16,11 @@ class FlextMixins(m.ServiceState):
     """Consume model-owned state and the canonical runtime through MRO."""
 
     @property
+    def runtime(self) -> p.ServiceRuntime:
+        """The scoped runtime elected for this component."""
+        return self._get_runtime()
+
+    @property
     def settings(self) -> p.Settings:
         """Settings from this component's scoped runtime."""
         return self._get_runtime().settings
@@ -65,11 +70,7 @@ class FlextMixins(m.ServiceState):
                         stats["total_duration_ms"] = total + u.to_float(
                             metrics_map.get("duration_ms", 0.0)
                         )
-                except c.EXC_BROAD_RUNTIME as exc:
-                    self.logger.debug(
-                        c.LOG_TRACKED_OPERATION_EXPECTED_EXCEPTION,
-                        exc_info=exc,
-                    )
+                except c.EXC_BROAD_RUNTIME:
                     stats["error_count"] = u.to_int(stats.get("error_count", 0)) + 1
                     raise
                 finally:

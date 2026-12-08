@@ -27,7 +27,7 @@ import pytest
 import structlog
 from pydantic import ValidationError
 
-from tests import FlextContainer, FlextSettings, c, m, p, t, tm, u
+from tests import FlextContainer, FlextSettings, c, m, p, r, t, tm, u
 
 if TYPE_CHECKING:
     from typing import Never
@@ -747,7 +747,7 @@ class TestsFlextLoggingNativeEmission:
             except ValueError:
                 raise original from cause
         except RuntimeError as error:
-            tm.ok(u.failure("causal error", exception=error))
+            tm.ok(u.error(r[bool].fail("causal error", exception=error)))
         tm.ok(u.debug("filtered detail"))
         record = observed[0]
         tm.ok(record.exception is original)
@@ -791,7 +791,7 @@ class TestsFlextLoggingNativeEmission:
                 except ValueError:
                     raise original from cause
             except RuntimeError as error:
-                _ = u.failure("operation failed", exception=error)
+                _ = u.error(r[bool].fail("operation failed", exception=error))
 
         with u.Tests.raises(RuntimeError) as caught:
             log_business_failure()
@@ -820,7 +820,7 @@ class TestsFlextLoggingNativeEmission:
         try:
             raise original
         except ExceptionGroup as error:
-            tm.ok(u.failure("group failed", exception=error))
+            tm.ok(u.error(r[bool].fail("group failed", exception=error)))
         tm.ok(observed[0].exception is original)
         tm.that(stream.getvalue(), has="ExceptionGroup")
         tm.that(stream.getvalue(), has="ValueError")
