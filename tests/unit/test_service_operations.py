@@ -620,8 +620,7 @@ class TestsFlextCoreServiceOperations:
             has=f"{self.AliasedCollidingService.__qualname__}.shared_query ",
         )
         owners = (
-            f"{self.AliasedLeftSide.__qualname__}, "
-            f"{self.AliasedRightSide.__qualname__}"
+            f"{self.AliasedLeftSide.__qualname__}, {self.AliasedRightSide.__qualname__}"
         )
         tm.that(
             message.endswith(c.ERR_SERVICE_OPERATION_COLLISION.format(owners=owners)),

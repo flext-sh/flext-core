@@ -16,9 +16,21 @@ Use the public Core `u` facade over native `structlog` and logging handlers:
 | Call                                           | Meaning                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `u.log(message, *args, level=None, **context)` | Ordinary INFO; `level` selects another standard severity.                            |
-| `u.debug(...)` / `u.warning(...)`              | DEBUG / WARNING through the same pipeline.                                           |
 | `u.trace(...)`                                 | DEBUG detail, admitted only when `trace` is enabled and the threshold permits DEBUG. |
+| `u.debug(...)`                                 | DEBUG through the same pipeline.                                                     |
+| `u.info(...)`                                  | INFO: the normal, informative call.                                                  |
+| `u.warning(...)`                               | WARNING: an anomaly with no impact on the result.                                    |
+| `u.error(...)`                                 | ERROR: a failure the rules already recovered from.                                   |
+| `u.fatal(...)`                                 | FATAL (CRITICAL): the action aborts, with no safe continuation.                      |
 | `u.failure(..., exception=cause)`              | ERROR with the original `BaseException`, including its saved traceback.              |
+
+`u.trace`, `u.debug`, `u.info`, `u.warning`, `u.error` and `u.fatal` are the six
+severities of Law 8, and this facade is their owner: a consumer never allocates
+its own logger to reach one. Pick the severity by what happened to the action,
+never by how bad the message reads: an anomaly that changes nothing is
+`warning`, a failure a declared rule recovered from is `error`, and only an
+abort without safe continuation is `fatal`. Use `u.failure` instead of `u.error`
+when the original exception, with its traceback, is the evidence.
 
 An explicit `log_level` wins over `debug`; debug selects DEBUG only without an
 explicit level. Trace changes detail, never severity or threshold: ERROR plus

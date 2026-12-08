@@ -73,10 +73,7 @@ class TestsFlextCoreServiceOperationListingRegressions:
             tm.that([item.name for item in listing], eq=names)
             tm.that(
                 [(item.name, item.public_name, item.summary) for item in listing],
-                eq=[
-                    (item.name, item.public_name, item.summary)
-                    for item in operations
-                ],
+                eq=[(item.name, item.public_name, item.summary) for item in operations],
             )
 
     @staticmethod
