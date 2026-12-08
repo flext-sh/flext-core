@@ -282,11 +282,14 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
                 return self.__class__.fail(str(exc), exception=exc)
         return self._as_result()
 
-    def tap_error(self: Self, func: Callable[[str], None]) -> p.Result[T]:
-        """Execute a side effect on the failure error message without altering result.
+    def tap_error[R](self: Self, func: Callable[[p.FailureLike], R]) -> p.Result[T]:
+        """Execute a side effect on the failure without altering the result.
+
+        The callable receives the failure itself, so ``tap_error(u.warning)``
+        emits its message, code, data and causal exception in one step.
 
         Args:
-            func: Callable accepting the error message string for inspection or logging.
+            func: Callable accepting the failed result for inspection or logging.
 
         Returns:
             p.Result[T]: The original result instance, or a failure if ``func`` raises.
@@ -294,7 +297,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
         """
         if self.failure:
             try:
-                func(self.require_error(self._as_result()))
+                func(self._as_result())
             except c.EXC_BROAD_RUNTIME as exc:
                 return self.__class__.fail(str(exc), exception=exc)
         return self._as_result()

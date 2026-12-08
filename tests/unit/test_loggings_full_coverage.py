@@ -314,8 +314,8 @@ class TestsFlextLoggings:
         tm.ok(result)
         tm.ok(marker in output)
         tm.ok("tests/unit/test_loggings_full_coverage.py" in output)
-        for internal_path in c.LOGGING_INTERNAL_PATH_FRAGMENTS:
-            tm.fail(internal_path in output)
+        for module in c.LOGGING_EMITTER_MODULES:
+            tm.fail(module.replace(".", "/") in output)
 
     @staticmethod
     def test_typed_level_entrypoints_emit_severity_and_carry_the_stack() -> None:

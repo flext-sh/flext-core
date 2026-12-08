@@ -179,7 +179,11 @@ class TestsFlextCorePublicApiContract:
         # Arrange
         seen: list[str] = []
         # Act
-        result: p.Result[int] = r[int].fail("bad").tap_error(seen.append)
+        result: p.Result[int] = (
+            r[int]
+            .fail("bad")
+            .tap_error(lambda failure: seen.append(failure.error or ""))
+        )
         # Assert
         tm.that(seen, eq=["bad"])
         tm.that(result.failure is True, truth=True)
