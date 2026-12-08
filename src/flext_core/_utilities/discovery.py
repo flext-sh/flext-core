@@ -202,9 +202,7 @@ class FlextUtilitiesDiscovery:
                 )
                 raise TypeError(msg) from exc
             merged.update(
-                (name, summary)
-                for name, summary in operations
-                if name not in shadowed
+                (name, summary) for name, summary in operations if name not in shadowed
             )
             shadowed.update(lazy.class_members(owner_module, owner_qualname))
         if not merged:
