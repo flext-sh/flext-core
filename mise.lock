@@ -144,32 +144,32 @@ url_api = "https://api.github.com/repos/direnv/direnv/releases/assets/627455613"
 provenance = "github-attestations"
 
 [[tools."github:jdx/mise"]]
-version = "2026.11.11"
+version = "2026.12.1"
 backend = "github:jdx/mise"
-specifiers = ["2026.11.11"]
+specifiers = ["2026.12.1"]
 
 [tools."github:jdx/mise"."platforms.linux-x64"]
-checksum = "sha256:3b9df6f3199b00b3968bb31f5c684e80c160468a00e3db822257cf4e97a7f506"
-url = "https://github.com/jdx/mise/releases/download/v2026.11.11/mise-v2026.11.11-linux-x64.tar.zst"
-url_api = "https://api.github.com/repos/jdx/mise/releases/assets/772273424"
+checksum = "sha256:0c31303cbc93e803e8e798a013cd4429cc86bdd742f7145b526745d0a9c98961"
+url = "https://github.com/jdx/mise/releases/download/v2026.12.1/mise-v2026.12.1-linux-x64.tar.zst"
+url_api = "https://api.github.com/repos/jdx/mise/releases/assets/821927880"
 provenance = "github-attestations"
 
 [tools."github:jdx/mise"."platforms.linux-x64-musl"]
-checksum = "sha256:18946f3892d2d67a4dc50d1f417a91a80a0a1e0393c8ef9cd411ef383a41ffe2"
-url = "https://github.com/jdx/mise/releases/download/v2026.11.11/mise-v2026.11.11-linux-x64-musl.tar.zst"
-url_api = "https://api.github.com/repos/jdx/mise/releases/assets/772273349"
+checksum = "sha256:a3ab815759544ceebaf4e49ea90e71847cfe5c4c11285d0b7c056ae7c09d7743"
+url = "https://github.com/jdx/mise/releases/download/v2026.12.1/mise-v2026.12.1-linux-x64-musl.tar.zst"
+url_api = "https://api.github.com/repos/jdx/mise/releases/assets/821927747"
 provenance = "github-attestations"
 
 [tools."github:jdx/mise"."platforms.macos-arm64"]
-checksum = "sha256:47a5ea179a2ac27b07aaae42769b45cd46c09429261979930474a10b268438ec"
-url = "https://github.com/jdx/mise/releases/download/v2026.11.11/mise-v2026.11.11-macos-arm64.tar.zst"
-url_api = "https://api.github.com/repos/jdx/mise/releases/assets/772273540"
+checksum = "sha256:5216307c82739beb60f55b26511c5195ed79289e09970a2aa1917ad483895cc4"
+url = "https://github.com/jdx/mise/releases/download/v2026.12.1/mise-v2026.12.1-macos-arm64.tar.zst"
+url_api = "https://api.github.com/repos/jdx/mise/releases/assets/821928110"
 provenance = "github-attestations"
 
 [tools."github:jdx/mise"."platforms.windows-x64"]
-checksum = "sha256:f4fcad8e9ca83ba81b709f2636a860f2b7d8c39af17115944493aab8c4ca6fab"
-url = "https://github.com/jdx/mise/releases/download/v2026.11.11/mise-v2026.11.11-windows-x64.zip"
-url_api = "https://api.github.com/repos/jdx/mise/releases/assets/772273736"
+checksum = "sha256:7f1fe5e4d1d0af60111bd954508033c39e6ad2a4364e83d93a26dcf504b40cd5"
+url = "https://github.com/jdx/mise/releases/download/v2026.12.1/mise-v2026.12.1-windows-x64.zip"
+url_api = "https://api.github.com/repos/jdx/mise/releases/assets/821928481"
 provenance = "github-attestations"
 
 [[tools."github:kucherenko/jscpd"]]

@@ -45,7 +45,6 @@ class FlextProtocolsExceptionParamsBase:
         metadata: FlextProtocolsResult.HasModelDump | t.JsonValue | None
         correlation_id: t.StrictStr | None
         auto_correlation: bool
-        auto_log: bool
         merged_kwargs: (
             Mapping[str, t.JsonPayload | None]
             | FlextProtocolsResult.HasModelDump

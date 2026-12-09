@@ -28,7 +28,7 @@ from typing import (
 
 from pydantic import BaseModel
 
-from flext_core import c, m, p, t
+from flext_core import c, lazy, m, p, t
 from flext_core._utilities import FlextUtilitiesModelRuntime
 
 if TYPE_CHECKING:
@@ -147,6 +147,80 @@ class FlextUtilitiesDiscovery:
         return operations
 
     @staticmethod
+    @functools.cache
+    def service_operation_listing(
+        module_path: str,
+        qualname: str,
+    ) -> tuple[p.ServiceOperationListing, ...]:
+        """List the operations of a service class without importing its module.
+
+        The class linearization and each class body are decoded from bytecode;
+        classes from the service root down are merged in MRO order, first
+        definition winning, and the result is sorted by name.
+
+        Returns:
+            The name and summary of each public operation.
+
+        Raises:
+            TypeError: If the class is not a service, has no operations, or a
+                class statement of the linearization is not decodable.
+
+        """
+        root = FlextUtilitiesDiscovery._service_root(
+            lazy.load("flext_core.service").FlextService,
+        )
+        stop = (root.__module__, root.__qualname__)
+        order = lazy.class_linearization(((module_path, qualname),), stop=stop)
+        if order is None:
+            msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
+                service=qualname,
+                module=module_path,
+            )
+            raise TypeError(msg)
+        if stop not in order:
+            members = get_protocol_members(p.Service) & vars(p.Service).keys()
+            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
+                service=qualname,
+                module=module_path,
+                members=", ".join(sorted(members)),
+            )
+            raise TypeError(msg)
+        below = order[: order.index(stop)]
+        merged: dict[str, str] = {}
+        shadowed = set(dir(root))
+        for owner_module, owner_qualname in below:
+            try:
+                operations = lazy.class_operations(
+                    owner_module,
+                    owner_qualname,
+                    excluded=c.NON_OPERATION_DECORATORS,
+                )
+            except TypeError as exc:
+                msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
+                    service=qualname,
+                    module=module_path,
+                )
+                raise TypeError(msg) from exc
+            merged.update(
+                (name, summary) for name, summary in operations if name not in shadowed
+            )
+            shadowed.update(lazy.class_members(owner_module, owner_qualname))
+        if not merged:
+            msg = c.ERR_SERVICE_NO_OPERATIONS.format(
+                service=qualname,
+                module=module_path,
+            )
+            raise TypeError(msg)
+        return tuple(
+            m.ServiceOperationListing(
+                name=name,
+                public_name=name.replace("_", "-"),
+                summary=merged[name],
+            )
+            for name in sorted(merged)
+        )
+
+    @staticmethod
     def _service_root(service_type: type) -> type:
         """Return the MRO class that first declares the service's own members.
 
@@ -231,7 +305,7 @@ class FlextUtilitiesDiscovery:
     ) -> None:
         """Raise on shape defects: collisions, async, generics, signatures."""
         error = FlextUtilitiesDiscovery._error
-        owners = [owner for owner in below if func.__name__ in vars(owner)]
+        owners = [owner for owner in below if where[1] in vars(owner)]
         if any(not issubclass(owners[0], owner) for owner in owners[1:]):
             siblings = ", ".join(owner.__qualname__ for owner in owners)
             defect = c.ERR_SERVICE_OPERATION_COLLISION.format(owners=siblings)

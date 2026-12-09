@@ -89,13 +89,30 @@ class FlextLazyBootstrap:
 
     @property
     def cache_stats(self) -> Mapping[str, int]:
-        """Expose cache sizes for diagnostics/observability."""
+        """Expose the sizes of the resettable export caches."""
         return {
             "module_cache": len(self.module_cache),
             "child_lazy_cache": len(self.child_lazy_cache),
             "child_merge_cache": len(self.child_merge_cache),
             "normalized_map_cache": len(self.normalized_map_cache),
             "install_cache": len(self.install_cache),
+        }
+
+    @property
+    def discovery_stats(self) -> Mapping[str, int]:
+        """Expose the sizes of the stand-in discovery state.
+
+        These count the modules whose code was read without importing them
+        (``code_cache``), the modules whose class statements were decoded
+        (``class_cache``), the modules whose import bindings were decoded
+        (``import_cache``) and the stand-in classes built (``standins``). The
+        state is kept for the life of the process, so ``reset`` leaves it.
+        """
+        return {
+            "code_cache": len(self.code_cache),
+            "class_cache": len(self.class_cache),
+            "import_cache": len(self.import_cache),
+            "standins": len(self.standins),
         }
 
     @staticmethod
@@ -314,19 +331,48 @@ class FlextLazyBootstrap:
             if opcode == op["LOAD_CONST"] and scope.co_consts[argument] is body
         )
         packing = {op["BUILD_LIST"], op["LIST_APPEND"], op["CALL_INTRINSIC_1"]}
-        bases: list[tuple[str, ...]] = []
+        bases: list[tuple[str, ...] | None] = []
+        # A subscripted base (``s[bool]``) loads its index after the name; the
+        # index is a placeholder that ``BINARY_SUBSCR`` drops again.
         # MAKE_FUNCTION, then the class name, then one load chain per base;
         # a long base list is packed into a list and called with ``*args``.
-        for opcode, argument in units[index + 3 :]:
+        # A PEP 695 statement adds the closure attribute and the implicit
+        # ``Generic`` base (``.type_params``, ``.generic_base``), which is no
+        # base to follow.
+        generic = scope.co_name.startswith(self.generic_scope_prefix)
+        skipped = packing | {op["STORE_FAST"]}
+        for opcode, argument in units[index + (4 if generic else 3) :]:
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
-                return tuple(bases)
-            if opcode in packing:
+                if None in bases:
+                    break
+                return tuple(base for base in bases if base is not None)
+            if generic and self._generic_index(scope, bases, opcode, argument):
                 continue
-            if opcode == op["LOAD_NAME"]:
-                bases.append((scope.co_names[argument],))
-            elif opcode == op["LOAD_ATTR"] and bases:
+            if opcode in (skipped if generic else packing):
+                continue
+            if self._subscript_index(bases, opcode, argument):
+                continue
+            if opcode in {op["LOAD_NAME"], op["LOAD_FROM_DICT_OR_GLOBALS"]}:
+                bases.append(
+                    self._class_base_name(
+                        module_path,
+                        qualname,
+                        scope.co_names[argument],
+                        classdict_lookup=opcode == op["LOAD_FROM_DICT_OR_GLOBALS"],
+                    ),
+                )
+            elif generic and opcode == op["LOAD_GLOBAL"] and not argument & 1:
+                # The generic scope is a function: a base is a global load,
+                # whose lowest bit is the push-null flag.
+                bases.append((scope.co_names[argument >> 1],))
+            elif (
+                opcode == op["LOAD_ATTR"]
+                and not argument & 1
+                and bases
+                and bases[-1] is not None
+            ):
                 # ``LOAD_ATTR`` keeps a method-load flag in its lowest bit.
-                bases[-1] = (*bases[-1], scope.co_names[argument >> 1])
+                bases[-1] = (*(bases[-1] or ()), scope.co_names[argument >> 1])
             else:
                 break
         msg = (
@@ -334,6 +380,108 @@ class FlextLazyBootstrap:
             "a dotted name; no stand-in represents it"
         )
         raise TypeError(msg)
+
+    @staticmethod
+    def _generic_index(
+        scope: CodeType,
+        bases: list[tuple[str, ...] | None],
+        opcode: int,
+        argument: int,
+    ) -> bool:
+        """Preserve type-parameter loads while omitting compiler bookkeeping.
+
+        Returns:
+            Whether the instruction loads a local or captured generic value.
+
+        """
+        op = dis.opmap
+        loaded: tuple[str, ...]
+        if opcode in {op["LOAD_DEREF"], op["LOAD_FROM_DICT_OR_DEREF"]}:
+            names = (
+                *scope.co_varnames,
+                *(name for name in scope.co_cellvars if name not in scope.co_varnames),
+                *scope.co_freevars,
+            )
+            loaded = (names[argument],)
+        elif opcode == op["LOAD_FAST"]:
+            loaded = (scope.co_varnames[argument],)
+        elif opcode in {op["LOAD_FAST_LOAD_FAST"], op["STORE_FAST_LOAD_FAST"]}:
+            indices = (
+                (argument >> 4, argument & 15)
+                if opcode == op["LOAD_FAST_LOAD_FAST"]
+                else (argument & 15,)
+            )
+            loaded = tuple(scope.co_varnames[index] for index in indices)
+        else:
+            return False
+        bases.extend(
+            None
+            for name in loaded
+            if not name.startswith(".") and name != "__classdict__"
+        )
+        return True
+
+    def _class_base_name(
+        self,
+        module_path: str,
+        qualname: str,
+        name: str,
+        *,
+        classdict_lookup: bool,
+    ) -> tuple[str, ...] | None:
+        """Return a name path while keeping class-dictionary bindings opaque.
+
+        Class scopes with jumps or exception handlers are not decodable. In a
+        straight-line scope, bindings are read only up to the nested declaration.
+
+        Returns:
+            The decoded name path, or an opaque value when it cannot be resolved.
+
+        """
+        if not classdict_lookup:
+            return (name,)
+        parent = qualname.rpartition(".")[0]
+        body, _ = self._class_statement(module_path, parent)
+        units = self._units(body)
+        if body.co_exceptiontable or any(opcode in dis.hasjump for opcode, _ in units):
+            return None
+        _, declaration = self._class_statement(module_path, qualname)
+        op = dis.opmap
+        bound = False
+        for opcode, argument in units:
+            if opcode == op["LOAD_CONST"] and body.co_consts[argument] is declaration:
+                return None if bound else (name,)
+            if (
+                opcode in {op["STORE_NAME"], op["DELETE_NAME"]}
+                and body.co_names[argument] == name
+            ):
+                bound = opcode == op["STORE_NAME"]
+        return None
+
+    @staticmethod
+    def _subscript_index(
+        bases: list[tuple[str, ...] | None], opcode: int, argument: int
+    ) -> bool:
+        """Apply a subscript-index unit of a base to ``bases``.
+
+        A constant or tuple of an index becomes a placeholder and the
+        subscript drops it, leaving the subscripted name as the base.
+
+        Returns:
+            Whether the unit was a subscript-index unit.
+
+        """
+        op = dis.opmap
+        if opcode == op["LOAD_CONST"] and bases:
+            bases.append(None)
+        elif opcode == op["BUILD_TUPLE"] and len(bases) >= argument:
+            del bases[len(bases) - argument :]
+            bases.append(None)
+        elif opcode == op["BINARY_SUBSCR"] and len(bases) > 1:
+            bases.pop()
+        else:
+            return False
+        return True
 
     def _class_members(self, module_path: str, qualname: str) -> tuple[str, ...]:
         """Return the names the class body stores, mangled as the class stores them.
@@ -344,6 +492,7 @@ class FlextLazyBootstrap:
         """
         body, _ = self._class_statement(module_path, qualname)
         store, extend = dis.opmap["STORE_NAME"], dis.opmap["EXTENDED_ARG"]
+        delete = dis.opmap["DELETE_NAME"]
         raw, names, stored, prefix = body.co_code, body.co_names, dict[str, None](), 0
         # Inline ``CACHE`` units never carry ``STORE_NAME``; ``EXTENDED_ARG``
         # prefixes fold into the argument.
@@ -352,6 +501,8 @@ class FlextLazyBootstrap:
             prefix = argument << 8 if opcode == extend else 0
             if opcode == store:
                 stored[names[argument]] = None
+            elif opcode == delete:
+                stored.pop(names[argument], None)
         return tuple(
             name
             for name in stored

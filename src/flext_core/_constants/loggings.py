@@ -63,15 +63,12 @@ class FlextConstantsLogging:
     # Logger identity
     LOGGER_NAME_FLEXT_CORE: ClassVar[str] = "flext_core"
 
-    # Internal logging machinery path fragments — used to skip the logging stack
-    LOGGING_INTERNAL_PATH_FRAGMENTS: ClassVar[frozenset[str]] = frozenset({
-        "flext_core/loggings.py",
-        "flext_core/bound_logger.py",
-        "flext_core/_utilities/logging.py",
-        "flext_core/_utilities/logging_context.py",
-        "flext_core/_utilities/logging_config.py",
-        "flext_core/_utilities/_logging/",
-    })
+    # Module prefixes that emit for a caller; callsite resolution skips them
+    LOGGING_EMITTER_MODULES: ClassVar[tuple[str, ...]] = (
+        "flext_core._utilities._logging",
+        "flext_core._utilities.logging",
+        "flext_core._result",
+    )
 
     # Exceptions caught by context binding / unbinding helpers
     CONTEXT_EXCEPTIONS: ClassVar[tuple[type[Exception], ...]] = (
@@ -91,11 +88,6 @@ class FlextConstantsLogging:
     )
     LOG_REGISTERED_HANDLER: ClassVar[str] = _TEMPLATE_REGISTERED.format(
         subject="handler",
-    )
-    LOG_HANDLER_EXECUTION_FAILED: ClassVar[str] = "Handler execution failed"
-    LOG_HANDLER_PIPELINE_FAILURE: ClassVar[str] = "Critical handler pipeline failure"
-    LOG_TRACKED_OPERATION_EXPECTED_EXCEPTION: ClassVar[str] = (
-        "Tracked operation raised expected exception"
     )
     LOG_SERVICE_REGISTRATION_FAILED: ClassVar[str] = "Service registration failed"
     LOG_INTERNAL_OPERATION_FAILED: ClassVar[str] = "Internal logger operation failed"

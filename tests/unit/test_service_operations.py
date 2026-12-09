@@ -138,6 +138,39 @@ class TestsFlextCoreServiceOperations:
     class CollidingService(ReadSide, WriteSide):
         """Composes two siblings that both declare ``run``."""
 
+    class AliasedLeftSide(OperationService):
+        """Declare a query under its own name and a shared public alias."""
+
+        @h.query()
+        def left_query(self) -> p.Result[bool]:
+            """Report left-side readiness.
+
+            Returns:
+                The resulting readiness.
+
+            """
+            return r[bool].ok(self.ready)
+
+        shared_query: ClassVar[Callable[[Self], p.Result[bool]]] = left_query
+
+    class AliasedRightSide(OperationService):
+        """Declare a different query under the same public alias."""
+
+        @h.query()
+        def right_query(self) -> p.Result[bool]:
+            """Report right-side readiness.
+
+            Returns:
+                The resulting readiness.
+
+            """
+            return r[bool].ok(not self.ready)
+
+        shared_query: ClassVar[Callable[[Self], p.Result[bool]]] = right_query
+
+    class AliasedCollidingService(AliasedLeftSide, AliasedRightSide):
+        """Compose siblings whose public aliases collide."""
+
     class OverridingService(ReadSide):
         """Overrides its parent's operation: not a collision."""
 
@@ -573,6 +606,24 @@ class TestsFlextCoreServiceOperations:
             str(raised.value).endswith(
                 c.ERR_SERVICE_OPERATION_COLLISION.format(owners=owners),
             ),
+            eq=True,
+        )
+
+    def test_aliased_sibling_name_collision_raises(self) -> None:
+        """Sibling aliases collide by their public binding, not function names."""
+        with u.Tests.raises(TypeError) as raised:
+            u.service_operations(self.AliasedCollidingService)
+
+        message = str(raised.value)
+        tm.that(
+            message,
+            has=f"{self.AliasedCollidingService.__qualname__}.shared_query ",
+        )
+        owners = (
+            f"{self.AliasedLeftSide.__qualname__}, {self.AliasedRightSide.__qualname__}"
+        )
+        tm.that(
+            message.endswith(c.ERR_SERVICE_OPERATION_COLLISION.format(owners=owners)),
             eq=True,
         )
 

@@ -52,12 +52,10 @@ responsibilities.
 - **Foundation purity:** `constants.py`, `typings.py`, and `protocols.py` avoid internal
   imports so they remain safe for all layers.
 
-```text
+```python
 # ✅ Correct: application layer depends on domain + foundation
-from flext_core import FlextDispatcher, r
 
 # ❌ Forbidden: foundation pulling from application
-from flext_core import FlextDispatcher  # not allowed inside result.py
 ```
 
 ## Layer Responsibilities

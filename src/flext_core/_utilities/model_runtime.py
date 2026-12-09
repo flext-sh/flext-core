@@ -29,14 +29,6 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
     # it to m.<Name>. They stay until the census, external consumers
     # included, reaches zero. A Pydantic model composing u sees them as
     # class variables, never fields.
-    Project: ClassVar[
-        Annotated[
-            type[m.Project],
-            deprecated(
-                "compat: u.Project -> m.Project; fix: read through m",
-            ),
-        ]
-    ] = m.Project
     PyprojectDocument: ClassVar[
         Annotated[
             type[m.PyprojectDocument],
@@ -46,14 +38,6 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
             ),
         ]
     ] = m.PyprojectDocument
-    Value: ClassVar[
-        Annotated[
-            type[m.Value],
-            deprecated(
-                "compat: u.Value -> m.Value; fix: read through m",
-            ),
-        ]
-    ] = m.Value
 
     @staticmethod
     def registry_same_value(
