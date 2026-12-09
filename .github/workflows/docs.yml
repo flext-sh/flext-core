@@ -44,6 +44,7 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
 
       # Why: a cold runner re-downloaded every locked Mise tool
       # (go included) on every Docs run, and a network blip failed setup. The
@@ -135,7 +136,7 @@ jobs:
           for report_root in .reports apps; do
             if [ -d "${report_root}" ]; then
               find "${report_root}" \
-                \( -path '*/audit-summary.json' -o -path '*/audit-report.md' -o -path '*/validate-summary.json' -o -path '*/validate-report.md' \) \
+                \( -path '*/audit-summary.json' -o -path '*/audit-report.md' -o -path '*/validate-summary.json' -o -path '*/validate-report.md' -o -path '*/build-summary.json' -o -path '*/build-report.md' \) \
                 -type f -exec sh -eu -c '
                   for report_file do
                     printf "::group::%s\n" "${report_file}"
@@ -158,10 +159,14 @@ jobs:
             .reports/**/audit-report.md
             .reports/**/validate-summary.json
             .reports/**/validate-report.md
+            .reports/**/build-summary.json
+            .reports/**/build-report.md
             apps/*/.reports/**/audit-summary.json
             apps/*/.reports/**/audit-report.md
             apps/*/.reports/**/validate-summary.json
             apps/*/.reports/**/validate-report.md
+            apps/*/.reports/**/build-summary.json
+            apps/*/.reports/**/build-report.md
             .reports/gates/**/check/**/*.sarif
             .reports/gates/**/check/**/*.md
           if-no-files-found: error

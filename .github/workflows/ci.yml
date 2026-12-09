@@ -169,6 +169,8 @@ jobs:
             .reports/**/audit-report.md
             .reports/**/validate-summary.json
             .reports/**/validate-report.md
+            .reports/**/build-summary.json
+            .reports/**/build-report.md
             .reports/check/**/*.sarif
             .reports/check/**/*.md
             .reports/gates/**/original-receipt.json
@@ -181,6 +183,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
       # Preserve the declared gate receipts and the JUnit test receipt after
       # the primary check or a custom step fails. Only these structured
       # receipts are archived, never the raw test report tree (logs, profiles,
@@ -192,7 +195,9 @@ jobs:
         with:
           name: flext-gate-receipts-${{ github.job }}-${{ github.run_id }}
           path: |
-            .reports/gates/**
+            .reports/gates/**/original-receipt.json
+            .reports/gates/**/check/**/*.sarif
+            .reports/gates/**/check/**/*.md
             .reports/tests/**/junit.xml
           include-hidden-files: true
           if-no-files-found: error
