@@ -25,33 +25,33 @@ class TestsFlextUtilitiesReliabilityScenarios:
     )
 
     RETRY_SCENARIOS: ClassVar[Sequence[p.Tests.ReliabilityScenario]] = [
-        m.Tests.ReliabilityScenario(
-            name="retry_immediate_success",
-            strategy="retry",
-            settings=_RETRY_BASE_SETTINGS,
-            simulate_failures=0,
-            expected_state="success",
-            should_succeed=True,
-            description="Operation succeeds immediately",
-        ),
-        m.Tests.ReliabilityScenario(
-            name="retry_after_one_failure",
-            strategy="retry",
-            settings=_RETRY_BASE_SETTINGS,
-            simulate_failures=1,
-            expected_state="success",
-            should_succeed=True,
-            description="Succeeds after one retry",
-        ),
-        m.Tests.ReliabilityScenario(
-            name="retry_exhausted",
-            strategy="retry",
-            settings=_RETRY_EXHAUSTED_SETTINGS,
-            simulate_failures=5,
-            expected_state="exhausted",
-            should_succeed=False,
-            description="All retries exhausted",
-        ),
+        m.Tests.ReliabilityScenario.model_validate({
+            "name": "retry_immediate_success",
+            "strategy": "retry",
+            "settings": _RETRY_BASE_SETTINGS,
+            "simulate_failures": 0,
+            "expected_state": "success",
+            "should_succeed": True,
+            "description": "Operation succeeds immediately",
+        }),
+        m.Tests.ReliabilityScenario.model_validate({
+            "name": "retry_after_one_failure",
+            "strategy": "retry",
+            "settings": _RETRY_BASE_SETTINGS,
+            "simulate_failures": 1,
+            "expected_state": "success",
+            "should_succeed": True,
+            "description": "Succeeds after one retry",
+        }),
+        m.Tests.ReliabilityScenario.model_validate({
+            "name": "retry_exhausted",
+            "strategy": "retry",
+            "settings": _RETRY_EXHAUSTED_SETTINGS,
+            "simulate_failures": 5,
+            "expected_state": "exhausted",
+            "should_succeed": False,
+            "description": "All retries exhausted",
+        }),
     ]
     CIRCUIT_BREAKER_SCENARIOS: ClassVar[Sequence[p.Tests.ReliabilityScenario]] = [
         m.Tests.ReliabilityScenario(
