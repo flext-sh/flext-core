@@ -96,15 +96,15 @@ class TestsFlextUtilitiesParserScenarios:
             expected_value=c.Tests.STATUS_INACTIVE,
             description="Public parse resolves StrEnum exact values",
         ),
-        m.Tests.PublicParseCase(
-            name="enum-case-insensitive",
-            input_value="INACTIVE",
-            target=c.Tests.STATUS_ENUM,
-            options=_case_insensitive_options(),
-            should_succeed=True,
-            expected_value=c.Tests.STATUS_INACTIVE,
-            description="Public parse resolves StrEnum values case-insensitively",
-        ),
+        m.Tests.PublicParseCase.model_validate({
+            "name": "enum-case-insensitive",
+            "input_value": "INACTIVE",
+            "target": c.Tests.STATUS_ENUM,
+            "options": _case_insensitive_options(),
+            "should_succeed": True,
+            "expected_value": c.Tests.STATUS_INACTIVE,
+            "description": "Public parse resolves StrEnum values case-insensitively",
+        }),
         m.Tests.PublicParseCase(
             name="model-from-mapping",
             input_value={"name": "parsed", "value": 3},
@@ -134,15 +134,15 @@ class TestsFlextUtilitiesParserScenarios:
             should_succeed=False,
             description="Public parse fails for invalid model payloads",
         ),
-        m.Tests.PublicParseCase(
-            name="invalid-bool-field-context",
-            input_value="maybe",
-            target=bool,
-            options=_field_name_options(),
-            should_succeed=False,
-            error_contains="flag",
-            description="Public parse includes field context on bool failure",
-        ),
+        m.Tests.PublicParseCase.model_validate({
+            "name": "invalid-bool-field-context",
+            "input_value": "maybe",
+            "target": bool,
+            "options": _field_name_options(),
+            "should_succeed": False,
+            "error_contains": "flag",
+            "description": "Public parse includes field context on bool failure",
+        }),
     ]
 
     LDIF_PARSE_SCENARIOS: ClassVar[Sequence[p.Tests.ParserScenario]] = [

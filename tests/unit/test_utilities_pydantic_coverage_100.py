@@ -54,7 +54,21 @@ class TestsFlextUtilitiesPydantic:
         optional: str | None = m.Field(default=None)
 
     @staticmethod
-    def test_field_defaults_preserve_native_types_and_validation() -> None:
+    @c.Tests.MARK.parametrize(
+        ("invalid_data", "expected_errors"),
+        [
+            (
+                {"label": "", "attempts": -1},
+                (("label", "string_too_short"), ("attempts", "greater_than_equal")),
+            ),
+            ({"label": ""}, (("label", "string_too_short"),)),
+            ({"attempts": -1}, (("attempts", "greater_than_equal"),)),
+        ],
+    )
+    def test_field_defaults_preserve_native_types_and_validation(
+        invalid_data: t.JsonMapping,
+        expected_errors: tuple[tuple[str, str], ...],
+    ) -> None:
         """Default overloads preserve identity, defaults and schema constraints."""
         model = TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate({})
         label: str = model.label
@@ -63,11 +77,14 @@ class TestsFlextUtilitiesPydantic:
         tm.that(label, eq="native")
         tm.that(attempts, eq=3)
         tm.ok(optional is None)
-        with u.Tests.raises(m.ValidationError):
-            TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate({
-                "label": "",
-                "attempts": -1,
-            })
+        with u.Tests.raises(m.ValidationError) as raised:
+            TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate(
+                invalid_data,
+            )
+        tm.that(
+            tuple((error["loc"][0], error["type"]) for error in raised.value.errors()),
+            eq=expected_errors,
+        )
 
     @staticmethod
     def test_required_fields_preserve_annotations_and_validation() -> None:

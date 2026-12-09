@@ -216,6 +216,7 @@ fix-report.json
 **/*.bak.*
 **/*.bkp
 **/*.bkp?
+**/*.bkp.*
 **/*.backup
 **/*.orig
 **/*.md.backup
