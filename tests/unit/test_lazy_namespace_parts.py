@@ -11,9 +11,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_core import lazy
-from flext_core.lazy import FlextLazyNamespaceMeta, lazy_namespace
-from tests import tm, u
+from tests import FlextLazyNamespaceMeta, lazy, lazy_namespace, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -158,7 +156,7 @@ class TestsFlextCoreLazyNamespaceParts:
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
-        """A name read before the parts exist resolves once they are declared."""
+        """A late declaration clears misses in descendants with their own parts."""
         package = TestsFlextCoreLazyNamespaceParts._package(
             fixture_tree, tmp_path, "late_decl"
         )
@@ -167,10 +165,56 @@ class TestsFlextCoreLazyNamespaceParts:
             class Namespace(metaclass=FlextLazyNamespaceMeta):
                 """Class namespace read before and after its declaration."""
 
-            with u.Tests.raises(AttributeError, match="ALPHA"):
-                _ = Namespace.ALPHA
+            class Child(Namespace):
+                """Descendant with independently declared parts."""
+
+            class Grandchild(Child):
+                """Transitive consumer of the namespace."""
+
+            lazy_namespace(Child, [(f"{package}.part_b", "PartB")])
+            for namespace in (Namespace, Child, Grandchild):
+                with u.Tests.raises(AttributeError, match="ALPHA"):
+                    _ = namespace.ALPHA
             lazy_namespace(Namespace, [(f"{package}.part_a", "PartA")])
-            tm.that(Namespace.ALPHA, eq="alpha")
+            for namespace in (Grandchild, Child, Namespace):
+                tm.that(namespace.ALPHA, eq="alpha")
+            tm.that(Grandchild.BETA, eq="beta")
+
+    @staticmethod
+    def test_redeclaring_parts_discards_cached_answers(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """A new declaration replaces a cached answer and keeps authored members."""
+        package = TestsFlextCoreLazyNamespaceParts._package(
+            fixture_tree, tmp_path, "redeclare"
+        )
+        module_path = f"{package}.override_parts"
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Namespace with an authored member and replaceable parts."""
+
+                STABLE = "authored"
+
+            class Child(Namespace):
+                """Consumer of the inherited cached answer."""
+
+            lazy_namespace(Namespace, [(module_path, "OverrideA")])
+            tm.that(Child.NAME, eq="a")
+            lazy_namespace(Namespace, [(module_path, "OverrideB")])
+            tm.that(Child.NAME, eq="b")
+            tm.that(Namespace.STABLE, eq="authored")
+
+            Namespace.NAME = "authored"
+            lazy_namespace(Namespace, [(module_path, "OverrideA")])
+            tm.that(Child.NAME, eq="authored")
+            del Namespace.NAME
+            tm.that(Child.NAME, eq="a")
+            authored = Namespace.NAME
+            Namespace.NAME = authored
+            lazy_namespace(Namespace, [(module_path, "OverrideB")])
+            tm.that(Child.NAME, eq=authored)
 
     @staticmethod
     def test_subclass_parts_win_over_base_parts(

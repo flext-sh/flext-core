@@ -83,11 +83,15 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
         self.audit_check("tap.log", side_effects)
         self.audit_check(
             "tap_error.failure",
-            fail_value.tap_error(error_effects.append).failure,
+            fail_value.tap_error(
+                lambda failure: error_effects.append(failure.error or "")
+            ).failure,
         )
         self.audit_check(
             "tap_error.success",
-            ok_value.tap_error(error_effects.append).success,
+            ok_value.tap_error(
+                lambda failure: error_effects.append(failure.error or "")
+            ).success,
         )
         self.audit_check("tap_error.log", error_effects)
         self.audit_check("map_or.success_default", ok_value.map_or(0))

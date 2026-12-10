@@ -282,9 +282,7 @@ class TestsFlextCoreRuntimeNormalization:
         payload = m.ConfigMap(root={"path": Path("error/source"), "nullable": None})
         result = r[int].fail("failure", error_data=payload)
         tm.that(result.error_data, eq=payload.model_dump(mode="json"))
-        error = e.BaseError(
-            "failure", options=m.ExceptionInitOptions(context=payload, auto_log=False)
-        )
+        error = e.BaseError("failure", options=m.ExceptionInitOptions(context=payload))
         tm.that(error.metadata.attributes, eq={"path": str(Path("error/source"))})
 
     @staticmethod

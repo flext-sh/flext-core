@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 import pydantic
 
@@ -91,6 +91,19 @@ _BOUND = "__lazy_bound__"
 _MISSES = "__lazy_misses__"
 
 
+def lazy_invalidate(cls: type) -> None:
+    """Clear cached answers and misses affected by declaring ``cls`` parts."""
+    descendants = (cls, *_descendants(cls))
+    for owner in (*cls.__mro__[1:], *descendants):
+        for name in vars(owner).get(_BOUND, ()):
+            if name in vars(owner):
+                delattr(owner, name)
+        if _BOUND in vars(owner):
+            setattr(owner, _BOUND, set())
+    for owner in descendants:
+        setattr(owner, _MISSES, set())
+
+
 class FlextLazyMissError(AttributeError):
     """No declared lazy part stores the name (distinct from a failing part)."""
 
@@ -99,14 +112,15 @@ def lazy_lookup(cls: type, name: str) -> object:
     """Return the raw class-body value ``name`` resolves to for ``cls``.
 
     The value is bound on the declaring owner unless a subclass declares its
-    own parts, which must keep the right to override it. A failure raised
-    while a part loads propagates unchanged.
+    own parts, which must keep the right to override it. Attribute failures
+    while resolving a part become import failures with their original cause.
 
     Returns:
         The value as the declaring class body stores it (descriptors unbound).
 
     Raises:
         FlextLazyMissError: When no declared part stores ``name``.
+        ImportError: When resolving a declared part raises ``AttributeError``.
 
     """
     misses: set[str] = vars(cls).get(_MISSES, set())
@@ -116,7 +130,14 @@ def lazy_lookup(cls: type, name: str) -> object:
         raise FlextLazyMissError(name)
     for owner in cls.__mro__:
         parts: tuple[tuple[str, str], ...] = vars(owner).get("__lazy_parts__", ())
-        klass = _declaring_class(lazy, parts, name) if parts else None
+        try:
+            klass = _declaring_class(lazy, parts, name) if parts else None
+        except AttributeError as exc:
+            msg = (
+                f"lazy namespace {cls.__module__}.{cls.__qualname__} "
+                f"could not resolve {name!r} from parts {parts!r}"
+            )
+            raise ImportError(msg) from exc
         if klass is None:
             continue
         value = vars(klass)[name]
@@ -141,6 +162,14 @@ def lazy_bind(value: object, instance: object, owner: type) -> object:
 
 class FlextLazyNamespaceMeta(type):
     """Metaclass resolving missing class attributes from declared lazy parts."""
+
+    @override
+    def __setattr__(cls, name: str, value: object) -> None:
+        """Transfer ownership of an explicitly assigned member to the caller."""
+        super().__setattr__(name, value)
+        bound: set[str] | None = vars(cls).get(_BOUND)
+        if bound is not None and name in bound:
+            super().__setattr__(_BOUND, bound - {name})
 
     def __getattr__(cls, name: str) -> object:
         """Resolve ``name`` from the class the parts' C3 order reaches first.

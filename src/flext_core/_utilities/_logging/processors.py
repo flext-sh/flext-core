@@ -186,10 +186,7 @@ class FlextUtilitiesLoggingProcessors(
             processors.insert(
                 -2,
                 CallsiteParameterAdder(
-                    additional_ignores=[
-                        "flext_core._utilities._logging.bound_logger",
-                        "flext_core._utilities.logging",
-                    ]
+                    additional_ignores=list(c.LOGGING_EMITTER_MODULES)
                 ),
             )
         processors.extend(options.processing_stages)

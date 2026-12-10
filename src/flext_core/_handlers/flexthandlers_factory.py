@@ -94,7 +94,6 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
                         return cast("p.Result[t.Scalar]", result)
                     return r[t.Scalar].ok(result)
                 except c.EXC_BROAD_RUNTIME as exc:
-                    self.logger.debug("Callable handler execution failed", exc_info=exc)
                     return r[t.Scalar].fail_op("execute callable handler", exc)
 
         if handler_config is not None:

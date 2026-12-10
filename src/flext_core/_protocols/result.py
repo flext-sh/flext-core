@@ -137,9 +137,9 @@ class FlextProtocolsResult:
 
         def tap(self, func: Callable[[T], None]) -> FlextProtocolsResult.Result[T]: ...
 
-        def tap_error(
+        def tap_error[R](
             self,
-            func: Callable[[str], None],
+            func: Callable[[FlextProtocolsResult.FailureLike], R],
         ) -> FlextProtocolsResult.Result[T]: ...
 
         def filter(

@@ -94,7 +94,7 @@ class TestsFlextCoreLoggingThreshold:
         output = io.StringIO()
         with redirect_stderr(output):
             tm.ok(u.debug("filtered debug"))
-            tm.ok(u.failure("retained error"))
+            tm.ok(u.error("retained error"))
         tm.that(output.getvalue(), lacks="filtered debug", has="retained error")
 
     @staticmethod

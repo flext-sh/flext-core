@@ -127,8 +127,10 @@ class TestsFlextCoreDeprecationWarnings:
         failure_seen: list[str] = []
         success_seen: list[str] = []
 
-        r[int].fail("boom").tap_error(failure_seen.append)
-        r[int].ok(1).tap_error(success_seen.append)
+        r[int].fail("boom").tap_error(
+            lambda failure: failure_seen.append(failure.error or "")
+        )
+        r[int].ok(1).tap_error(lambda failure: success_seen.append(failure.error or ""))
 
         tm.that(failure_seen, eq=["boom"])
         tm.that(success_seen, eq=[])

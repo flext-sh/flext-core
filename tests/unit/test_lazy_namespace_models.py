@@ -10,9 +10,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_core.lazy import FlextLazyNamespaceMeta, lazy_namespace
-from flext_core.models import FlextModelsPydantic
-from tests import tm, u
+from tests import FlextLazyNamespaceMeta, lazy_namespace, m, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -37,7 +35,7 @@ class TestsFlextCoreLazyNamespaceModels:
 
             lazy_namespace(Namespace, [(owner, "ModelsOwner"), (other, "ModelsOther")])
 
-            class Model(FlextModelsPydantic.BaseModel, Namespace):
+            class Model(m.BaseModel, Namespace):
                 """Model whose class namespace is lazy."""
 
                 name: str = "x"
@@ -77,7 +75,7 @@ class TestsFlextCoreLazyNamespaceModels:
 
             lazy_namespace(Narrowed, [(other, "ModelsOther")])
 
-            class Model(FlextModelsPydantic.BaseModel, Namespace):
+            class Model(m.BaseModel, Namespace):
                 """Model whose class namespace is lazy."""
 
             member = "GAMMA"
@@ -88,12 +86,12 @@ class TestsFlextCoreLazyNamespaceModels:
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
-        """A plain miss reads as pydantic's error; a broken part is not a miss."""
+        """A plain miss stays distinct from a part broken after model construction."""
         package = f"lazy_models_err_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-namespace-parts", destination=tmp_path / package)
         with tm.scope(python_paths=[str(tmp_path)]):
 
-            class Plain(FlextModelsPydantic.BaseModel):
+            class Plain(m.BaseModel):
                 """Model without lazy parts."""
 
             missing = "nope"
@@ -103,22 +101,27 @@ class TestsFlextCoreLazyNamespaceModels:
             class Namespace(metaclass=FlextLazyNamespaceMeta):
                 """Class namespace over a part that names no class."""
 
+            class Broken(m.BaseModel, Namespace):
+                """Model whose namespace becomes broken before the first read."""
+
             lazy_namespace(Namespace, [(f"{package}.models_owner", "NoSuchClass")])
 
-            class Broken(FlextModelsPydantic.BaseModel, Namespace):
-                """Model over the broken namespace."""
-
-            with u.Tests.raises(AttributeError, match="NoSuchClass"):
-                _ = getattr(Broken(), missing)
+            for target in (Broken, Broken()):
+                with u.Tests.raises(ImportError, match="NoSuchClass") as raised:
+                    _ = hasattr(target, missing)
+                tm.ok(isinstance(raised.value.__cause__, AttributeError))
+                with u.Tests.raises(ImportError, match="NoSuchClass") as raised:
+                    _ = getattr(target, missing, None)
+                tm.ok(isinstance(raised.value.__cause__, AttributeError))
 
     @staticmethod
     def test_local_models_referencing_each_other_are_fully_defined() -> None:
         """A model declared in a function resolves a sibling local model."""
 
-        class Inner(FlextModelsPydantic.BaseModel):
+        class Inner(m.BaseModel):
             port: int = 389
 
-        class Outer(FlextModelsPydantic.BaseModel):
+        class Outer(m.BaseModel):
             entries: list[Inner]
 
         built = Outer.model_validate({"entries": [{"port": 1}]})
@@ -140,17 +143,17 @@ class TestsFlextCoreLazyNamespaceModels:
 
             lazy_namespace(Namespace, [(owner, "ModelsOwner"), (other, "ModelsOther")])
 
-            class Inner(FlextModelsPydantic.BaseModel, Namespace):
+            class Inner(m.BaseModel, Namespace):
                 """Inner model."""
 
                 value: int
 
-            class Outer(FlextModelsPydantic.BaseModel, Namespace):
+            class Outer(m.BaseModel, Namespace):
                 """Model with a model field."""
 
                 inner: Inner
 
-            class Box[T](FlextModelsPydantic.BaseModel, Namespace):
+            class Box[T](m.BaseModel, Namespace):
                 """Generic model."""
 
                 item: T

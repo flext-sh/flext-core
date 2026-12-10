@@ -25,6 +25,8 @@ min_version = "2026.12.1"
 [settings]
 minimum_release_age = "10d"
 lockfile = true
+# Provisioning is explicit in setup and upg; runtime never installs tools.
+auto_install = false
 # Project-selected tools precede inherited host paths through native Mise policy.
 activate_aggressive = true
 # The mise release moves only through mise.lock (`make upg`); a newer release

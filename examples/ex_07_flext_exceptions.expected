@@ -9,7 +9,6 @@ base.class: 'BaseError'
 base.message: 'base boom'
 base.error_code: 'E_BASE'
 base.correlation_id: 'corr-base-1'
-base.auto_log: False
 base.meta.scope: 'demo'
 base.meta.channel: 'example'
 base.meta.operation: 'create'
