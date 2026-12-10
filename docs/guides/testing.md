@@ -5,7 +5,7 @@
 
 > Project profile: `flext-core`
 
-<!-- Revision 2026-11-28.2; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-11-29.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -46,6 +46,10 @@ environment. Do not assume another city's activation or connection settings.
   do not introduce a competing `d`/`de` helper facade or compatibility shim.
 - Put shared setup in the unified `conftest.py` and typed fixtures under
   `tests/fixtures/`.
+- For tests of generated Make recipes, the test fabric declares
+  `make.admission.host_load_gate: false` in the fixture's untracked
+  `config/codegen.local.yaml`. For tests of host load refusal, keep admission
+  enabled and exercise the refusal. Both cases retain the CPU and memory limits.
 - Generated project bootstrap calls the shared `install_local_packages` owner
   directly at collection time. A per-project class that only forwards that call
   adds no behavior and duplicates the same implementation across the fleet.
@@ -146,8 +150,17 @@ refuse a marker instead of ignoring it. A project whose harness provisions its i
 fixtures declares that provisioning in its `custom.mk` `_custom-tests-harness`
 hook, which ends in `_builtin-tests-harness`.
 
-CI and the generated pre-commit hook run the rows ADR-029 declares. No
-compatibility aliases or file selectors belong to any of these operations.
+CI approval runs setup, the primary check, and `make tests` in the fast
+`GLOBAL_INCREMENTAL` mode. The `fast_ci` rule of the
+[pytest runner command](https://github.com/flext-sh/flext-infra/blob/0.12.0-dev/src/flext_infra/validate/_pytest_runner/command.py)
+owns that mode, and the
+[CI workflow](https://github.com/flext-sh/flext-infra/blob/0.12.0-dev/.github/workflows/ci.yml)
+runs its approval steps.
+That mode deselects `slow` and the configured external-gate markers, including
+Docker and remote services. Local `make tests` and `make tests-full` retain
+applicable `slow` items; harness gates keep their separate execution scope.
+The generated pre-commit hook runs the rows declared for its own context.
+No compatibility aliases or file selectors belong to these operations.
 
 The complete suite retains its declared services, network access and authentication
 requirements. Connectivity prerequisite skips follow root `AGENTS.md`; they never
@@ -246,7 +259,8 @@ own; a repository whose measured harness needs more declares it in its own
 session setup, fixture teardown and plugin bookkeeping belong to the suite deadline; an
 item budget never pays for them. A test that starts a child process is a
 process-boundary test and carries the `slow` marker instead of straining the ordinary
-budget.
+budget. This classification also excludes the case from fast CI; its passing receipt
+must come from a mode that actually selects it.
 
 At the suite deadline the runner sends SIGINT, then SIGTERM and SIGKILL at
 fractions of `termination-grace-seconds`. That reserve is what lets each worker
@@ -259,7 +273,8 @@ leaf in the `config_receipts_directory` that `codegen.yaml` declares beside the
 Testmon database. Editing a YAML value then reselects only that value's consumers;
 without receipts every test depends on every config file and each run reselects
 the whole suite. A fresh checkout starts with an empty database, so its first
-runs select everything; each run stores the results its workers flushed, and the
+runs select every applicable item in the elected marker scope; each run stores the
+results its workers flushed, and the
 selection shrinks until a run fits the suite budget. Slow tests delay that warm-up
 directly, which is why a test over the ordinary budget is fixed or marked `slow`,
 never left to consume the suite clock.

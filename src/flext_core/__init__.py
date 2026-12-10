@@ -37,7 +37,6 @@ if TYPE_CHECKING:
     from flext_core.flextlazy_attribute import FlextLazyAttribute
     from flext_core.flextlazy_bootstrap import FlextLazyBootstrap
     from flext_core.flextlazy_exports import FlextLazyExports
-    from flext_core.flextlazy_instance import FlextLazyInstance
     from flext_core.flextlazy_member import FlextLazyMember
     from flext_core.flextlazy_namespace import FlextLazyNamespaceMeta, FlextModelMeta
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
@@ -46,7 +45,6 @@ if TYPE_CHECKING:
         FlextLazy,
         cleanup_submodule_namespace,
         defer_lazy_bases,
-        defer_lazy_instances,
         lazy,
         lazy_getattr,
         lazy_member,
@@ -80,7 +78,6 @@ __all__: tuple[str, ...] = (
     "FlextLazyAttribute",
     "FlextLazyBootstrap",
     "FlextLazyExports",
-    "FlextLazyInstance",
     "FlextLazyMember",
     "FlextLazyNamespaceMeta",
     "FlextMixins",
@@ -112,7 +109,6 @@ __all__: tuple[str, ...] = (
     "core",
     "d",
     "defer_lazy_bases",
-    "defer_lazy_instances",
     "e",
     "h",
     "install_lazy_exports",
@@ -151,7 +147,6 @@ install_lazy_exports(
         "FlextLazyAttribute": ".flextlazy_attribute",
         "FlextLazyBootstrap": ".flextlazy_bootstrap",
         "FlextLazyExports": ".flextlazy_exports",
-        "FlextLazyInstance": ".flextlazy_instance",
         "FlextLazyMember": ".flextlazy_member",
         "FlextLazyNamespaceMeta": ".flextlazy_namespace",
         "FlextMixins": ".mixins",
@@ -181,7 +176,6 @@ install_lazy_exports(
         "core": ".api",
         "d": ".decorators",
         "defer_lazy_bases": ".lazy",
-        "defer_lazy_instances": ".lazy",
         "e": ".exceptions",
         "h": ".handlers",
         "lazy": ".lazy",

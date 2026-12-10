@@ -89,12 +89,13 @@ def _descendants(cls: type) -> list[type]:
 
 _BOUND = "__lazy_bound__"
 _MISSES = "__lazy_misses__"
+_CACHE = "__lazy_cache__"
 
 
 def lazy_invalidate(cls: type) -> None:
     """Clear cached answers and misses affected by declaring ``cls`` parts."""
     descendants = (cls, *_descendants(cls))
-    for owner in (*cls.__mro__[1:], *descendants):
+    for owner in (cls, *cls.__mro__[1:], *descendants):
         for name in vars(owner).get(_BOUND, ()):
             if name in vars(owner):
                 delattr(owner, name)
@@ -102,6 +103,8 @@ def lazy_invalidate(cls: type) -> None:
             setattr(owner, _BOUND, set())
     for owner in descendants:
         setattr(owner, _MISSES, set())
+        if _CACHE in vars(owner):
+            setattr(owner, _CACHE, {})
 
 
 class FlextLazyMissError(AttributeError):
@@ -128,6 +131,9 @@ def lazy_lookup(cls: type, name: str) -> object:
     dunder = name.startswith("__") and name.endswith("__")
     if dunder or name in misses or lazy is None:
         raise FlextLazyMissError(name)
+    cache: dict[str, object] = vars(cls).get(_CACHE, {})
+    if name in cache:
+        return cache[name]
     for owner in cls.__mro__:
         parts: tuple[tuple[str, str], ...] = vars(owner).get("__lazy_parts__", ())
         try:
@@ -141,6 +147,13 @@ def lazy_lookup(cls: type, name: str) -> object:
         if klass is None:
             continue
         value = vars(klass)[name]
+        cache: dict[str, object] = vars(cls).get(_CACHE, {})
+        cache[name] = value
+        if _CACHE not in vars(cls):
+            setattr(cls, _CACHE, cache)
+        # Bind on the declaring owner only when no descendant declares parts,
+        # so a subclass keeps the right to resolve its own (finding 1 keeps
+        # the per-class cache above to avoid the O(n^2) re-walk).
         if not any("__lazy_parts__" in vars(sub) for sub in _descendants(owner)):
             setattr(owner, name, value)
             setattr(owner, _BOUND, {*vars(owner).get(_BOUND, ()), name})
