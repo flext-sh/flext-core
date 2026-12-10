@@ -722,13 +722,16 @@ class TestsFlextLoggingNativeEmission:
         tm.that(rendered[c.HandlerType.EVENT], eq="after replacement")
 
     @staticmethod
-    def test_error_trace_retains_native_chains_without_locals_or_secrets() -> None:
-        """ERROR plus trace expands the original cause using native processors."""
+    @c.Tests.MARK.parametrize("trace", [False, True])
+    def test_error_trace_retains_native_chains_without_locals_or_secrets(
+        *, trace: bool
+    ) -> None:
+        """Native detail retains causes and notes while trace expands frames."""
         stream = io.StringIO()
         observed: list[p.LoggingRecord] = []
         sensitive_value = "selected-sensitive-input"
         selected = u.resolve_logging_settings(
-            log_level=c.LogLevel.ERROR, trace=True, debug=False
+            log_level=c.LogLevel.ERROR, trace=trace, debug=False
         )
         u.configure_structlog(
             runtime_settings=selected,
@@ -740,15 +743,19 @@ class TestsFlextLoggingNativeEmission:
             ),
         )
         cause = ValueError(f"invalid credential {sensitive_value}")
+        cause.add_note("cause diagnostic")
         original = RuntimeError("operation failed")
+        original.add_note("boundary diagnostic\n\n")
         try:
             try:
                 raise cause
             except ValueError:
                 raise original from cause
         except RuntimeError as error:
+            original_traceback = error.__traceback__
             tm.ok(u.error(r[bool].fail("causal error", exception=error)))
         tm.ok(u.debug("filtered detail"))
+        tm.that(len(observed), eq=1)
         record = observed[0]
         tm.ok(record.exception is original)
         tm.that(
@@ -760,10 +767,23 @@ class TestsFlextLoggingNativeEmission:
         )
         tm.that(record.context["exception_type"], eq=type(original).__name__)
         tm.that(record.context["exception_message"], eq=str(original))
-        tm.that(stream.getvalue(), has="stack_trace", lacks=sensitive_value)
+        tm.that(stream.getvalue(), lacks=sensitive_value)
         tm.that(stream.getvalue(), has="ValueError", lacks='"locals"')
         tm.that(stream.getvalue(), lacks="filtered detail")
+        for note in ("cause diagnostic", "boundary diagnostic"):
+            tm.that(stream.getvalue().count(note), eq=1)
+        if trace:
+            tm.that(stream.getvalue(), has="stack_trace")
+        else:
+            rendered = u.Cli.json_as_mapping(tm.ok(u.Cli.json_loads(stream.getvalue())))
+            detail = rendered["exception"]
+            tm.that(detail, lacks=["Traceback", '  File "'])
+            tm.ok(
+                isinstance(detail, str) and detail.endswith("boundary diagnostic\n\n")
+            )
+            tm.that(rendered, lacks="stack_trace")
         tm.ok(original.__cause__ is cause)
+        tm.ok(original.__traceback__ is original_traceback)
 
     @staticmethod
     def test_business_exception_survives_selected_observer_failure() -> None:

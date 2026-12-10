@@ -80,7 +80,7 @@ dev = [
   "mkdocstrings-python>=2.0.9",
   "editables>=0.6",
   "pymdown-extensions",
-  "pyrefly>=1.2.0,<1.5",
+  "pyrefly>=1.5.0,<1.6",
   "pytest>=9.1.1",
   "hypothesis",
   "pytest-asyncio",
@@ -180,6 +180,8 @@ optional_dependencies_dev_groups = []
 disable-project-excludes-heuristics = true
 project-excludes = [
   "**/*.bak",
+  "**/*.bkp",
+  "**/*.bkp.*",
   "**/*.egg-info/**",
   "**/*.orig",
   "**/*.rej",
@@ -372,6 +374,8 @@ timeout_method = "signal"
 [tool.ruff]
 extend-exclude = [
   "**/*.bak",
+  "**/*.bkp",
+  "**/*.bkp.*",
   "**/*.egg-info/**",
   "**/*.orig",
   "**/*.rej",
@@ -529,6 +533,13 @@ section_whitelines = 1
 whitelines = 1
 
 [tool.uv]
+link-mode = "copy"
+override-dependencies = [
+  "rope @ git+https://github.com/marlon-costa-dc/rope.git@29730e558b185e4db44216ba43f0270547906e8b",
+  "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
+  "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
+  "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
+]
 constraint-dependencies = [
   "pillow>=13.0.0",
   "soupsieve>=4.0.0",
@@ -538,15 +549,8 @@ constraint-dependencies = [
   "filelock>=4.2.1",
   "uv>=0.13.4",
 ]
-environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]
 exclude-newer = "P10D"
-link-mode = "clone"
-override-dependencies = [
-  "rope @ git+https://github.com/marlon-costa-dc/rope.git@1745c16c46142a7580c848d24fe4978c3022bbd9",
-  "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
-  "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
-  "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
-]
+environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]
 [[tool.uv.cache-keys]]
 file = "pyproject.toml"
 

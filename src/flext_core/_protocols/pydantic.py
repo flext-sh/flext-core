@@ -149,16 +149,20 @@ class FlextProtocolsPydantic:
         def frozen(self) -> bool | None: ...
 
     @runtime_checkable
-    class ModelType(ModuleOwned, Protocol):
-        """Native class metadata; instance operations remain on Model."""
-
-        __name__: str
-        __qualname__: str
+    class ModelFields(Protocol):
+        """Class field metadata without model configuration requirements."""
 
         @property
         def model_fields(self) -> Mapping[str, FlextProtocolsPydantic.ModelField]:
             """Read the class-level field descriptor without requiring storage."""
             ...
+
+    @runtime_checkable
+    class ModelType(ModuleOwned, ModelFields, Protocol):
+        """Native class metadata; instance operations remain on Model."""
+
+        __name__: str
+        __qualname__: str
 
         @property
         def model_config(self) -> t.ConfigDict:
