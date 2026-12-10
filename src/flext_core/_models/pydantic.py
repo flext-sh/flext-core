@@ -14,7 +14,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal, override
+from typing import Literal, override
 
 import pydantic
 import pydantic_settings
@@ -40,12 +40,6 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 
 from flext_core import FlextTypingNativeExport
-from flext_core.flextlazy_namespace import (
-    FlextLazyMissError,
-    FlextModelMeta,
-    lazy_bind,
-    lazy_lookup,
-)
 
 
 class FlextModelsPydantic:
@@ -170,31 +164,8 @@ class FlextModelsPydantic:
                 raise TypeError(msg)
             return ref
 
-    class BaseModel(pydantic.BaseModel, metaclass=FlextModelMeta):
+    class BaseModel(pydantic.BaseModel):
         """Canonical BaseModel exported through the FLEXT models facade."""
-
-        if not TYPE_CHECKING:
-
-            def __getattr__(self, name: str) -> object:
-                """Resolve a public member through the lazy class namespace.
-
-                Returns:
-                    The instance attribute after the class binds it.
-
-                Raises:
-                    AttributeError: When ``name`` is private or unresolved.
-
-                """
-                try:
-                    return super().__getattr__(name)
-                except AttributeError as error:
-                    if name.startswith("_"):
-                        raise
-                    try:
-                        value = lazy_lookup(type(self), name)
-                    except FlextLazyMissError:
-                        raise error from None
-                return lazy_bind(value, self, type(self))
 
         @override
         @classmethod

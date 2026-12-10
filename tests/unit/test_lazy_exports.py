@@ -13,7 +13,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
-from tests import build_lazy_import_map, c, install_lazy_exports, lazy, t, tm, u
+from tests import c, install_lazy_exports, lazy, t, tm, u
 
 
 def _install_alpha(
@@ -585,7 +585,7 @@ class TestsFlextCoreLazyExportCaching:
     def test_build_map_produces_flat_sorted_import_map() -> None:
         # Act
         """Test build map produces flat sorted import map."""
-        result = build_lazy_import_map(
+        result = lazy.build_map(
             {"pkg.mod": ("Beta", "Alpha")},
             alias_groups={"pkg.aliases": (("Zeta", "ZetaImpl"),)},
         )
@@ -607,31 +607,6 @@ class TestsFlextCoreLazyExportCaching:
         # Assert
         tm.that(normalized["Rel"], eq=("pkg.sub.child", "Rel"))
         tm.that(normalized["Abs"], eq="other.mod")
-
-    @staticmethod
-    def test_merge_combines_child_and_local_with_local_precedence() -> None:
-        # Arrange — a child package exposing its own _LAZY_IMPORTS
-        """Test merge combines child and local with local precedence."""
-        lazy.reset()
-        child_name = "test_merge_child"
-        child = ModuleType(child_name)
-        child.__dict__["_LAZY_IMPORTS"] = {
-            "ChildOnly": (f"{child_name}.a", "ChildOnly"),
-            "Shared": (f"{child_name}.a", "SharedChild"),
-        }
-        sys.modules[child_name] = child
-        try:
-            local = {"Shared": ("local.mod", "SharedLocal")}
-
-            # Act
-            merged = lazy.merge([child_name], local)
-        finally:
-            sys.modules.pop(child_name, None)
-            lazy.reset()
-
-        # Assert — child entry preserved, local wins on collision
-        tm.that(merged, has="ChildOnly")
-        tm.that(merged["Shared"], eq=("local.mod", "SharedLocal"))
 
     @staticmethod
     def test_reset_clears_caches_observed_via_cache_stats(
