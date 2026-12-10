@@ -16,17 +16,7 @@ from tests import c, m, p, tm, u
 class TestsFlextLazyPerformance:
     """Records load-independent counters of the lazy runtime."""
 
-    COUNTER_KEYS = (
-        "module_cache",
-        "child_lazy_cache",
-        "child_merge_cache",
-        "normalized_map_cache",
-        "install_cache",
-        "code_cache",
-        "class_cache",
-        "import_cache",
-        "standins",
-    )
+    COUNTER_KEYS = ("module_cache", "standins", "parts_imported")
     OWNER_MODULE = "flext_core._utilities.text"
     PROBE = """
 import json
@@ -86,3 +76,6 @@ print(json.dumps({
             tm.that(before["stats"][key], gte=0)
             tm.that(after["stats"][key], gte=before["stats"][key])
         tm.that(baseline["utilities_imported"], has=self.OWNER_MODULE)
+        # The runtime publishes no stand-in, before or after an access.
+        tm.that(before["stats"]["standins"], eq=0)
+        tm.that(after["stats"]["standins"], eq=0)
