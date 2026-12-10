@@ -5,7 +5,7 @@
 
 > Project profile: `flext-core`
 
-<!-- Revision 2026-11-28.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-12-07.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -75,9 +75,11 @@ Warnings, empty collection, missing tools, and suppressed failures remain explic
 
 ## Generated surfaces
 
-Change the source owner, then repeat setup and check through the validation cycle
-above until the projection is unchanged. Use `make mod` only when the admitted
-change requires semantic refactoring.
+Change the source owner, then run `make check` once through the validation cycle
+above; its internal convergence establishes the fixed point. After a failure,
+correct the cause and run it again. Run `make setup` first when the change affects
+setup inputs, such as locks, dependencies or toolchain. Use `make mod` only when
+the admitted change requires semantic refactoring.
 
 Generated member guides identify their root source and exact regeneration rule. Never
 edit those projections by hand.

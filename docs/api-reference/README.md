@@ -28,7 +28,7 @@ This section is generated from public exports and real docstrings.
 ## Surface Summary
 
 - Primary facades: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
-  `FlextContext`, `FlextCore` (+24 more)
-- Generated module pages: `26`
+  `FlextContext`, `FlextCore` (+23 more)
+- Generated module pages: `25`
 
 Back to [project docs](../index.md).
