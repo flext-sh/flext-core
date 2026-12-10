@@ -17,7 +17,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, override
 
 import pydantic
-import pydantic_settings
 from pydantic import (
     AfterValidator,
     AliasChoices,
@@ -227,22 +226,12 @@ class FlextModelsPydantic:
                 union_format=union_format,
             )
 
-    class BaseSettings(pydantic_settings.BaseSettings):
-        """Canonical BaseSettings exported through the FLEXT models facade."""
-
-    class EnvSettingsSource(pydantic_settings.EnvSettingsSource):
-        """Canonical environment source exported through the FLEXT models facade."""
-
     class RootModel[RootValueT](pydantic.RootModel[RootValueT]):
         """Canonical RootModel exported through the FLEXT models facade."""
 
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
 
-    class SettingsConfigDict(pydantic_settings.SettingsConfigDict, total=False):
-        """Canonical settings configuration exported through the models facade."""
-
-    ForceDecode = FlextTypingNativeExport(pydantic_settings.ForceDecode)
 
     field_validator = FlextTypingNativeExport(pydantic.field_validator)
     model_validator = FlextTypingNativeExport(pydantic.model_validator)

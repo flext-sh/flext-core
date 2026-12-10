@@ -30,7 +30,6 @@ from typing import (
 
 import pydantic
 import pydantic_core
-import pydantic_settings
 import typing_extensions
 from pydantic import JsonValue, json_schema as pydantic_json_schema
 from pydantic_core import core_schema
@@ -38,6 +37,7 @@ from pydantic_core import core_schema
 from flext_core import c
 
 if TYPE_CHECKING:
+    import pydantic_settings
     from flext_core import p
 
 

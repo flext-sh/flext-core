@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from flext_core._utilities.parser_targets import FlextUtilitiesParserTargets
     from flext_core._utilities.project_metadata import FlextUtilitiesProjectMetadata
     from flext_core._utilities.pydantic import FlextUtilitiesPydantic
+    from flext_core._utilities.pydantic_settings import FlextUtilitiesPydanticSettings
     from flext_core._utilities.reliability import FlextUtilitiesReliability
     from flext_core._utilities.settings import FlextUtilitiesSettings
     from flext_core._utilities.text import FlextUtilitiesText
@@ -100,6 +101,7 @@ __all__: tuple[str, ...] = (
     "FlextUtilitiesParserTargets",
     "FlextUtilitiesProjectMetadata",
     "FlextUtilitiesPydantic",
+    "FlextUtilitiesPydanticSettings",
     "FlextUtilitiesReliability",
     "FlextUtilitiesSettings",
     "FlextUtilitiesText",
@@ -149,6 +151,7 @@ install_lazy_exports(
         "FlextUtilitiesParserTargets": ".parser_targets",
         "FlextUtilitiesProjectMetadata": ".project_metadata",
         "FlextUtilitiesPydantic": ".pydantic",
+        "FlextUtilitiesPydanticSettings": ".pydantic_settings",
         "FlextUtilitiesReliability": ".reliability",
         "FlextUtilitiesSettings": ".settings",
         "FlextUtilitiesText": ".text",
@@ -194,6 +197,7 @@ install_lazy_exports(
         "FlextUtilitiesParserTargets",
         "FlextUtilitiesProjectMetadata",
         "FlextUtilitiesPydantic",
+    "FlextUtilitiesPydanticSettings",
         "FlextUtilitiesReliability",
         "FlextUtilitiesSettings",
         "FlextUtilitiesText",
