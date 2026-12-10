@@ -32,7 +32,7 @@ class TestsFlextCoreSettingsValidationAlias:
         No ``populate_by_name``.
         """
 
-        model_config = m.SettingsConfigDict(extra="forbid", populate_by_name=False)
+        model_config = SettingsConfigDict(extra="forbid", populate_by_name=False)
 
         pandoc_bin: Annotated[
             str,

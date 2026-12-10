@@ -14,6 +14,7 @@ from typing import override
 
 from typing_extensions import TypeForm
 
+from flext_core import BaseSettings
 from tests import FlextModels, m, t, tm, u
 
 
@@ -23,8 +24,8 @@ class TestsFlextCorePydanticSettingsFacade:
     @staticmethod
     def test_public_settings_preset_round_trips_json() -> None:
         """The public preset validates settings rather than a config mapping."""
-        instance = FlextModels.BaseSettings()
-        restored = FlextModels.BaseSettings.model_validate_json(
+        instance = BaseSettings()
+        restored = BaseSettings.model_validate_json(
             instance.model_dump_json()
         )
         tm.that(restored.model_dump(), eq=instance.model_dump())
@@ -32,11 +33,11 @@ class TestsFlextCorePydanticSettingsFacade:
     @staticmethod
     def test_native_settings_alias_accepts_the_public_preset() -> None:
         """The native annotation accepts the original settings instance."""
-        instance = FlextModels.BaseSettings()
+        instance = BaseSettings()
         adapter = u.type_adapter(TypeForm(t.PydanticBaseSettings))
         tm.ok(adapter.validate_python(instance) is instance)
 
-    class _TopicSettings(m.BaseSettings):
+    class _TopicSettings(BaseSettings):
         """Settings model whose customise hook is annotated through the facade."""
 
         topic: str = "default"
@@ -69,7 +70,7 @@ class TestsFlextCorePydanticSettingsFacade:
         subclass) would leave the default in place.
         """
 
-        class _EnvSettings(m.BaseSettings):
+        class _EnvSettings(BaseSettings):
             """Settings whose topic prefix is owned by the environment."""
 
             topic_prefix: str = "unset"

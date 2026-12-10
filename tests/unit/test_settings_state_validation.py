@@ -197,7 +197,7 @@ class TestsFlextCoreSettingsStateValidation:
         """Shared and indexed AliasPaths resolve before field-name overrides."""
 
         class Owner(FlextSettings):
-            model_config: ClassVar[t.SettingsConfigDict] = m.SettingsConfigDict(
+            model_config: ClassVar[t.SettingsConfigDict] = SettingsConfigDict(
                 extra="forbid", populate_by_name=False
             )
             endpoint: str = m.Field(validation_alias=m.AliasPath("connection", "host"))

@@ -8,7 +8,7 @@ registry, and the five universal runtime fields every FLEXT app shares.
 
 Canonical usage — always this shape:
 
-    from flext_core import FlextSettings
+    from flext_core import SettingsConfigDict, FlextSettings
 
     class FlextXSettings(FlextSettings):
         my_field: str = "default"
