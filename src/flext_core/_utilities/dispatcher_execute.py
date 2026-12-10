@@ -113,8 +113,6 @@ class FlextUtilitiesDispatcherExecute:
         *,
         resolved_handler: p.RoutedHandlerCallable,
         message: p.Routable,
-        route_name: str,
-        logger: p.Logger,
     ) -> p.Result[t.JsonPayload]:
         """Execute ``resolved_handler(message)`` and adapt the outcome.
 
@@ -150,11 +148,6 @@ class FlextUtilitiesDispatcherExecute:
             LookupError,
             ArithmeticError,
         ) as exc:
-            logger.exception(
-                c.LOG_HANDLER_EXECUTION_FAILED,
-                exception=exc,
-                route=route_name,
-            )
             return dispatch_result.fail_op("execute resolved handler", exc)
 
 

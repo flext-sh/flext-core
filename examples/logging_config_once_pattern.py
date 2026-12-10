@@ -38,7 +38,7 @@ class ExamplesFlextDatabaseService(s[p.ConfigMap]):
             r[dict]: Operation results
 
         """
-        self.logger.info(
+        u.info(
             "Executing database query",
             operation_type="select",
             table="users",
@@ -59,7 +59,7 @@ class ExamplesFlextDatabaseService(s[p.ConfigMap]):
             key: u.normalize_to_json_value(value)
             for key, value in self.db_config.root.items()
         }
-        self.logger.info("Database configuration loaded", **normalized_db_config)
+        u.info("Database configuration loaded", **normalized_db_config)
 
 
 class ExamplesFlextMigrationService(s[p.ConfigMap]):
@@ -94,7 +94,7 @@ class ExamplesFlextMigrationService(s[p.ConfigMap]):
             key: u.normalize_to_json_value(value)
             for key, value in settings.root.items()
         }
-        self.logger.info("Migration configuration loaded", **normalized_settings)
+        u.info("Migration configuration loaded", **normalized_settings)
 
     @d.log_operation("migration_process")
     @override
@@ -105,13 +105,13 @@ class ExamplesFlextMigrationService(s[p.ConfigMap]):
             r[dict]: Migration results
 
         """
-        self.logger.info(
+        u.info(
             "Starting migration process",
             total_entries=1000,
             batch_count=10,
         )
-        self.logger.info("Processing batch 1 of 10")
-        self.logger.info("Processing batch 2 of 10")
+        u.info("Processing batch 1 of 10")
+        u.info("Processing batch 2 of 10")
         return r[p.ConfigMap].ok(m.ConfigMap(root={"migrated": 1000, "failed": 0}))
 
 
@@ -121,10 +121,10 @@ def main() -> None:
         root={"host": c.LOCALHOST, "port": 5432, "database": "mydb", "pool_size": 10},
     )
     db_service = ExamplesFlextDatabaseService.model_validate({"db_config": db_config})
-    db_service.logger.info("Example started", example="database_service")
+    u.info("Example started", example="database_service")
     result = db_service.execute()
     if result.success:
-        db_service.logger.info(
+        u.info(
             "Database query successful",
             result=u.normalize_to_json_value(result.value),
         )
@@ -133,10 +133,10 @@ def main() -> None:
         output_dir="/data/output",
         sync=True,
     )
-    migration_service.logger.info("Example started", example="migration_service")
+    u.info("Example started", example="migration_service")
     result = migration_service.execute()
     if result.success:
-        migration_service.logger.info(
+        u.info(
             "Migration successful",
             result=u.normalize_to_json_value(result.value),
         )
@@ -147,7 +147,7 @@ def main() -> None:
         "Logs remain focused without repeating settings",
     )
     for position, observation in enumerate(observations, start=1):
-        migration_service.logger.info(
+        u.info(
             "Key observation",
             position=position,
             observation=observation,

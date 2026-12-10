@@ -22,6 +22,7 @@ These pages are generated from public modules and their docstrings.
 - [flext_core.flextlazy_exports](flextlazy_exports.md)
 - [flext_core.flextlazy_instance](flextlazy_instance.md)
 - [flext_core.flextlazy_member](flextlazy_member.md)
+- [flext_core.flextlazy_namespace](flextlazy_namespace.md)
 - [flext_core.flextlazy_native_export](flextlazy_native_export.md)
 - [flext_core.handlers](handlers.md)
 - [flext_core.lazy](lazy.md)

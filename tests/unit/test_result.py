@@ -180,7 +180,11 @@ class TestsFlextCoreResult:
     def test_tap_error_runs_only_on_failure() -> None:
         """tap_error observes the error and returns the result intact."""
         seen: list[str] = []
-        result: p.Result[int] = r[int].fail("bad").tap_error(seen.append)
+        result: p.Result[int] = (
+            r[int]
+            .fail("bad")
+            .tap_error(lambda failure: seen.append(failure.error or ""))
+        )
 
         tm.fail(result, has="bad")
         tm.that(seen, eq=["bad"])

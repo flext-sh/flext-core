@@ -14,16 +14,26 @@ repos:
         name: make setup
         language: system
         entry: >-
-          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); unset MAKEFLAGS; make setup'
+          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); make setup'
         pass_filenames: false
-        always_run: true
+        files: (^|/)uv\.lock$|(^|/)mise\.lock$|(^|/)pyproject\.toml$|(^|/)\.mise\.toml$|^\.gitmodules$|(^|/)Makefile$|(^|/)custom\.mk$|(^|/)src/flext_infra/config/codegen\.yaml$|(^|/)src/flext_infra/templates/project/base/(Makefile\.j2|tool_bootstrap_recipe\.j2|submodule_setup_recipe\.j2)$
+
         stages: [pre-commit]
 
       - id: flext-pre-commit-check-primary
         name: make check
         language: system
         entry: >-
-          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); unset MAKEFLAGS; make check'
+          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); make check'
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: flext-pre-commit-tests-primary
+        name: make tests
+        language: system
+        entry: >-
+          bash -eu -o pipefail -c 'unset $(git rev-parse --local-env-vars); make tests'
         pass_filenames: false
         always_run: true
         stages: [pre-commit]

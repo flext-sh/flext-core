@@ -87,13 +87,6 @@ class FlextModelsExceptionParamsBase:
                 description="Generate a correlation identifier when none is given.",
             ),
         ] = False
-        auto_log: Annotated[
-            bool,
-            FlextModelsPydantic.Field(
-                default=True,
-                description="Log the exception automatically on construction.",
-            ),
-        ] = True
         merged_kwargs: Annotated[
             Mapping[str, t.JsonPayload | None] | t.Port[p.HasModelDump] | None,
             FlextModelsPydantic.Field(

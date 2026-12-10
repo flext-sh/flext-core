@@ -11,6 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 
 import structlog
@@ -42,23 +43,52 @@ class FlextUtilitiesLogging(
             The caller's canonical logger.
 
         """
-        native = structlog.stdlib.LoggerFactory(ignore_frame_names=[__name__])()
+        native = structlog.stdlib.LoggerFactory(
+            ignore_frame_names=list(c.LOGGING_EMITTER_MODULES)
+        )()
         return cls.create_module_logger(native.name)
+
+    @staticmethod
+    def _event_message(
+        message: str | p.FailureLike, context: dict[str, p.LogValue]
+    ) -> str:
+        """Return the event message, moving a failure's causal data to context.
+
+        Returns:
+            The message to emit.
+
+        """
+        if isinstance(message, str):
+            return message
+        if message.error_code:
+            context.setdefault("error_code", message.error_code)
+        if message.error_data:
+            context.setdefault("error_data", message.error_data)
+        if message.exception is not None:
+            context.setdefault("exc_info", message.exception)
+        return message.error or ""
 
     @classmethod
     def log(
         cls,
-        message: str,
+        message: str | p.FailureLike,
         *args: p.LogValue,
         level: str | None = None,
         **context: p.LogValue,
     ) -> p.LogResult:
-        """Emit an ordinary event through the elected Core composition.
+        """Emit one event through the elected Core composition.
+
+        ``message`` is a message or a failed result. A failure contributes its
+        message, ``error_code``, ``error_data`` and causal exception, as the
+        result already normalized and redacted them.
 
         Returns:
             The native logging result.
 
         """
+        message = cls._event_message(message, context)
+        if context.get("exc_info") is None and sys.exc_info()[0] is not None:
+            context["exc_info"] = True
         return cls._direct_logger().log(
             level if level is not None else c.LogLevel.INFO,
             message,
@@ -69,7 +99,7 @@ class FlextUtilitiesLogging(
     @classmethod
     def debug(
         cls,
-        message: str,
+        message: str | p.FailureLike,
         *args: p.LogValue,
         **context: p.LogValue,
     ) -> p.LogResult:
@@ -84,7 +114,7 @@ class FlextUtilitiesLogging(
     @classmethod
     def trace(
         cls,
-        message: str,
+        message: str | p.FailureLike,
         *args: p.LogValue,
         **context: p.LogValue,
     ) -> p.LogResult:
@@ -94,12 +124,13 @@ class FlextUtilitiesLogging(
             The native logging result.
 
         """
+        message = cls._event_message(message, context)
         return cls._direct_logger().trace(message, *args, **context)
 
     @classmethod
     def warning(
         cls,
-        message: str,
+        message: str | p.FailureLike,
         *args: p.LogValue,
         **context: p.LogValue,
     ) -> p.LogResult:
@@ -112,22 +143,40 @@ class FlextUtilitiesLogging(
         return cls.log(message, *args, level=c.LogLevel.WARNING, **context)
 
     @classmethod
-    def failure(
-        cls,
-        message: str,
-        *args: p.LogValue,
-        exception: BaseException | None = None,
-        **context: p.LogValue,
+    def info(
+        cls, message: str | p.FailureLike, *args: p.LogValue, **context: p.LogValue
     ) -> p.LogResult:
-        """Emit ERROR with original causal data; trace only changes its detail.
+        """Emit INFO for normal, informative calls (Law 8).
 
         Returns:
             The native logging result.
 
         """
-        if exception is not None:
-            context["exception"] = exception
-        return cls._direct_logger().exception(message, *args, **context)
+        return cls.log(message, *args, level=c.LogLevel.INFO, **context)
+
+    @classmethod
+    def error(
+        cls, message: str | p.FailureLike, *args: p.LogValue, **context: p.LogValue
+    ) -> p.LogResult:
+        """Emit ERROR for a failure recovered by the rules (Law 8).
+
+        Returns:
+            The native logging result.
+
+        """
+        return cls.log(message, *args, level=c.LogLevel.ERROR, **context)
+
+    @classmethod
+    def fatal(
+        cls, message: str | p.FailureLike, *args: p.LogValue, **context: p.LogValue
+    ) -> p.LogResult:
+        """Emit FATAL for the action that aborts the process (Law 8; == CRITICAL).
+
+        Returns:
+            The native logging result.
+
+        """
+        return cls.log(message, *args, level=c.LogLevel.CRITICAL, **context)
 
     @classmethod
     def fetch_logger(cls, name: str) -> p.Logger:
