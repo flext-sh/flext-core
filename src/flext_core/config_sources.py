@@ -17,8 +17,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable, Mapping, Sequence, Sequence as _Sequence
+from functools import lru_cache
 from importlib.resources.abc import Traversable
 from pathlib import Path, Path as _Path
 from typing import IO, ClassVar, cast, override
@@ -232,6 +234,26 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
             loader.dispose()
 
     @staticmethod
+    @lru_cache(maxsize=256)
+    def unique_key_json(text: str) -> str:
+        """Parse YAML text once per distinct content and return it as JSON text.
+
+        The pure-Python YAML constructor dominates a config reload, and a test
+        or restart re-reads the same unchanged files. Keying on the exact text
+        makes staleness impossible, and returning JSON text (not the parsed
+        object) hands every caller a fresh mutable value. A rejected document
+        raises and is never cached, so duplicate keys stay a loud parse error.
+
+        Args:
+            text: The YAML text to parse with the unique-key loader.
+
+        Returns:
+            The parsed JSON-compatible value serialized as JSON text.
+
+        """
+        return json.dumps(FlextStrictYamlConfigSource.unique_key_load(text))
+
+    @staticmethod
     def unique_key_load_all(stream: str | IO[str]) -> tuple[JsonValue, ...]:
         """Parse every YAML document with the same strict unique-key loader.
 
@@ -267,8 +289,8 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
             TypeError: If the config YAML root is not a mapping.
 
         """
-        with file_path.open(encoding=self.yaml_file_encoding) as yaml_file:
-            loaded = self.unique_key_load(yaml_file)
+        text = file_path.read_text(encoding=self.yaml_file_encoding)
+        loaded = json.loads(self.unique_key_json(text))
         if loaded is None:
             return {}
         if not isinstance(loaded, dict):
