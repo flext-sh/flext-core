@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Mapping, MutableMapping, Sequence
 from typing import Any
 
 from flext_core.flextlazy_exports import FlextLazyExports
@@ -17,7 +17,7 @@ def install_lazy_exports(
     module_globals: MutableMapping[str, Any],
     lazy_imports: Mapping[str, str | tuple[str, str]],
     *,
-    public_exports: object = None,
+    public_exports: Sequence[str] | None = None,
     deferred_members: object = None,
 ) -> tuple[Any, Any]:
     """Install a pure export map (name to module); reads and imports nothing.
@@ -26,6 +26,10 @@ def install_lazy_exports(
     accepted and ignored while the fleet's generated initializers move to the
     pure map (ADR-028 Decision 7 deprecated-signature window), and publishes
     no stand-in.
+
+    Returns:
+        The installed PEP 562 hooks.
+
     """
     del deferred_members
     return lazy.install(

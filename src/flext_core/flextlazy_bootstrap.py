@@ -32,6 +32,8 @@ class FlextLazyBootstrap:
     err_relative_path_requires_module: str = (
         "relative lazy-import paths require a parent module name"
     )
+    entry_arity: int = 2
+    """Arity of a ``(module, attribute)`` lazy-import pair."""
 
     def __init__(self) -> None:
         """Initialize the empty module cache and the default module importer."""
@@ -72,7 +74,11 @@ class FlextLazyBootstrap:
         """
         if isinstance(entry, str) and isinstance(name, str):
             return self._child_path(entry, module_path)
-        if isinstance(entry, tuple) and len(entry) == 2 and isinstance(name, str):
+        if (
+            isinstance(entry, tuple)
+            and len(entry) == self.entry_arity
+            and isinstance(name, str)
+        ):
             target, attr = entry
             if isinstance(target, str) and isinstance(attr, str):
                 return (self._child_path(target, module_path), attr)
