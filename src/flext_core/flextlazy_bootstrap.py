@@ -9,6 +9,7 @@ from __future__ import annotations
 import dis
 import importlib
 import inspect
+import itertools
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from importlib.abc import InspectLoader
 from importlib.machinery import PathFinder
@@ -35,6 +36,7 @@ class FlextLazyBootstrap:
 
     __slots__ = (
         "_import_module",
+        "binding_cache",
         "child_lazy_cache",
         "child_merge_cache",
         "class_cache",
@@ -84,6 +86,11 @@ class FlextLazyBootstrap:
             str, Mapping[str, tuple[CodeType, CodeType]]
         ] = {}
         self.import_cache: MutableMapping[str, Mapping[str, tuple[str, str]]] = {}
+        # Per module-level name: (one unconditional binding, bound to a
+        # constant, mutated by a module-level attribute store or delete).
+        self.binding_cache: MutableMapping[
+            str, Mapping[str, tuple[bool, bool, bool]]
+        ] = {}
         self.standins: MutableMapping[tuple[str, str], type] = {}
         self._import_module: Callable[[str], ModuleType] = importlib.import_module
 
@@ -105,13 +112,15 @@ class FlextLazyBootstrap:
         These count the modules whose code was read without importing them
         (``code_cache``), the modules whose class statements were decoded
         (``class_cache``), the modules whose import bindings were decoded
-        (``import_cache``) and the stand-in classes built (``standins``). The
+        (``import_cache``), the modules whose name bindings were decoded
+        (``binding_cache``) and the stand-in classes built (``standins``). The
         state is kept for the life of the process, so ``reset`` leaves it.
         """
         return {
             "code_cache": len(self.code_cache),
             "class_cache": len(self.class_cache),
             "import_cache": len(self.import_cache),
+            "binding_cache": len(self.binding_cache),
             "standins": len(self.standins),
         }
 
@@ -340,20 +349,22 @@ class FlextLazyBootstrap:
         # ``Generic`` base (``.type_params``, ``.generic_base``), which is no
         # base to follow.
         generic = scope.co_name.startswith(self.generic_scope_prefix)
-        skipped = packing | {
-            op["LOAD_DEREF"],
-            op["STORE_FAST_LOAD_FAST"],
-            op["STORE_FAST"],
-            op["LOAD_FAST"],
-        }
+        skipped = packing | {op["STORE_FAST_LOAD_FAST"], op["STORE_FAST"]}
+        # The build call takes the body, the name, each base and the implicit
+        # ``Generic`` base; any other arity is a call inside a subscript index.
         for opcode, argument in units[index + (4 if generic else 3) :]:
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
-                if None in bases:
+                real = tuple(base for base in bases if base is not None)
+                if len(real) < len(bases) or (
+                    opcode == op["CALL"] and argument != 2 + len(real) + int(generic)
+                ):
                     break
-                return tuple(base for base in bases if base is not None)
+                return real
             if opcode in (skipped if generic else packing):
                 continue
-            if self._subscript_index(bases, opcode, argument):
+            if self._subscript_index(
+                bases, opcode, argument, scope if generic else None
+            ):
                 continue
             if opcode == op["LOAD_NAME"]:
                 bases.append((scope.co_names[argument],))
@@ -372,14 +383,62 @@ class FlextLazyBootstrap:
         )
         raise TypeError(msg)
 
+    def _class_decorated(self, module_path: str, qualname: str) -> bool:
+        """Return whether a decorator applies to the class statement ``qualname``.
+
+        The statement's closing call, ``__build_class__`` or the call of a
+        PEP 695 type-parameter scope, is the first call after the load of the
+        body (or of that scope, in the code holding it); an undecorated
+        statement stores the class right after it. The bases must already be
+        decoded by ``_class_bases``, which admits no call among them.
+
+        Returns:
+            Whether anything but the store of the class follows the closing
+            call; a decorator applies one more call there.
+
+        """
+        body, scope = self._class_statement(module_path, qualname)
+        anchor, holder = body, scope
+        if scope.co_name.startswith(self.generic_scope_prefix):
+            anchor = scope
+            holder = next(
+                code
+                for code in (
+                    self._module_code(module_path),
+                    *(owner for owner, _ in self._module_classes(module_path).values()),
+                )
+                if any(const is scope for const in code.co_consts)
+            )
+        op = dis.opmap
+        calls = {op["CALL"], op["CALL_KW"], op["CALL_FUNCTION_EX"]}
+        units = self._units(holder)
+        index = next(
+            position
+            for position, (opcode, argument) in enumerate(units)
+            if opcode == op["LOAD_CONST"] and holder.co_consts[argument] is anchor
+        )
+        closing = next(
+            position
+            for position in range(index, len(units))
+            if units[position][0] in calls
+        )
+        return units[closing + 1][0] not in {op["STORE_NAME"], op["STORE_GLOBAL"]}
+
     @staticmethod
     def _subscript_index(
-        bases: list[tuple[str, ...] | None], opcode: int, argument: int
+        bases: list[tuple[str, ...] | None],
+        opcode: int,
+        argument: int,
+        generic: CodeType | None = None,
     ) -> bool:
         """Apply a subscript-index unit of a base to ``bases``.
 
         A constant or tuple of an index becomes a placeholder and the
-        subscript drops it, leaving the subscripted name as the base.
+        subscript drops it, leaving the subscripted name as the base. In the
+        ``generic`` scope of a PEP 695 statement a type parameter is a
+        placeholder too, a fast local or, when the body uses it, a cell
+        (``LOAD_DEREF``); the implicit ``Generic`` base and the
+        ``.type_params`` cell are no operand.
 
         Returns:
             Whether the unit was a subscript-index unit.
@@ -388,10 +447,26 @@ class FlextLazyBootstrap:
         op = dis.opmap
         if opcode == op["LOAD_CONST"] and bases:
             bases.append(None)
+        elif generic is not None and opcode in {
+            op["LOAD_FAST"],
+            op["LOAD_FAST_LOAD_FAST"],
+            op["LOAD_DEREF"],
+        }:
+            # Fast and cell loads index the scope's locals, then its cells.
+            varnames = generic.co_varnames
+            local = (
+                *varnames,
+                *(cell for cell in generic.co_cellvars if cell not in varnames),
+                *generic.co_freevars,
+            )
+            if opcode == op["LOAD_FAST_LOAD_FAST"]:
+                bases.extend([None, None])
+            elif local[argument] not in {".generic_base", ".type_params"}:
+                bases.append(None)
         elif opcode == op["BUILD_TUPLE"] and len(bases) >= argument:
             del bases[len(bases) - argument :]
             bases.append(None)
-        elif opcode == op["BINARY_SUBSCR"] and len(bases) > 1:
+        elif opcode == op.get("BINARY_SUBSCR") and len(bases) > 1:
             bases.pop()
         else:
             return False
@@ -435,7 +510,12 @@ class FlextLazyBootstrap:
             routes = {}
             code = self._module_code(module_path)
             units = self._units(code)
-            package = module_path.rpartition(".")[0]
+            # A package's ``__init__`` resolves relative imports against itself.
+            package = (
+                module_path
+                if code.co_filename.endswith("__init__.py")
+                else module_path.rpartition(".")[0]
+            )
             op = dis.opmap
             for index, (opcode, argument) in enumerate(units):
                 if opcode != op["IMPORT_NAME"]:
@@ -456,6 +536,43 @@ class FlextLazyBootstrap:
             self.import_cache[module_path] = routes
         return routes.get(name)
 
+    def _binding_origin(self, module_path: str, name: str) -> str:
+        """Follow ``name = other`` bindings and a ``from`` import to the original name.
+
+        Returns:
+            The name a module-level alias or an imported ``as`` name stands
+            for, or ``name`` itself when the module binds it otherwise.
+
+        """
+        seen = set[tuple[str, str]]()
+        while (module_path, name) not in seen:
+            seen.add((module_path, name))
+            aliases = self._module_aliases(module_path)
+            if (route := self._import_route(module_path, name)) is not None:
+                # Follow the import into its source module, which may bind
+                # the name by its own alias or import in turn.
+                module_path, name = route
+            elif name in aliases:
+                name = aliases[name]
+            else:
+                break
+        return name
+
+    def _module_aliases(self, module_path: str) -> Mapping[str, str]:
+        """Return the module-level ``name = other`` bindings of ``module_path``.
+
+        Returns:
+            ``{name: other}`` per alias statement.
+
+        """
+        code = self._module_code(module_path)
+        units, op = self._units(code), dis.opmap
+        return {
+            code.co_names[target]: code.co_names[source]
+            for (load, source), (store, target) in itertools.pairwise(units)
+            if load == op["LOAD_NAME"] and store == op["STORE_NAME"]
+        }
+
     @staticmethod
     def _units(code: CodeType) -> Sequence[tuple[int, int]]:
         """Return ``code``'s instructions as ``(opcode, argument)`` pairs.
@@ -471,13 +588,26 @@ class FlextLazyBootstrap:
             The decoded instructions in order.
 
         """
+        return [
+            (opcode, argument)
+            for _, opcode, argument in FlextLazyBootstrap._offset_units(code)
+        ]
+
+    @staticmethod
+    def _offset_units(code: CodeType) -> Sequence[tuple[int, int, int]]:
+        """Return ``code``'s instructions as ``(offset, opcode, argument)``.
+
+        Returns:
+            The decoded instructions in order, each with its byte offset.
+
+        """
         extend, cache = dis.opmap["EXTENDED_ARG"], dis.opmap["CACHE"]
-        raw, units, prefix = code.co_code, list[tuple[int, int]](), 0
+        raw, units, prefix = code.co_code, list[tuple[int, int, int]](), 0
         for index in range(0, len(raw), 2):
             opcode, argument = raw[index], prefix | raw[index + 1]
             prefix = argument << 8 if opcode == extend else 0
             if opcode not in {extend, cache}:
-                units.append((opcode, argument))
+                units.append((index, opcode, argument))
         return units
 
     def _child_map(

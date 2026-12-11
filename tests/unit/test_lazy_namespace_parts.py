@@ -7,13 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import importlib
+import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from flext_core import lazy
 from flext_core.lazy import FlextLazyNamespaceMeta, lazy_namespace
-from tests import tm, u
+from tests import m, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -259,6 +260,164 @@ class TestsFlextCoreLazyNamespaceParts:
         with tm.scope(python_paths=[str(tmp_path)]):
             parts = [(f"{package}.cycle_a", "CyclePart")]
             tm.that(lazy.class_linearization(parts), eq=None)
+
+    @staticmethod
+    def test_module_alias_base_matches_real_inheritance(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """A base bound by ``Base = Other`` decodes without import and resolves."""
+        package = TestsFlextCoreLazyNamespaceParts._package(
+            fixture_tree, tmp_path, "alias"
+        )
+        module_path = f"{package}.alias_part"
+        parts = [(module_path, "AliasPart")]
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over a part with an aliased base."""
+
+            lazy_namespace(Namespace, parts)
+            tm.that(
+                lazy.class_linearization(parts),
+                eq=(
+                    (module_path, "AliasPart"),
+                    (f"{package}.alias_base", "AliasBase"),
+                ),
+            )
+            tm.fail(module_path in sys.modules)
+            real = importlib.import_module(module_path).AliasPart
+            for name in ("OWN", "SHARED", "BASE"):
+                tm.that(getattr(Namespace, name), eq=getattr(real, name))
+            tm.that(Namespace.SHARED, eq="part")
+
+    LAZY_PACKAGE_PROBE = """
+import json
+import sys
+
+root, package = sys.argv[1:]
+sys.path.insert(0, root)
+from flext_core.lazy import FlextLazyNamespaceMeta, lazy, lazy_namespace
+
+part = f"{package}.pkg_lazy_part"
+
+
+class Namespace(metaclass=FlextLazyNamespaceMeta):
+    pass
+
+
+parts = [(part, "PkgPart")]
+lazy_namespace(Namespace, parts)
+order = lazy.class_linearization(parts)
+
+
+def imported():
+    return sorted(n for n in sys.modules if n.split(".")[0] == package)
+
+
+before = imported()
+own = [Namespace.OWN, Namespace.SHARED]
+after_own = imported()
+base = Namespace.BASE
+real = lazy.load(part).PkgPart
+print(json.dumps({
+    "order": order,
+    "before": before,
+    "after_own": after_own,
+    "own": own,
+    "base": base,
+    "real": [real.OWN, real.SHARED, real.BASE],
+}))
+"""
+
+    @staticmethod
+    def test_lazy_export_map_base_imports_only_owner(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """Decoding a lazily re-exported base loads package inits, not its module."""
+        package = TestsFlextCoreLazyNamespaceParts._package(
+            fixture_tree, tmp_path, "lazymap"
+        )
+        output: p.Cli.CommandOutput = tm.ok(
+            u.Cli.run_raw(
+                [
+                    sys.executable,
+                    "-c",
+                    TestsFlextCoreLazyNamespaceParts.LAZY_PACKAGE_PROBE,
+                    str(tmp_path),
+                    package,
+                ],
+                cwd=Path(__file__).resolve().parents[2],
+                options=m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+            ),
+        )
+        tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=output.stderr)
+        record = json.loads(output.stdout)
+        part = f"{package}.pkg_lazy_part"
+        tm.that(
+            record["order"],
+            eq=[[part, "PkgPart"], [f"{package}.pkg_lazy.pkg_base", "PkgBase"]],
+        )
+        # Decoding the order loads only the package inits.
+        tm.that(record["before"], eq=[package, f"{package}.pkg_lazy"])
+        # Importing the part binds its base, so only then is the owner loaded.
+        tm.that(
+            record["after_own"],
+            eq=[
+                package,
+                f"{package}.pkg_lazy",
+                f"{package}.pkg_lazy.pkg_base",
+                part,
+            ],
+        )
+        tm.that([*record["own"], record["base"]], eq=record["real"])
+        tm.that(record["real"], eq=["own", "part", "base"])
+
+    @staticmethod
+    def test_relative_import_in_package_init_resolves_base(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """A base a package ``__init__`` binds by ``from .mod import X`` decodes."""
+        package = TestsFlextCoreLazyNamespaceParts._package(
+            fixture_tree, tmp_path, "relinit"
+        )
+        module_path = f"{package}.rel_part"
+        parts = [(module_path, "RelPart")]
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over a part whose base a package init binds."""
+
+            lazy_namespace(Namespace, parts)
+            tm.that(
+                lazy.class_linearization(parts),
+                eq=(
+                    (module_path, "RelPart"),
+                    (f"{package}.rel_pkg.rel_base", "RelBase"),
+                ),
+            )
+            tm.that(Namespace.OWN, eq="own")
+            tm.that(Namespace.BASE, eq="base")
+
+    @staticmethod
+    def test_subscripted_service_base_resolves_part_member(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """A part over ``FlextService[bool]`` still resolves its own members."""
+        package = TestsFlextCoreLazyNamespaceParts._package(
+            fixture_tree, tmp_path, "servicesub"
+        )
+        parts = [(f"{package}.service_sub_part", "PartSub")]
+        with tm.scope(python_paths=[str(tmp_path)]):
+
+            class Namespace(metaclass=FlextLazyNamespaceMeta):
+                """Class namespace over a part with a subscripted service base."""
+
+            lazy_namespace(Namespace, parts)
+            tm.that(getattr(Namespace, "OWN", "<missing>"), eq="own")
 
 
 __all__: list[str] = ["TestsFlextCoreLazyNamespaceParts"]

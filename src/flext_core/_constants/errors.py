@@ -566,13 +566,14 @@ class FlextConstantsErrors:
         "is declared by sibling classes {owners}. Fix: rename one of them."
     )
     ERR_SERVICE_NO_OPERATIONS: ClassVar[str] = (
-        "{service} (module {module}) declares no operation. Fix: declare a "
-        "public method below FlextService that returns p.Result."
+        "{service} (module {module}) declares no operation. Fix: decorate a "
+        "public method below FlextService with h.handler(...) or h.query(...)."
     )
     ERR_SERVICE_LISTING_UNDECODABLE: ClassVar[str] = (
         "{service} (module {module}) cannot be listed without import: a class "
-        "statement or base of its linearization is not decodable. Fix: use "
-        "u.service_operations, which imports the class."
+        "statement, base or decorator of its linearization is not decodable "
+        "({reason}). Fix: make the class shape decodable per ADR-028 "
+        "Decision 20 item 7."
     )
     ERR_SERVICE_NOT_A_SERVICE: ClassVar[str] = (
         "{service} (module {module}) is not a service: no class of its MRO "
@@ -581,10 +582,6 @@ class FlextConstantsErrors:
     ERR_SERVICE_OPERATION_INPUTLESS_COMMAND: ClassVar[str] = (
         "takes no request and cannot declare a command model. Fix: remove the "
         "command from its handler metadata or accept a request Protocol."
-    )
-    ERR_SERVICE_OPERATION_METADATA: ClassVar[str] = (
-        "takes a request but declares no handler metadata. Fix: declare "
-        "h.handler(command=m.Request)."
     )
     ERR_SERVICE_OPERATION_COMMAND_MODEL: ClassVar[str] = (
         "declares a handler command that is not a Pydantic request model. Fix: "

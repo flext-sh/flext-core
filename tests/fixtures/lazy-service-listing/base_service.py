@@ -6,13 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import p, r
+from flext_core import h, p, r
 from flext_core.service import FlextService
 
 
 class BaseListingService(FlextService):
     """Service base declaring one inherited operation."""
 
+    @h.query()
     def inherited(self) -> p.Result[bool]:
         """Report the inherited operation.
 

@@ -15,7 +15,7 @@ import functools
 import inspect
 import operator
 from collections.abc import Sequence
-from types import FunctionType
+from types import CodeType, FunctionType
 from typing import (
     TYPE_CHECKING,
     TypeAliasType,
@@ -84,11 +84,13 @@ class FlextUtilitiesDiscovery:
     ) -> tuple[p.ServiceOperation, ...]:
         """Return the typed operations of a service class, sorted by name.
 
-        An operation is a plain public function declared in a class of the MRO
-        below ``FlextService``; an explicit owner selects an inherited operation
-        family from that same MRO. Every name ``FlextService`` exposes, Pydantic
-        validators and serializers, properties, classmethods and staticmethods
-        are not operations. A malformed operation, a sibling-class name
+        An operation is a plain public function declared under its own name in
+        a class of the MRO below ``FlextService`` and carrying its own
+        ``h.handler``/``h.query``
+        metadata (ADR-028 Decision 20 item 7); an explicit owner selects an
+        inherited operation family from that same MRO. Every other member,
+        and every name ``FlextService`` exposes, is not an operation. A
+        malformed operation, a sibling-class name
         collision, or a service without operations raises ``TypeError`` naming
         the operation, annotation, module and fix. Results are cached per class.
 
@@ -112,31 +114,37 @@ class FlextUtilitiesDiscovery:
             if owner is None
             else tuple(base for base in owner.__mro__ if base in below)
         )
-        infos = inspect.getattr_static(service_type, "__pydantic_decorators__")
-        decorated = {
-            *infos.field_validators,
-            *infos.model_validators,
-            *infos.field_serializers,
-            *infos.model_serializers,
-            *infos.computed_fields,
-        }
-        names = (
-            {
-                name
-                for operation_owner in selected
-                for name in vars(operation_owner)
-                if not name.startswith("_")
-            }
-            - set(dir(service_facade))
-            - decorated
-        )
+        names = {
+            name
+            for operation_owner in selected
+            for name in vars(operation_owner)
+            if not name.startswith("_")
+        } - set(dir(service_facade))
         operations = tuple(
-            FlextUtilitiesDiscovery._operation(service_type, below, name, member)
+            FlextUtilitiesDiscovery._operation(
+                service_type, below, name, member, metadata
+            )
             for name in sorted(names)
             if isinstance(
                 member := inspect.getattr_static(service_type, name),
                 FunctionType,
             )
+            # Identity is the defining module and name: a function bound under
+            # another name or from another class names no operation here.
+            and (
+                defining := next(
+                    base for base in service_type.__mro__ if name in vars(base)
+                )
+            )
+            and member.__module__ == defining.__module__
+            and member.__qualname__ == f"{defining.__qualname__}.{name}"
+            and (
+                metadata := FlextUtilitiesModelRuntime.handler_metadata(
+                    member,
+                    name=f"{member.__module__}.{service_type.__qualname__}.{name}",
+                )
+            )
+            is not None
         )
         if not operations:
             msg = c.ERR_SERVICE_NO_OPERATIONS.format(
@@ -147,7 +155,6 @@ class FlextUtilitiesDiscovery:
         return operations
 
     @staticmethod
-    @functools.cache
     def service_operation_listing(
         module_path: str,
         qualname: str,
@@ -162,38 +169,144 @@ class FlextUtilitiesDiscovery:
             The name and summary of each public operation.
 
         Raises:
-            TypeError: If a class statement of the linearization is not decodable.
+            TypeError: If a class statement or base below the service root is
+                not decodable (chained from the decoding failure), or the
+                class is not a service.
 
         """
         root = FlextUtilitiesDiscovery._service_root(
             lazy.load("flext_core.service").FlextService,
         )
         stop = (root.__module__, root.__qualname__)
-        order = lazy.class_linearization(((module_path, qualname),), stop=stop)
-        if order is None:
+        try:
+            order = lazy.class_resolution_order(
+                ((module_path, qualname),), stop=stop, strict=True
+            )
+            below = order[: order.index(stop)] if stop in order else None
+            owners = [
+                (
+                    owner[0],
+                    dict(
+                        lazy.class_operations(
+                            *owner,
+                            declaring=c.OPERATION_DECORATORS,
+                            transparent=c.TRANSPARENT_DECORATORS,
+                            excluded=c.NON_OPERATION_DECORATORS,
+                        ),
+                    ),
+                    lazy.class_members(*owner),
+                )
+                for owner in below or ()
+            ]
+        except (
+            AttributeError,
+            ImportError,
+            LookupError,
+            OSError,
+            StopIteration,
+            SyntaxError,
+            TypeError,
+        ) as error:
             msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
+                service=qualname,
+                module=module_path,
+                reason=error,
+            )
+            raise TypeError(msg) from error
+        if below is None:
+            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
+                service=qualname,
+                module=module_path,
+                members=", ".join(sorted(FlextUtilitiesDiscovery._service_members())),
+            )
+            raise TypeError(msg)
+        hidden = frozenset(dir(root))
+        merged: dict[str, tuple[str, CodeType]] = {}
+        bound = set[str]()
+        for owner_module, operations, members in owners:
+            # The most derived class binding a name decides it: a property or
+            # classmethod there hides the base operation of the same name.
+            for name in members:
+                if name not in bound and name in operations and name not in hidden:
+                    merged[name] = (owner_module, operations[name])
+                bound.add(name)
+        if not merged:
+            msg = c.ERR_SERVICE_NO_OPERATIONS.format(
                 service=qualname,
                 module=module_path,
             )
             raise TypeError(msg)
-        below = order[: order.index(stop)] if stop in order else order
-        merged: dict[str, str] = {}
-        for owner_module, owner_qualname in below:
-            for name, summary in lazy.class_operations(
-                owner_module,
-                owner_qualname,
-                excluded=c.NON_OPERATION_DECORATORS,
-            ):
-                if name not in dir(root):
-                    merged.setdefault(name, summary)
         return tuple(
             m.ServiceOperationListing(
                 name=name,
                 public_name=name.replace("_", "-"),
-                summary=merged[name],
+                summary=FlextUtilitiesDiscovery._listed_summary(
+                    qualname,
+                    name,
+                    *merged[name],
+                ),
             )
             for name in sorted(merged)
         )
+
+    @staticmethod
+    def _listed_summary(
+        qualname: str,
+        name: str,
+        module: str,
+        code: CodeType,
+    ) -> str:
+        """Apply the bytecode-decidable rules of ``_operation`` to one listing.
+
+        The async, generic and docstring checks of the execution level run in
+        its order on the decoded function, raising its defect.
+
+        Returns:
+            The first docstring line.
+
+        Raises:
+            TypeError: When the operation breaks one of those rules.
+
+        """
+        generic = code.co_name.startswith(lazy.generic_scope_prefix)
+        declared = code.co_name.removeprefix(lazy.generic_scope_prefix).rstrip(">")
+        func = next(
+            (
+                const
+                for const in code.co_consts
+                if isinstance(const, CodeType) and const.co_name == declared
+            ),
+            code,
+        )
+        arguments = func.co_varnames[: func.co_argcount + func.co_kwonlyargcount]
+        doc = func.co_consts[0] if func.co_consts else None
+        if func.co_flags & (inspect.CO_COROUTINE | inspect.CO_ASYNC_GENERATOR):
+            defect = c.ERR_SERVICE_OPERATION_ASYNC
+        elif generic:
+            defect = c.ERR_SERVICE_OPERATION_GENERIC
+        elif not isinstance(doc, str) or not doc.strip():
+            defect = c.ERR_SERVICE_OPERATION_DOCSTRING
+        else:
+            return doc.strip().splitlines()[0]
+        raise TypeError(
+            c.ERR_SERVICE_OPERATION.format(
+                service=qualname,
+                operation=name,
+                module=module,
+                annotation=f"({', '.join(arguments)})",
+                defect=defect,
+            ),
+        )
+
+    @staticmethod
+    def _service_members() -> frozenset[str]:
+        """Return the members ``p.Service`` declares beyond its bases.
+
+        Returns:
+            The member names.
+
+        """
+        return get_protocol_members(p.Service) & vars(p.Service).keys()
 
     @staticmethod
     def _service_root(service_type: type) -> type:
@@ -210,7 +323,7 @@ class FlextUtilitiesDiscovery:
             TypeError: If no MRO class declares them.
 
         """
-        members = get_protocol_members(p.Service) & vars(p.Service).keys()
+        members = FlextUtilitiesDiscovery._service_members()
         roots = [
             klass
             for klass in service_type.__mro__
@@ -231,6 +344,7 @@ class FlextUtilitiesDiscovery:
         below: tuple[type, ...],
         name: str,
         func: FunctionType,
+        metadata: p.DecoratorConfig,
     ) -> p.ServiceOperation:
         """Validate one operation's shape and build its typed description.
 
@@ -246,7 +360,6 @@ class FlextUtilitiesDiscovery:
             where,
             signature,
         )
-        metadata = FlextUtilitiesDiscovery._inherited_handler_metadata(func, where)
         request = FlextUtilitiesDiscovery._resolve_operation_request(
             func,
             metadata,
@@ -257,15 +370,11 @@ class FlextUtilitiesDiscovery:
             name=name,
             public_name=name.replace("_", "-"),
             summary=doc.strip().splitlines()[0],
-            kind=metadata.handler_type if metadata is not None else c.HandlerType.QUERY,
-            default=metadata.default if metadata is not None else False,
-            scope=metadata.scope if metadata is not None else "read",
-            execution_mode=(
-                metadata.execution_mode if metadata is not None else "inline"
-            ),
-            requires_ticket=(
-                metadata.requires_ticket if metadata is not None else False
-            ),
+            kind=metadata.handler_type,
+            default=metadata.default,
+            scope=metadata.scope,
+            execution_mode=metadata.execution_mode,
+            requires_ticket=metadata.requires_ticket,
             request=request,
             output=FlextUtilitiesDiscovery._resolve_operation_output(func),
             handler=func,
@@ -325,37 +434,9 @@ class FlextUtilitiesDiscovery:
         return doc
 
     @staticmethod
-    def _inherited_handler_metadata(
-        func: FunctionType,
-        where: tuple[type, str, str],
-    ) -> p.DecoratorConfig | None:
-        """Resolve the handler metadata, falling back to superclass overrides.
-
-        Returns:
-            The resolved metadata, or none when no declaration carries one.
-
-        """
-        metadata = FlextUtilitiesModelRuntime.handler_metadata(
-            func,
-            name=f"{where[2]}.{where[0].__qualname__}.{where[1]}",
-        )
-        if metadata is not None or not hasattr(where[0], "__mro__"):
-            return metadata
-        for base in where[0].__mro__[1:]:
-            base_func = inspect.getattr_static(base, where[1], None)
-            if isinstance(base_func, FunctionType):
-                base_meta = FlextUtilitiesModelRuntime.handler_metadata(
-                    base_func,
-                    name=f"{where[2]}.{base.__qualname__}.{where[1]}",
-                )
-                if base_meta is not None:
-                    return base_meta
-        return None
-
-    @staticmethod
     def _resolve_operation_request(
         func: FunctionType,
-        metadata: p.DecoratorConfig | None,
+        metadata: p.DecoratorConfig,
         where: tuple[type, str, str],
         signature: inspect.Signature,
     ) -> t.ModelClass[t.BaseModelType] | None:
@@ -375,7 +456,7 @@ class FlextUtilitiesDiscovery:
             raise error(where, annotations["return"], c.ERR_SERVICE_OPERATION_RESULT)
         params = tuple(signature.parameters.values())[1:]
         if not params:
-            if metadata is not None and metadata.command is not None:
+            if metadata.command is not None:
                 raise error(
                     where,
                     signature,
@@ -389,8 +470,6 @@ class FlextUtilitiesDiscovery:
             contract = contract.__value__
         if not isinstance(contract, type) or not is_protocol(contract):
             raise error(where, annotation, c.ERR_SERVICE_OPERATION_REQUEST)
-        if metadata is None:
-            raise error(where, annotation, c.ERR_SERVICE_OPERATION_METADATA)
         request = metadata.command
         if request is None or not issubclass(request, BaseModel):
             raise error(where, annotation, c.ERR_SERVICE_OPERATION_COMMAND_MODEL)

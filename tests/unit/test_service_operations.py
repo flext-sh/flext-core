@@ -12,8 +12,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
-from typing import ClassVar, Self, override
+from typing import Self, override
 
 from tests import c, h, m, p, r, s, t, tm, u
 
@@ -36,6 +35,7 @@ class TestsFlextCoreServiceOperations:
         )
 
         @override
+        @h.query()
         def execute(self) -> p.Result[bool]:
             """Execute is part of the kernel, never an operation.
 
@@ -57,6 +57,7 @@ class TestsFlextCoreServiceOperations:
             """
             return r[str].ok(self.response_prefix + request.command_name)
 
+        @h.query()
         def status(self) -> p.Result[bool]:
             """Report readiness.
 
@@ -114,6 +115,7 @@ class TestsFlextCoreServiceOperations:
     class ReadSide(OperationService):
         """Sibling declaring ``run``."""
 
+        @h.query()
         def run(self) -> p.Result[bool]:
             """Run the read side.
 
@@ -126,6 +128,7 @@ class TestsFlextCoreServiceOperations:
     class WriteSide(OperationService):
         """Sibling also declaring ``run``."""
 
+        @h.query()
         def run(self) -> p.Result[bool]:
             """Run the write side.
 
@@ -142,6 +145,7 @@ class TestsFlextCoreServiceOperations:
         """Overrides its parent's operation: not a collision."""
 
         @override
+        @h.query()
         def run(self) -> p.Result[bool]:
             """Run the overriding side.
 
@@ -157,6 +161,7 @@ class TestsFlextCoreServiceOperations:
     class AsyncService(OperationService):
         """Operation declared async."""
 
+        @h.query()
         async def fetch(self) -> p.Result[bool]:
             """Fetch asynchronously.
 
@@ -169,6 +174,7 @@ class TestsFlextCoreServiceOperations:
     class GenericService(OperationService):
         """Operation declaring type parameters."""
 
+        @h.query()
         def echo[V: p.Base](self, request: V) -> p.Result[V]:
             """Echo the request generically.
 
@@ -183,6 +189,7 @@ class TestsFlextCoreServiceOperations:
     class TwoRequestService(OperationService):
         """Operation taking two requests."""
 
+        @h.query()
         def join(
             self,
             left: p.Tests.DispatchRequest,
@@ -199,6 +206,7 @@ class TestsFlextCoreServiceOperations:
     class KeywordOnlyService(OperationService):
         """Operation with a keyword-only request."""
 
+        @h.query()
         def send(self, *, request: p.Tests.DispatchRequest) -> p.Result[bool]:
             """Send a request.
 
@@ -211,6 +219,7 @@ class TestsFlextCoreServiceOperations:
     class DefaultRequestService(OperationService):
         """Operation whose request has a default."""
 
+        @h.query()
         def send(
             self,
             request: p.Tests.DispatchRequest | None = None,
@@ -226,16 +235,23 @@ class TestsFlextCoreServiceOperations:
     class UndocumentedService(OperationService):
         """Operation without a docstring."""
 
-        def _status(self) -> p.Result[bool]:
+        @h.query()
+        def status(self) -> p.Result[bool]:
+            """Report readiness; the summary is unset below.
+
+            Returns:
+                The resulting ``p.Result[bool]``.
+
+            """
             return r[bool].ok(self.ready)
 
-        # The public operation is bound to a non-public function, which needs
-        # no docstring: discovery reaches ``status`` with ``__doc__`` unset.
-        status: ClassVar[Callable[[Self], p.Result[bool]]] = _status
+        # The declared operation reaches discovery with ``__doc__`` unset.
+        status.__doc__ = None
 
     class PlainReturnService(OperationService):
         """Operation returning a plain value."""
 
+        @h.query()
         def status(self) -> bool:
             """Report readiness.
 
@@ -248,6 +264,7 @@ class TestsFlextCoreServiceOperations:
     class UnionRequestService(OperationService):
         """Operation whose union request is not a protocol."""
 
+        @h.query()
         def send(self, request: p.Tests.DispatchRequest | str) -> p.Result[bool]:
             """Send a request.
 
@@ -260,6 +277,7 @@ class TestsFlextCoreServiceOperations:
     class ScalarRequestService(OperationService):
         """Operation whose request is not a Pydantic model."""
 
+        @h.query()
         def lookup(self, request: str) -> p.Result[str]:
             """Look up a name.
 
@@ -268,18 +286,6 @@ class TestsFlextCoreServiceOperations:
 
             """
             return r[str].ok(self.response_prefix + request)
-
-    class MissingMetadataService(OperationService):
-        """A Protocol request without its explicit schema association."""
-
-        def send(self, request: p.Tests.DispatchRequest) -> p.Result[str]:
-            """Send the requested command.
-
-            Returns:
-                The requested command name in a successful result.
-
-            """
-            return r[str].ok(self.response_prefix + request.command_name)
 
     class AliasedRequestService(OperationService):
         """A quoted Protocol annotation resolves without eval."""
@@ -426,7 +432,6 @@ class TestsFlextCoreServiceOperations:
     @c.Tests.MARK.parametrize(
         ("service_type", "defect"),
         [
-            (MissingMetadataService, re.escape(c.ERR_SERVICE_OPERATION_METADATA)),
             (MetadataScalarRequestService, "Protocol"),
             (MismatchedMetadataService, "command_name"),
             (
@@ -579,6 +584,7 @@ class TestsFlextCoreServiceOperations:
     class PlainWorker:
         """A class with a public method but no service ancestry."""
 
+        @h.query()
         def run(self) -> None:
             """Do nothing; this class is not a service."""
 

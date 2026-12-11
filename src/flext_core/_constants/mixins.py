@@ -25,21 +25,47 @@ class FlextConstantsMixins:
 
     HANDLER_ATTR: ClassVar[str] = "_flext_handler_config_"
     FACTORY_ATTR: ClassVar[str] = "_flext_factory_config_"
-    NON_OPERATION_DECORATORS: ClassVar[frozenset[str]] = frozenset({
-        "property",
-        "cached_property",
-        "classmethod",
-        "staticmethod",
-        "field_validator",
-        "model_validator",
-        "computed_field",
-        "field_serializer",
-        "model_serializer",
-        "validator",
-        "root_validator",
-        "setter",
-        "getter",
-        "deleter",
+    # The decorators the service listing classifies, as ``(origin, name)``:
+    # ``origin`` is the module a bare name is imported from (``builtins`` for
+    # a name its module never binds) or the origin of an attribute
+    # decorator's head. A decorator matching no pair cannot be listed.
+    # Operation-declaring (ADR-028 D20 item 7): only a public ``def`` carrying
+    # one of these is an operation; they attach metadata and keep the function.
+    OPERATION_DECORATORS: ClassVar[frozenset[tuple[str, str]]] = frozenset({
+        ("FlextHandlers", "handler"),
+        ("FlextHandlers", "query"),
+    })
+    # Transparent: the result is still the plain function and declares nothing.
+    TRANSPARENT_DECORATORS: ClassVar[frozenset[tuple[str, str]]] = frozenset({
+        ("typing", "override"),
+        ("typing_extensions", "override"),
+    })
+    # Non-operation: the decorated method is no service operation.
+    NON_OPERATION_DECORATORS: ClassVar[frozenset[tuple[str, str]]] = frozenset({
+        ("builtins", "property"),
+        ("builtins", "classmethod"),
+        ("builtins", "staticmethod"),
+        *(
+            ("functools", name)
+            for name in (
+                "cache",
+                "lru_cache",
+                "cached_property",
+                "singledispatchmethod",
+                "partialmethod",
+            )
+        ),
+        *(
+            (owner, name)
+            for owner in ("FlextModelsPydantic", "FlextModels", "pydantic")
+            for name in (
+                "computed_field",
+                "field_validator",
+                "model_validator",
+                "field_serializer",
+                "model_serializer",
+            )
+        ),
     })
 
     @unique
