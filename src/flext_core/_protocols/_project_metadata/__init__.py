@@ -29,7 +29,14 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextProtocolsProjectMetadataAggregates": ".aggregates",
+    "FlextProtocolsProjectMetadataContract": ".contract",
+    "FlextProtocolsProjectMetadataDocument": ".document",
+    "FlextProtocolsProjectMetadataFields": ".fields",
+    "FlextProtocolsProjectMetadataIngress": ".ingress",
+}
+__all__ = (
     "FlextProtocolsProjectMetadataAggregates",
     "FlextProtocolsProjectMetadataContract",
     "FlextProtocolsProjectMetadataDocument",
@@ -37,20 +44,4 @@ __all__: tuple[str, ...] = (
     "FlextProtocolsProjectMetadataIngress",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextProtocolsProjectMetadataAggregates": ".aggregates",
-        "FlextProtocolsProjectMetadataContract": ".contract",
-        "FlextProtocolsProjectMetadataDocument": ".document",
-        "FlextProtocolsProjectMetadataFields": ".fields",
-        "FlextProtocolsProjectMetadataIngress": ".ingress",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextProtocolsProjectMetadataAggregates",
-        "FlextProtocolsProjectMetadataDocument",
-        "FlextProtocolsProjectMetadataFields",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

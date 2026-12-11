@@ -569,11 +569,6 @@ class FlextConstantsErrors:
         "{service} (module {module}) declares no operation. Fix: declare a "
         "public method below FlextService that returns p.Result."
     )
-    ERR_SERVICE_LISTING_UNDECODABLE: ClassVar[str] = (
-        "{service} (module {module}) cannot be listed without import: a class "
-        "statement or base of its linearization is not decodable. Fix: use "
-        "u.service_operations, which imports the class."
-    )
     ERR_SERVICE_NOT_A_SERVICE: ClassVar[str] = (
         "{service} (module {module}) is not a service: no class of its MRO "
         "declares the service members {members}. Fix: derive it from FlextService."

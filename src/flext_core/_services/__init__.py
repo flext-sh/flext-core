@@ -16,11 +16,10 @@ if TYPE_CHECKING:
     from flext_core._services.registry import FlextServiceRegistry
 
 
-__all__: tuple[str, ...] = ("FlextServiceDispatcher", "FlextServiceRegistry")
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextServiceDispatcher": ".dispatcher",
+    "FlextServiceRegistry": ".registry",
+}
+__all__ = ("FlextServiceDispatcher", "FlextServiceRegistry")
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextServiceDispatcher": ".dispatcher", "FlextServiceRegistry": ".registry"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

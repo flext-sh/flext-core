@@ -18,14 +18,14 @@
   Topic :: Software Development :: Libraries :: Application Frameworks, Typing :: Typed
 - Project class: `domain`
 - Keywords: `clean-architecture`, `ddd`, `enterprise`, `flext`, `modern`, `solid`
-- Main facades: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
-  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher` (+22 more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
-  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher`,
-  `FlextExceptions`, `FlextHandlers` (+35 more)
+- Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`, `FlextCore`, `FlextCli`,
+  `FlextStrictYamlConfigSource`, `FlextConstants`, `FlextContainer` (+16 more)
+- Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
+- Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
+  `PydanticBaseSettingsSource`, `settings`, `FlextCore`, `core`, `FlextCli`,
+  `FlextStrictYamlConfigSource` (+18 more)
 - Exported module shortcuts: `lazy`
-- Generated module pages: `26`
+- Generated module pages: `22`
 
 ## Next Pages
 

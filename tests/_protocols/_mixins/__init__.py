@@ -43,7 +43,22 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextProtocolsMixinsContainer": ".container",
+    "TestsFlextProtocolsMixinsCoreErrors": ".core_errors",
+    "TestsFlextProtocolsMixinsCorePublic": ".core_public",
+    "TestsFlextProtocolsMixinsCoreState": ".core_state",
+    "TestsFlextProtocolsMixinsDomain": ".domain",
+    "TestsFlextProtocolsMixinsGuardsMapper": ".guards_mapper",
+    "TestsFlextProtocolsMixinsSchemaOwner": ".schema_owner",
+    "TestsFlextProtocolsMixinsSchemaOwnerHeir": ".schema_owner_heir",
+    "TestsFlextProtocolsMixinsServiceCaseCore": ".service_case_core",
+    "TestsFlextProtocolsMixinsServiceCaseReliability": ".service_case_reliability",
+    "TestsFlextProtocolsMixinsServiceCaseValidation": ".service_case_validation",
+    "TestsFlextProtocolsMixinsTestDataIdentity": ".test_data_identity",
+    "TestsFlextProtocolsMixinsTestDataValues": ".test_data_values",
+}
+__all__ = (
     "TestsFlextProtocolsMixinsContainer",
     "TestsFlextProtocolsMixinsCoreErrors",
     "TestsFlextProtocolsMixinsCorePublic",
@@ -59,38 +74,4 @@ __all__: tuple[str, ...] = (
     "TestsFlextProtocolsMixinsTestDataValues",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextProtocolsMixinsContainer": ".container",
-        "TestsFlextProtocolsMixinsCoreErrors": ".core_errors",
-        "TestsFlextProtocolsMixinsCorePublic": ".core_public",
-        "TestsFlextProtocolsMixinsCoreState": ".core_state",
-        "TestsFlextProtocolsMixinsDomain": ".domain",
-        "TestsFlextProtocolsMixinsGuardsMapper": ".guards_mapper",
-        "TestsFlextProtocolsMixinsSchemaOwner": ".schema_owner",
-        "TestsFlextProtocolsMixinsSchemaOwnerHeir": ".schema_owner_heir",
-        "TestsFlextProtocolsMixinsServiceCaseCore": ".service_case_core",
-        "TestsFlextProtocolsMixinsServiceCaseReliability": ".service_case_reliability",
-        "TestsFlextProtocolsMixinsServiceCaseValidation": ".service_case_validation",
-        "TestsFlextProtocolsMixinsTestDataIdentity": ".test_data_identity",
-        "TestsFlextProtocolsMixinsTestDataValues": ".test_data_values",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "TestsFlextProtocolsMixinsContainer",
-        "TestsFlextProtocolsMixinsCoreErrors",
-        "TestsFlextProtocolsMixinsCorePublic",
-        "TestsFlextProtocolsMixinsCoreState",
-        "TestsFlextProtocolsMixinsDomain",
-        "TestsFlextProtocolsMixinsGuardsMapper",
-        "TestsFlextProtocolsMixinsSchemaOwner",
-        "TestsFlextProtocolsMixinsSchemaOwnerHeir",
-        "TestsFlextProtocolsMixinsServiceCaseCore",
-        "TestsFlextProtocolsMixinsServiceCaseReliability",
-        "TestsFlextProtocolsMixinsServiceCaseValidation",
-        "TestsFlextProtocolsMixinsTestDataIdentity",
-        "TestsFlextProtocolsMixinsTestDataValues",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -19,7 +19,14 @@ if TYPE_CHECKING:
     from flext_core._models._context.tokens import FlextModelsContextTokens
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextModelsContextData": ".data",
+    "FlextModelsContextExport": ".export",
+    "FlextModelsContextMetadata": ".metadata",
+    "FlextModelsContextScope": ".scope",
+    "FlextModelsContextTokens": ".tokens",
+}
+__all__ = (
     "FlextModelsContextData",
     "FlextModelsContextExport",
     "FlextModelsContextMetadata",
@@ -27,21 +34,4 @@ __all__: tuple[str, ...] = (
     "FlextModelsContextTokens",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextModelsContextData": ".data",
-        "FlextModelsContextExport": ".export",
-        "FlextModelsContextMetadata": ".metadata",
-        "FlextModelsContextScope": ".scope",
-        "FlextModelsContextTokens": ".tokens",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextModelsContextData",
-        "FlextModelsContextExport",
-        "FlextModelsContextScope",
-        "FlextModelsContextTokens",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
