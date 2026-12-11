@@ -91,6 +91,7 @@ class TestsFlextCoreLazyExports:
         tm.ok(alias is facade)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_cold_loader_does_not_execute_generated_child_initializer(
         tmp_path: Path,
     ) -> None:
@@ -121,6 +122,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True True True\n")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_fresh_root_import_binds_version_without_loading_a_facade(
         tmp_path: Path,
     ) -> None:
@@ -142,6 +144,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True []\nPackageVersion True\n")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_fresh_root_supports_bootstrap_public_facade_dependency(
         tmp_path: Path,
     ) -> None:
@@ -172,6 +175,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True\nTrue True True True\nTrue\n")
 
     @staticmethod
+    @c.Tests.MARK.slow
     @c.Tests.MARK.parametrize(
         "first_import",
         [
@@ -218,6 +222,7 @@ class TestsFlextCoreLazyExports:
         )
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_model_facade_does_not_import_web_runtime() -> None:
         """Loading model declarations must not import the web framework stack."""
         script = (
@@ -446,6 +451,7 @@ class TestsFlextCoreLazyExportCaching:
     """In-progress import rebinding and completed export caching."""
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_cold_class_export_retains_identity_while_provider_initializes(
         tmp_path: Path,
     ) -> None:
