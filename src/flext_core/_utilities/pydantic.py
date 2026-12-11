@@ -16,7 +16,6 @@ from types import EllipsisType
 from typing import Annotated, TypeAliasType, get_args, get_origin
 
 from pydantic import BaseModel, validate_call, with_config
-import pydantic_settings
 from pydantic_core import from_json, to_json, to_jsonable_python
 from typing_extensions import TypeForm
 

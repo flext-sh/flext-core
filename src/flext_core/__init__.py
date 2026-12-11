@@ -61,6 +61,7 @@ if TYPE_CHECKING:
     from flext_core.registry import FlextRegistry
     from flext_core.result import FlextResult, r
     from flext_core.service import FlextService, s
+    from flext_core.settings_config import FlextSettingsConfig
     from flext_core.typings import FlextTypes, t
     from flext_core.utilities import FlextUtilities, u
 
@@ -91,6 +92,7 @@ __all__: tuple[str, ...] = (
     "FlextResult",
     "FlextService",
     "FlextSettings",
+    "FlextSettingsConfig",
     "FlextStrictYamlConfigSource",
     "FlextTypes",
     "FlextTypingNativeExport",
@@ -162,6 +164,7 @@ install_lazy_exports(
         "FlextResult": ".result",
         "FlextService": ".service",
         "FlextSettings": "._settings",
+        "FlextSettingsConfig": ".settings_config",
         "FlextStrictYamlConfigSource": ".config_sources",
         "FlextTypes": ".typings",
         "FlextTypingNativeExport": ".flextlazy_native_export",

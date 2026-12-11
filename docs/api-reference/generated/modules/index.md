@@ -32,5 +32,6 @@ These pages are generated from public modules and their docstrings.
 - [flext_core.registry](registry.md)
 - [flext_core.result](result.md)
 - [flext_core.service](service.md)
+- [flext_core.settings_config](settings_config.md)
 - [flext_core.typings](typings.md)
 - [flext_core.utilities](utilities.md)

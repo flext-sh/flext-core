@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
+from flext_core import FlextSettingsConfig
 from tests import FlextSettings, c, m, t, tm, u
 
 
@@ -32,7 +33,9 @@ class TestsFlextCoreSettingsValidationAlias:
         No ``populate_by_name``.
         """
 
-        model_config = SettingsConfigDict(extra="forbid", populate_by_name=False)
+        model_config = FlextSettingsConfig.SettingsConfigDict(
+            extra="forbid", populate_by_name=False
+        )
 
         pandoc_bin: Annotated[
             str,

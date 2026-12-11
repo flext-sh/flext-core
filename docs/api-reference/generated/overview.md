@@ -19,13 +19,13 @@
 - Project class: `domain`
 - Keywords: `clean-architecture`, `ddd`, `enterprise`, `flext`, `modern`, `solid`
 - Main facades: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
-  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher` (+22 more)
+  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher` (+23 more)
 - Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
 - Public symbol exports: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
   `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher`,
-  `FlextExceptions`, `FlextHandlers` (+35 more)
+  `FlextExceptions`, `FlextHandlers` (+36 more)
 - Exported module shortcuts: `lazy`
-- Generated module pages: `26`
+- Generated module pages: `27`
 
 ## Next Pages
 

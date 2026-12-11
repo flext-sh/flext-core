@@ -232,7 +232,6 @@ class FlextModelsPydantic:
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
 
-
     field_validator = FlextTypingNativeExport(pydantic.field_validator)
     model_validator = FlextTypingNativeExport(pydantic.model_validator)
     field_serializer = FlextTypingNativeExport(pydantic.field_serializer)

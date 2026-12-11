@@ -1,7 +1,8 @@
 """Pydantic v2 constants and exceptions exported via FlextConstants.
 
-Including: ValidationError, sentinels, deprecations. Model configuration types
-live on the models facade (``m.ConfigDict``, ``SettingsConfigDict`` (package lazy export)).
+Including: ValidationError, sentinels, deprecations. Model configuration
+types live on the models facade (``m.ConfigDict``) and the package lazy entry
+(``FlextSettingsConfig``).
 
 Architecture: Abstraction boundary - constants layer
 

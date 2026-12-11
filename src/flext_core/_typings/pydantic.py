@@ -38,6 +38,7 @@ from flext_core import c
 
 if TYPE_CHECKING:
     import pydantic_settings
+
     from flext_core import p
 
 

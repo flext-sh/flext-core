@@ -68,7 +68,7 @@ Only flext-core imports `pydantic`, `pydantic_settings` or `pydantic_core`.
 Configuration annotations follow the type owner: declare model metadata as
 `ClassVar[t.ConfigDict]` and construct its value with `m.ConfigDict(...)`.
 Settings-specific metadata uses `ClassVar[t.SettingsConfigDict]` with
-`m.SettingsConfigDict(...)`, preserving the native settings key contract.
+`SettingsConfigDict(...)` (package lazy export), preserving the native settings key contract.
 The typing facade supplies the native annotation contract; the models facade
 supplies the runtime constructor. Codemods preserve every configuration argument
 and reuse the existing import-header stage to bind `t` before publication in
