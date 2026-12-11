@@ -42,21 +42,7 @@ def install_lazy_exports(
 
 lazy = FlextLazyExports()
 """Shared lazy owner used by package-level exports: the single runtime owner."""
-build_lazy_import_map = lazy.build_map
-"""Convenience alias for building flat lazy import maps."""
-lazy_getattr = lazy.get
-"""Resolve a requested package export through its declared lazy import map."""
 
-
-def resolve_lazy_members(target: type) -> tuple[str, ...]:
-    """Return the deferred member names along ``target``'s MRO (always empty now).
-
-    Returns:
-        The empty tuple.
-
-    """
-    del target
-    return ()
 
 LAZY_STATE: dict[str, object] = {}
 """Empty lazy state: nothing is cached across installs."""
@@ -69,10 +55,7 @@ def lazy_invalidate(module_name: str) -> None:
 
 __all__ = (
     "LAZY_STATE",
-    "build_lazy_import_map",
     "install_lazy_exports",
     "lazy",
-    "lazy_getattr",
     "lazy_invalidate",
-    "resolve_lazy_members",
 )

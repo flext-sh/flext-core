@@ -190,6 +190,10 @@ class FlextLazyBootstrap:
         Returns:
             The imported module.
 
+        Raises:
+            ImportError: If the import fails and no partial initialization
+                cycle explains it (a cycle is forwarded instead).
+
         """
         cached = self.module_cache.get(module_path)
         if cached is not None:
