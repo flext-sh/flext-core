@@ -23,7 +23,7 @@
 - Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
 - Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
   `PydanticBaseSettingsSource`, `settings`, `FlextCore`, `core`, `FlextCli`,
-  `FlextStrictYamlConfigSource` (+18 more)
+  `FlextStrictYamlConfigSource` (+20 more)
 - Exported module shortcuts: `lazy`
 - Generated module pages: `22`
 

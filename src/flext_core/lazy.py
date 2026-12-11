@@ -43,6 +43,7 @@ def install_lazy_exports(
 lazy = FlextLazyExports()
 """Shared lazy owner used by package-level exports: the single runtime owner."""
 
+
 LAZY_STATE: dict[str, object] = {}
 """Empty lazy state: nothing is cached across installs."""
 

@@ -8,13 +8,47 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import sys
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from importlib.util import resolve_name
 from types import ModuleType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from types import FrameType
+
+
+class _ChainedForward:
+    """Forward attribute reads across a partially initialized import.
+
+    While the target module executes its body, every read chains one more
+    name instead of resolving; once it finishes, the chain resolves to the
+    real value. A module that fails again while still cycling chains instead
+    of raising, so the caller's import completes.
+    """
+
+    __slots__ = ("_attrs", "_module_path")
+
+    def __init__(self, module_path: str, attrs: tuple[str, ...] = ()) -> None:
+        self._module_path = module_path
+        self._attrs = attrs
+
+    def __getattr__(self, name: str) -> object:
+        spec = getattr(sys.modules.get(self._module_path), "__spec__", None)
+        if spec is not None and getattr(spec, "_initializing", False):
+            return _ChainedForward(self._module_path, (*self._attrs, name))
+        try:
+            value: object = importlib.import_module(self._module_path)
+            for attr in (*self._attrs, name):
+                value = getattr(value, attr)
+        except ImportError as exc:
+            cyclic = "partially initialized module" in str(exc) or (
+                "circular import" in str(exc)
+            )
+            if not cyclic:
+                raise
+            return _ChainedForward(self._module_path, (*self._attrs, name))
+        return value
 
 
 class FlextLazyBootstrap:
@@ -156,11 +190,29 @@ class FlextLazyBootstrap:
         Returns:
             The imported module.
 
+        Raises:
+            ImportError: If the import fails and no partial initialization
+                cycle explains it (a cycle is forwarded instead).
+
         """
         cached = self.module_cache.get(module_path)
         if cached is not None:
             return cached
-        mod = self._import_module(module_path)
+        try:
+            mod = self._import_module(module_path)
+        except ImportError as exc:
+            # A cycle through a module still executing its body: forward the
+            # read so it resolves once the import finishes. CPython's own
+            # partial-initialization diagnostics name that state.
+            cyclic = "partially initialized module" in str(exc) or (
+                "circular import" in str(exc)
+            )
+            spec = getattr(sys.modules.get(module_path), "__spec__", None)
+            if spec is not None and getattr(spec, "_initializing", False):
+                cyclic = True
+            if not cyclic:
+                raise
+            return cast("ModuleType", _ChainedForward(module_path))
         self.parts_imported.add(module_path)
         if not self._module_is_initializing(mod):
             self.module_cache[module_path] = mod
