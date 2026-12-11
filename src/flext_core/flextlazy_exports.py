@@ -9,9 +9,9 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping, Sequence
 from types import ModuleType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from flext_core.flextlazy_bootstrap import FlextLazyBootstrap
+from flext_core.flextlazy_bootstrap import FlextLazyBootstrap, _ChainedForward
 
 if TYPE_CHECKING:
     from flext_core import t
@@ -72,12 +72,13 @@ class FlextLazyExports(FlextLazyBootstrap):
                 if not self._module_is_initializing(mod):
                     module_globals[name] = mod
                 return mod
-            reason = (
-                "is still initializing (circular lazy import) and lacks"
-                if self._module_is_initializing(mod)
-                else "has no attribute"
-            )
-            msg = f"module {module_path!r} {reason} {attr!r}"
+            if self._module_is_initializing(mod):
+                # A circular read: forward it to the finished module.
+                return cast(
+                    "t.ModuleGlobalValue",
+                    _ChainedForward(module_path, (attr,)),
+                )
+            msg = f"module {module_path!r} has no attribute {attr!r}"
             raise AttributeError(msg) from exc
 
         if not self._module_is_initializing(mod):
