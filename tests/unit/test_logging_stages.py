@@ -199,6 +199,7 @@ class TestsFlextLoggingStages:
         tm.that(executed.stdout, empty=True)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_failed_async_sink_rethrows_the_same_public_exception() -> None:
         """Subsequent public writes preserve the first native stream exception."""
         consumer = (
