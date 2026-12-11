@@ -16,6 +16,7 @@ from types import EllipsisType
 from typing import Annotated, TypeAliasType, get_args, get_origin
 
 from pydantic import BaseModel, validate_call, with_config
+import pydantic_settings
 from pydantic_core import from_json, to_json, to_jsonable_python
 from typing_extensions import TypeForm
 
@@ -34,6 +35,13 @@ class FlextUtilitiesPydantic(
     FlextUtilitiesTypingAdapterScalars,
 ):
     """Runtime utilities: field helpers, validators, type adapters, JSON handlers.
+
+    # Pydantic-settings lazy adapter (PEP 562: loads only on access to u)
+    BaseSettings = pydantic_settings.BaseSettings
+    EnvSettingsSource = pydantic_settings.EnvSettingsSource
+    SettingsConfigDict = pydantic_settings.SettingsConfigDict
+    ForceDecode = pydantic_settings.ForceDecode
+
 
     Extends the models pydantic part (same re-exports, one lineage): the
     facade collision law sees a single declaring root per pydantic name.
