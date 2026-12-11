@@ -109,16 +109,19 @@ class FlextUtilitiesLoggingBoundLogger(
             self._owner.ensure_structlog_configured()
         return self._native
 
-    def bind(self, **context: t.JsonPayload) -> Self:
-        """Return a new logger with additional native bound context."""
-        bound_logger = self.logger.bind(**context)
+    def _with_native(self, native_logger: p.NativeLoggingWrapper) -> Self:
+        """Return a copy of this logger over another native binding."""
         return self.__class__(
             self.name,
             owner=self._owner,
-            context=self._owner.structlog().get_context(bound_logger),
+            context=self._owner.structlog().get_context(native_logger),
             runtime_settings=self._scoped_settings,
-            native_logger=bound_logger if self._scoped_settings is not None else None,
+            native_logger=native_logger if self._scoped_settings is not None else None,
         )
+
+    def bind(self, **context: t.JsonPayload) -> Self:
+        """Return a new logger with additional native bound context."""
+        return self._with_native(self.logger.bind(**context))
 
     def new(self, **context: t.JsonPayload) -> Self:
         """Replace bound context without mutating this logger.
@@ -178,15 +181,8 @@ class FlextUtilitiesLoggingBoundLogger(
 
     def unbind(self, *keys: str, safe: bool = False) -> Self:
         """Return a native binding without the selected keys."""
-        bound_logger = (
+        return self._with_native(
             self.logger.try_unbind(*keys) if safe else self.logger.unbind(*keys)
-        )
-        return self.__class__(
-            self.name,
-            owner=self._owner,
-            context=self._owner.structlog().get_context(bound_logger),
-            runtime_settings=self._scoped_settings,
-            native_logger=bound_logger if self._scoped_settings is not None else None,
         )
 
     def try_unbind(self, *keys: str) -> Self:
