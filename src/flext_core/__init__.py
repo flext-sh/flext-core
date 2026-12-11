@@ -175,6 +175,7 @@ install_lazy_exports(
         "__title__": ".__version__",
         "__url__": ".__version__",
         "__version_info__": ".__version__",
+        "build_lazy_import_map": ".lazy",
         "c": ".constants",
         "cleanup_submodule_namespace": ".lazy",
         "config": "._config",
