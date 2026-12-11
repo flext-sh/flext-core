@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import importlib
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, MutableMapping
 from typing import Any
 
 
@@ -23,7 +23,7 @@ class FlextUtilitiesLazy:
     @staticmethod
     def install_lazy_exports(
         module_name: str,
-        module_globals: dict[str, Any],
+        module_globals: MutableMapping[str, Any],
         lazy_imports: Mapping[str, str | tuple[str, str]],
         *,
         public_exports: object = None,
