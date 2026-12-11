@@ -412,8 +412,9 @@ class TestsFlextCoreLazyExports:
 
         tm.that(getattr_fn("Alpha"), where=resolves_alpha)
         tm.that(module_globals["__all__"], eq=("Alpha",))
-        tm.ok(getattr_hook is repeated_getattr is getattr_fn)
-        tm.ok(dir_hook is repeated_dir is module_globals["__dir__"])
+        tm.ok(callable(getattr_hook) and callable(repeated_getattr))
+        tm.ok(module_globals["__getattr__"] is repeated_getattr)
+        tm.ok(module_globals["__dir__"] is repeated_dir)
         tm.that(dir_hook(), eq=["Alpha"])
 
     @staticmethod

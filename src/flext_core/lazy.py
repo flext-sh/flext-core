@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping, MutableMapping
 from typing import Any
 
+from flext_core.flextlazy_exports import FlextLazyExports
+
 
 def install_lazy_exports(
     module_name: str,
@@ -17,25 +19,25 @@ def install_lazy_exports(
     *,
     public_exports: object = None,
     deferred_members: object = None,
-    **_kwargs: object,
 ) -> tuple[Any, Any]:
-    """Install a pure export map (name to module); reads and imports nothing."""
-    from flext_core._utilities.lazy import FlextUtilitiesLazy
+    """Install a pure export map (name to module); reads and imports nothing.
 
-    return FlextUtilitiesLazy.install_lazy_exports(module_name, module_globals, lazy_imports)
+    ``deferred_members`` belongs to the exterminated stand-in design: it is
+    accepted and ignored while the fleet's generated initializers move to the
+    pure map (ADR-028 Decision 7 deprecated-signature window), and publishes
+    no stand-in.
+    """
+    del deferred_members
+    return lazy.install(
+        module_name,
+        module_globals,
+        lazy_imports,
+        public_exports=public_exports,
+    )
 
 
-class _LazyState:
-    """Minimal lazy owner: no stand-ins, no pre-discovery."""
-
-    @property
-    def discovery_stats(self) -> dict[str, int]:
-        """Return the stand-in census, always zero."""
-        return {"standins": 0}
-
-
-lazy = _LazyState()
-"""Shared lazy owner used by package-level exports."""
+lazy = FlextLazyExports()
+"""Shared lazy owner used by package-level exports: the single runtime owner."""
 
 LAZY_STATE: dict[str, object] = {}
 """Empty lazy state: nothing is cached across installs."""

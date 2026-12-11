@@ -19,7 +19,14 @@ if TYPE_CHECKING:
     from flext_core._decorators.runtime import FlextDecoratorsRuntime
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextDecoratorsBase": ".base",
+    "FlextDecoratorsCombined": ".combined",
+    "FlextDecoratorsLogging": ".logging",
+    "FlextDecoratorsRailway": ".railway",
+    "FlextDecoratorsRuntime": ".runtime",
+}
+__all__ = (
     "FlextDecoratorsBase",
     "FlextDecoratorsCombined",
     "FlextDecoratorsLogging",
@@ -27,15 +34,4 @@ __all__: tuple[str, ...] = (
     "FlextDecoratorsRuntime",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextDecoratorsBase": ".base",
-        "FlextDecoratorsCombined": ".combined",
-        "FlextDecoratorsLogging": ".logging",
-        "FlextDecoratorsRailway": ".railway",
-        "FlextDecoratorsRuntime": ".runtime",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

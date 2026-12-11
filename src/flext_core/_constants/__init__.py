@@ -32,7 +32,27 @@ if TYPE_CHECKING:
     from flext_core._constants.validation import FlextConstantsValidation
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextConstantsBase": ".base",
+    "FlextConstantsConfig": ".config",
+    "FlextConstantsCqrs": ".cqrs",
+    "FlextConstantsEnvironment": ".environment",
+    "FlextConstantsErrors": ".errors",
+    "FlextConstantsFile": ".file",
+    "FlextConstantsGuards": ".guards",
+    "FlextConstantsInfrastructure": ".infrastructure",
+    "FlextConstantsLogging": ".loggings",
+    "FlextConstantsMixins": ".mixins",
+    "FlextConstantsProjectMetadata": ".project_metadata",
+    "FlextConstantsPydantic": ".pydantic",
+    "FlextConstantsRegex": ".regex",
+    "FlextConstantsSerialization": ".serialization",
+    "FlextConstantsSettings": ".settings",
+    "FlextConstantsStatus": ".status",
+    "FlextConstantsTimeout": ".timeout",
+    "FlextConstantsValidation": ".validation",
+}
+__all__ = (
     "FlextConstantsBase",
     "FlextConstantsConfig",
     "FlextConstantsCqrs",
@@ -53,48 +73,4 @@ __all__: tuple[str, ...] = (
     "FlextConstantsValidation",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextConstantsBase": ".base",
-        "FlextConstantsConfig": ".config",
-        "FlextConstantsCqrs": ".cqrs",
-        "FlextConstantsEnvironment": ".environment",
-        "FlextConstantsErrors": ".errors",
-        "FlextConstantsFile": ".file",
-        "FlextConstantsGuards": ".guards",
-        "FlextConstantsInfrastructure": ".infrastructure",
-        "FlextConstantsLogging": ".loggings",
-        "FlextConstantsMixins": ".mixins",
-        "FlextConstantsProjectMetadata": ".project_metadata",
-        "FlextConstantsPydantic": ".pydantic",
-        "FlextConstantsRegex": ".regex",
-        "FlextConstantsSerialization": ".serialization",
-        "FlextConstantsSettings": ".settings",
-        "FlextConstantsStatus": ".status",
-        "FlextConstantsTimeout": ".timeout",
-        "FlextConstantsValidation": ".validation",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextConstantsBase",
-        "FlextConstantsConfig",
-        "FlextConstantsCqrs",
-        "FlextConstantsEnvironment",
-        "FlextConstantsErrors",
-        "FlextConstantsFile",
-        "FlextConstantsGuards",
-        "FlextConstantsInfrastructure",
-        "FlextConstantsLogging",
-        "FlextConstantsMixins",
-        "FlextConstantsProjectMetadata",
-        "FlextConstantsPydantic",
-        "FlextConstantsRegex",
-        "FlextConstantsSerialization",
-        "FlextConstantsSettings",
-        "FlextConstantsStatus",
-        "FlextConstantsTimeout",
-        "FlextConstantsValidation",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

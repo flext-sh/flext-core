@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_core._exceptions._factories.fail import FlextExceptionsFactoriesFail
 
 
-__all__: tuple[str, ...] = ("FlextExceptionsFactoriesFail",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextExceptionsFactoriesFail": ".fail",
+}
+__all__ = ("FlextExceptionsFactoriesFail",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextExceptionsFactoriesFail": ".fail"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

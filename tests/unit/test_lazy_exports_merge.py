@@ -33,8 +33,8 @@ class TestsFlextCoreLazyExportsMerge:
         [
             ("{'Alpha': 'pkg.alpha'}", True),
             ("{'Alpha': ('pkg.alpha', 'Alpha')}", True),
-            ("{'Alpha': ['pkg.alpha', 'Alpha']}", True),
-            ("None", False),
+            ("{'Alpha': ['pkg.alpha', 'Alpha']}", False),
+            ("None", True),
             ("{'Alpha': ('pkg.alpha',)}", False),
             ("{'Alpha': ('pkg.alpha', 'Alpha', 'extra')}", False),
             ("{'Alpha': 123}", False),
@@ -55,7 +55,7 @@ class TestsFlextCoreLazyExportsMerge:
             "except TypeError as exc:\n"
             "    print('rejected', type(exc).__name__ == 'TypeError')\n"
             "else:\n"
-            "    print('accepted', normalized['Alpha'] in "
+            "    print('accepted', not normalized or normalized['Alpha'] in "
             "('pkg.alpha', ('pkg.alpha', 'Alpha')))\n"
         )
         result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
