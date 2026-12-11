@@ -12,43 +12,226 @@ import sys
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from importlib.util import resolve_name
 from types import ModuleType
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, override
 
 if TYPE_CHECKING:
     from types import FrameType
 
 
-class _ChainedForward:
-    """Forward attribute reads across a partially initialized import.
+class FlextLazyForward(ModuleType):
+    """Forward reads across a partially initialized import.
 
-    While the target module executes its body, every read chains one more
-    name instead of resolving; once it finishes, the chain resolves to the
-    real value. A module that fails again while still cycling chains instead
-    of raising, so the caller's import completes.
+    Created only when the target module is genuinely in flight (it is in
+    ``sys.modules`` with an initializing spec). Attribute reads chain names
+    while it initializes and resolve to the real value once it finishes.
+    Protocol use during initialization fails loud with ``ImportError``
+    instead of silently serving a default. A retry that fails again
+    propagates the real error: this type never hides a broken import. It is
+    a ``ModuleType`` so every consumer of ``load`` keeps its declared
+    contract, and it is never cached.
     """
 
-    __slots__ = ("_attrs", "_module_path")
+    _OWN = frozenset({"_attrs", "_module_path"})
 
     def __init__(self, module_path: str, attrs: tuple[str, ...] = ()) -> None:
+        """Record the target module and the attribute chain read so far.
+
+        Args:
+            module_path: Dotted path of the module still initializing.
+            attrs: The chained attribute names read through this forwarder.
+
+        """
+        super().__init__(f"{module_path} (forwarding)")
         self._module_path = module_path
         self._attrs = attrs
 
-    def __getattr__(self, name: str) -> object:
-        spec = getattr(sys.modules.get(self._module_path), "__spec__", None)
-        if spec is not None and getattr(spec, "_initializing", False):
-            return _ChainedForward(self._module_path, (*self._attrs, name))
-        try:
-            value: object = importlib.import_module(self._module_path)
-            for attr in (*self._attrs, name):
-                value = getattr(value, attr)
-        except ImportError as exc:
-            cyclic = "partially initialized module" in str(exc) or (
-                "circular import" in str(exc)
+    @staticmethod
+    def module_in_flight(module_path: str) -> bool:
+        """Return whether ``module_path`` is present and still initializing.
+
+        Returns:
+            ``True`` while the module executes its body in this process.
+
+        """
+        spec = getattr(sys.modules.get(module_path), "__spec__", None)
+        return spec is not None and getattr(spec, "_initializing", False)
+
+    def _resolve(self, name: str) -> object:
+        """Resolve the chain plus ``name`` against the finished module.
+
+        Returns:
+            The real attribute at the end of the chain.
+
+        Raises:
+            ImportError: While the target module is still initializing.
+
+        """
+        if self.module_in_flight(self._module_path):
+            msg = (
+                f"module {self._module_path!r} is still initializing; "
+                f"{name!r} cannot be used before its import finishes"
             )
-            if not cyclic:
-                raise
-            return _ChainedForward(self._module_path, (*self._attrs, name))
+            raise ImportError(msg)
+        value: object = importlib.import_module(self._module_path)
+        for attr in (*self._attrs, name):
+            value = getattr(value, attr)
         return value
+
+    @override
+    def __getattr__(self, name: str) -> object:
+        """Chain one more name while in flight, else resolve it.
+
+        Returns:
+            A forwarder for the extended chain, or the resolved value.
+
+        Raises:
+            AttributeError: For the forwarder's own state names.
+
+        """
+        if name in self._OWN:
+            raise AttributeError(name)
+        if self.module_in_flight(self._module_path):
+            return FlextLazyForward(self._module_path, (*self._attrs, name))
+        return self._resolve(name)
+
+    @override
+    def __bool__(self) -> bool:
+        """Return the truth of the resolved value.
+
+        Returns:
+            The resolved truth value.
+
+        """
+        truth: bool = bool(self._resolve("__bool__")())  # type: ignore[operator]
+        return truth
+
+    @override
+    def __len__(self) -> int:
+        """Return the length of the resolved value.
+
+        Returns:
+            The resolved length.
+
+        """
+        length: int = self._resolve("__len__")()  # type: ignore[operator]
+        return length
+
+    @override
+    def __iter__(self) -> object:
+        """Return the iterator of the resolved value.
+
+        Returns:
+            The resolved iterator.
+
+        """
+        return self._resolve("__iter__")()  # type: ignore[operator]
+
+    @override
+    def __call__(self, *args: object, **kwargs: object) -> object:
+        """Call the resolved value.
+
+        Returns:
+            The resolved call result.
+
+        """
+        return self._resolve("__call__")(*args, **kwargs)  # type: ignore[operator]
+
+    @override
+    def __getitem__(self, key: object) -> object:
+        """Index the resolved value.
+
+        Returns:
+            The resolved item.
+
+        """
+        return self._resolve("__getitem__")(key)  # type: ignore[operator]
+
+    @override
+    def __contains__(self, item: object) -> bool:
+        """Return whether the resolved value contains ``item``.
+
+        Returns:
+            The resolved containment answer.
+
+        """
+        contained: bool = self._resolve("__contains__")(item)  # type: ignore[operator]
+        return contained
+
+    @override
+    def __eq__(self, other: object) -> bool:
+        """Compare the resolved value with ``other``.
+
+        Returns:
+            The resolved equality answer.
+
+        """
+        equal: bool = self._resolve("__eq__")(other)  # type: ignore[operator]
+        return equal
+
+    @override
+    def __hash__(self) -> int:
+        """Return the hash of the resolved value.
+
+        Returns:
+            The resolved hash.
+
+        """
+        hashed: int = self._resolve("__hash__")()  # type: ignore[operator]
+        return hashed
+
+    @override
+    def __repr__(self) -> str:
+        """Return a debug representation of the pending chain.
+
+        Returns:
+            The representation.
+
+        """
+        return f"FlextLazyForward({self._module_path!r}, {self._attrs!r})"
+
+    def __copy__(self) -> FlextLazyForward:
+        """Return an independent copy of the pending chain.
+
+        Returns:
+            A forwarder with the same target and chain.
+
+        """
+        return FlextLazyForward(self._module_path, self._attrs)
+
+    def __deepcopy__(self, memo: dict[int, object]) -> FlextLazyForward:
+        """Return an independent copy of the pending chain.
+
+        Args:
+            memo: The deepcopy memo, unused because the state is immutable.
+
+        Returns:
+            A forwarder with the same target and chain.
+
+        """
+        del memo
+        return FlextLazyForward(self._module_path, self._attrs)
+
+    def __reduce__(self) -> tuple[object, tuple[str, tuple[str, ...]]]:
+        """Reconstruct the forwarder through its constructor.
+
+        Returns:
+            The constructor and its arguments.
+
+        """
+        return (FlextLazyForward, (self._module_path, self._attrs))
+
+    def __mro_entries__(self, bases: tuple[object, ...]) -> tuple[object, ...]:
+        """Resolve the forwarded class when used as a base.
+
+        Args:
+            bases: The original bases of the class statement.
+
+        Returns:
+            The resolved base tuple.
+
+        """
+        resolved: object = self._resolve("__mro_entries__")(*bases)  # type: ignore[operator]
+        return (resolved,)
 
 
 class FlextLazyBootstrap:
@@ -184,8 +367,8 @@ class FlextLazyBootstrap:
         This is the lazy machinery's single dynamic-import path: lazy exports
         and data-driven discovery (module names read from published metadata)
         all load through it. A module still initializing in this thread (a
-        circular import) is returned but never cached. A failing import
-        propagates unchanged.
+        circular import) is returned as a ``FlextLazyForward`` and never
+        cached. Any other failing import propagates unchanged.
 
         Returns:
             The imported module.
@@ -200,19 +383,12 @@ class FlextLazyBootstrap:
             return cached
         try:
             mod = self._import_module(module_path)
-        except ImportError as exc:
-            # A cycle through a module still executing its body: forward the
-            # read so it resolves once the import finishes. CPython's own
-            # partial-initialization diagnostics name that state.
-            cyclic = "partially initialized module" in str(exc) or (
-                "circular import" in str(exc)
-            )
-            spec = getattr(sys.modules.get(module_path), "__spec__", None)
-            if spec is not None and getattr(spec, "_initializing", False):
-                cyclic = True
-            if not cyclic:
+        except ImportError:
+            # Forward only a read of a module genuinely in flight; any other
+            # failure propagates unchanged (fail loud, decided by live state).
+            if not FlextLazyForward.module_in_flight(module_path):
                 raise
-            return cast("ModuleType", _ChainedForward(module_path))
+            return FlextLazyForward(module_path)
         self.parts_imported.add(module_path)
         if not self._module_is_initializing(mod):
             self.module_cache[module_path] = mod
@@ -253,4 +429,4 @@ class FlextLazyBootstrap:
         return {name: out[name] for name in sorted(out)} if sort_keys else out
 
 
-__all__: list[str] = ["FlextLazyBootstrap"]
+__all__: list[str] = ["FlextLazyBootstrap", "FlextLazyForward"]

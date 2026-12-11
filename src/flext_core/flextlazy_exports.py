@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from types import ModuleType
 from typing import TYPE_CHECKING, cast
 
-from flext_core.flextlazy_bootstrap import FlextLazyBootstrap, _ChainedForward
+from flext_core.flextlazy_bootstrap import FlextLazyBootstrap, FlextLazyForward
 
 if TYPE_CHECKING:
     from flext_core import t
@@ -60,8 +60,9 @@ class FlextLazyExports(FlextLazyBootstrap):
             )
             raise ImportError(msg, name=module_path) from exc
         self.cleanup(module_name, lazy_imports)
+        forwarding = isinstance(mod, FlextLazyForward)
         if not attr:
-            if not self._module_is_initializing(mod):
+            if not forwarding and not self._module_is_initializing(mod):
                 module_globals[name] = mod
             return mod
 
@@ -69,19 +70,20 @@ class FlextLazyExports(FlextLazyBootstrap):
             value: t.ModuleGlobalValue = getattr(mod, attr)
         except AttributeError as exc:
             if isinstance(entry, str) and module_path.rsplit(".", 1)[-1] == name:
-                if not self._module_is_initializing(mod):
+                if not forwarding and not self._module_is_initializing(mod):
                     module_globals[name] = mod
                 return mod
-            if self._module_is_initializing(mod):
+            if forwarding or self._module_is_initializing(mod):
                 # A circular read: forward it to the finished module.
                 return cast(
                     "t.ModuleGlobalValue",
-                    _ChainedForward(module_path, (attr,)),
+                    FlextLazyForward(module_path, (attr,)),
                 )
             msg = f"module {module_path!r} has no attribute {attr!r}"
             raise AttributeError(msg) from exc
 
-        if not self._module_is_initializing(mod):
+        # A forwarder is never cached: the finished module serves the value.
+        if not forwarding and not self._module_is_initializing(mod):
             module_globals[name] = value
         return value
 
