@@ -115,7 +115,7 @@ class TestsFlextCoreLazyExports:
             "print(namespace['__all__'] == (), namespace['__dir__']() == [], "
             "'flext_core._lazy_parts' not in sys.modules)\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
+        result = u.Cli.run([sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=tmp_path))
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(result.value.stderr, eq="")
@@ -133,7 +133,7 @@ class TestsFlextCoreLazyExports:
             / "lazy-root-import"
             / "probe.py"
         )
-        result = u.Cli.run_raw([sys.executable, str(probe)], cwd=tmp_path)
+        result = u.Cli.run([sys.executable, str(probe)], m.Cli.RunRequest(check=False, cwd=tmp_path))
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(
             u.Cli.process_succeeded(result.value.outcome),
@@ -168,7 +168,7 @@ class TestsFlextCoreLazyExports:
             "from flext_cli import FlextCli\n"
             "print(bool(FlextCli))\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
+        result = u.Cli.run([sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=tmp_path))
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(result.value.stderr, eq="")
@@ -212,7 +212,7 @@ class TestsFlextCoreLazyExports:
             "print('settings_type' not in dump "
             "and dump['settings_overrides'] is None)\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=Path.cwd())
+        result = u.Cli.run([sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=Path.cwd()))
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(result.value.stderr, eq="")
@@ -234,7 +234,7 @@ class TestsFlextCoreLazyExports:
             "        print(name)\n"
         )
 
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=Path.cwd())
+        result = u.Cli.run([sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=Path.cwd()))
 
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.stdout, eq="True\n")
@@ -470,23 +470,20 @@ class TestsFlextCoreLazyExportCaching:
             "CACHED = 'Export' in vars(lazy_class_identity_probe)\n",
             encoding=c.DEFAULT_ENCODING,
         )
-        result = u.Cli.run_raw(
-            [
-                sys.executable,
-                "-c",
-                (
-                    "import lazy_class_identity_probe as package\n"
-                    "from flext_core import lazy\n"
-                    "export = package.Export\n"
-                    "provider = lazy.load('lazy_class_identity_probe.provider')\n"
-                    "assert export is provider.Export is provider.DURING\n"
-                    "assert not provider.CACHED\n"
-                    "assert package.Export is export\n"
-                    "print('class identity preserved')\n"
-                ),
-            ],
-            cwd=tmp_path,
-        )
+        result = u.Cli.run([
+            sys.executable,
+            "-c",
+            (
+                "import lazy_class_identity_probe as package\n"
+                "from flext_core import lazy\n"
+                "export = package.Export\n"
+                "provider = lazy.load('lazy_class_identity_probe.provider')\n"
+                "assert export is provider.Export is provider.DURING\n"
+                "assert not provider.CACHED\n"
+                "assert package.Export is export\n"
+                "print('class identity preserved')\n"
+            ),
+        ], m.Cli.RunRequest(check=False, cwd=tmp_path))
         observed = tm.ok(result)
         tm.that(observed.outcome.raw_return_code, eq=0, msg=observed.stderr)
         tm.that(observed.stdout, eq="class identity preserved\n")

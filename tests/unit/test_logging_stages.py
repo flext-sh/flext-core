@@ -160,7 +160,7 @@ class TestsFlextLoggingStages:
             "    structlog.get_logger().info('closed stream')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False, ))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -187,7 +187,7 @@ class TestsFlextLoggingStages:
             "async_logging=False, console_renderer=False, log_level=logging.INFO))\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer, *events)),
+            u.Cli.run((sys.executable, "-c", consumer, *events), m.Cli.RunRequest(check=False, )),
         )
         tm.ok(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -227,7 +227,7 @@ class TestsFlextLoggingStages:
             "tm.reject('closed native stream did not fail')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False, ))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)

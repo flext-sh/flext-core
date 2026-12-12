@@ -58,7 +58,7 @@ class TestsFlextCoreLazyExportsMerge:
             "    print('accepted', not normalized or normalized['Alpha'] in "
             "('pkg.alpha', ('pkg.alpha', 'Alpha')))\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
+        result = u.Cli.run([sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=tmp_path))
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(

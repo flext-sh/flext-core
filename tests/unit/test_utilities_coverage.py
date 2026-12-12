@@ -125,13 +125,13 @@ class TestsFlextCoreUtilitiesCoverage:
             "print(u.to_positive_int(value, default=7))\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((
+            u.Cli.run((
                 sys.executable,
                 "-X",
                 f"int_max_str_digits={sys.int_info.default_max_str_digits}",
                 "-c",
                 consumer,
-            )),
+            ), m.Cli.RunRequest(check=False, )),
         )
         tm.ok(u.Cli.process_succeeded(executed.outcome))
         tm.that(executed.stdout, eq="7\n")
