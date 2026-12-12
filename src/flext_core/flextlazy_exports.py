@@ -59,7 +59,7 @@ class FlextLazyExports(FlextLazyBootstrap):
                 f"lazy import of {module_path!r} for {name!r} in {module_name!r} failed"
             )
             raise ImportError(msg, name=module_path) from exc
-        self.cleanup(module_name, lazy_imports)
+        self._cleanup_child(module_name, module_path, lazy_imports)
         forwarding = isinstance(mod, FlextLazyForward)
         if not attr:
             if not forwarding and not self._module_is_initializing(mod):
@@ -113,6 +113,34 @@ class FlextLazyExports(FlextLazyBootstrap):
                 if not exports_module:
                     seen.add(sub)
                     mod_dict.pop(sub, None)
+
+    @staticmethod
+    def _cleanup_child(
+        module_name: str,
+        module_path: str,
+        lazy_imports: Mapping[str, str | tuple[str, str]],
+    ) -> None:
+        """Remove the one child binding the just-finished import added.
+
+        The full cleanup scans every declared entry; on a resolution only the
+        first segment of the loaded module can have been bound, so the hot
+        path inspects exactly that child.
+        """
+        prefix = f"{module_name}."
+        if not module_path.startswith(prefix):
+            return
+        current = sys.modules.get(module_name)
+        if current is None:
+            return
+        sub = module_path[len(prefix) :].partition(".")[0]
+        mod_dict = vars(current)
+        if not sub or not isinstance(mod_dict.get(sub), ModuleType):
+            return
+        declared = lazy_imports.get(sub)
+        # Only an explicit module export ((path, "")) is served by the
+        # submodule binding itself; every other entry serves an attribute.
+        if not (isinstance(declared, tuple) and not declared[1]):
+            mod_dict.pop(sub, None)
 
     def install(
         self,
