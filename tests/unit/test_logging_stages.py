@@ -160,7 +160,7 @@ class TestsFlextLoggingStages:
             "    structlog.get_logger().info('closed stream')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -187,7 +187,9 @@ class TestsFlextLoggingStages:
             "async_logging=False, console_renderer=False, log_level=logging.INFO))\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer, *events)),
+            u.Cli.run(
+                (sys.executable, "-c", consumer, *events), m.Cli.RunRequest(check=False)
+            ),
         )
         tm.ok(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -199,6 +201,7 @@ class TestsFlextLoggingStages:
         tm.that(executed.stdout, empty=True)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_failed_async_sink_rethrows_the_same_public_exception() -> None:
         """Subsequent public writes preserve the first native stream exception."""
         consumer = (
@@ -226,7 +229,7 @@ class TestsFlextLoggingStages:
             "tm.reject('closed native stream did not fail')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)

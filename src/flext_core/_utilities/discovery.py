@@ -152,32 +152,27 @@ class FlextUtilitiesDiscovery:
         module_path: str,
         qualname: str,
     ) -> tuple[p.ServiceOperationListing, ...]:
-        """List the operations of a service class without importing its module.
+        """List the operations of a service class read from the loaded class.
 
-        The class linearization and each class body are decoded from bytecode;
-        classes from the service root down are merged in MRO order, first
-        definition winning, and the result is sorted by name.
+        The module is imported through the lazy loader and the members are read
+        from the real class over its ``__mro__``: classes from the service root
+        down are merged in MRO order, first definition winning, and the result
+        is sorted by name. Nothing is read from bytecode or source.
 
         Returns:
             The name and summary of each public operation.
 
         Raises:
-            TypeError: If the class is not a service, has no operations, or a
-                class statement of the linearization is not decodable.
+            TypeError: If the class is not a service or has no operations.
 
         """
         root = FlextUtilitiesDiscovery._service_root(
             lazy.load("flext_core.service").FlextService,
         )
-        stop = (root.__module__, root.__qualname__)
-        order = lazy.class_linearization(((module_path, qualname),), stop=stop)
-        if order is None:
-            msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
-                service=qualname,
-                module=module_path,
-            )
-            raise TypeError(msg)
-        if stop not in order:
+        loaded: object = lazy.load(module_path)
+        for segment in qualname.split("."):
+            loaded = getattr(loaded, segment)
+        if not isinstance(loaded, type) or root not in loaded.__mro__:
             members = get_protocol_members(p.Service) & vars(p.Service).keys()
             msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
                 service=qualname,
@@ -185,39 +180,13 @@ class FlextUtilitiesDiscovery:
                 members=", ".join(sorted(members)),
             )
             raise TypeError(msg)
-        below = order[: order.index(stop)]
-        merged: dict[str, str] = {}
-        shadowed = set(dir(root))
-        for owner_module, owner_qualname in below:
-            try:
-                operations = lazy.class_operations(
-                    owner_module,
-                    owner_qualname,
-                    excluded=c.NON_OPERATION_DECORATORS,
-                )
-            except TypeError as exc:
-                msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
-                    service=qualname,
-                    module=module_path,
-                )
-                raise TypeError(msg) from exc
-            merged.update(
-                (name, summary) for name, summary in operations if name not in shadowed
-            )
-            shadowed.update(lazy.class_members(owner_module, owner_qualname))
-        if not merged:
-            msg = c.ERR_SERVICE_NO_OPERATIONS.format(
-                service=qualname,
-                module=module_path,
-            )
-            raise TypeError(msg)
         return tuple(
             m.ServiceOperationListing(
-                name=name,
-                public_name=name.replace("_", "-"),
-                summary=merged[name],
+                name=operation.name,
+                public_name=operation.public_name,
+                summary=operation.summary,
             )
-            for name in sorted(merged)
+            for operation in FlextUtilitiesDiscovery.service_operations(loaded)
         )
 
     @staticmethod

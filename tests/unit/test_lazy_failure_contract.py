@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import lazy_getattr, tm, u
+from tests import lazy, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -35,7 +35,7 @@ class TestsFlextCoreLazyFailureContract:
             tm.scope(python_paths=[str(tmp_path)]),
             u.Tests.raises(ImportError, match="lazy import of") as caught,
         ):
-            lazy_getattr("broken", {"broken": target}, {}, package)
+            lazy.get("broken", {"broken": target}, {}, package)
         tm.that(isinstance(caught.value.__cause__, AttributeError), truth=True)
         tm.that(str(caught.value), has=target)
 
@@ -43,7 +43,7 @@ class TestsFlextCoreLazyFailureContract:
     def test_absent_symbol_on_a_loaded_module_stays_an_attribute_error() -> None:
         """A legal absence keeps hasattr and getattr-with-default probes working."""
         with u.Tests.raises(AttributeError, match="has no attribute"):
-            lazy_getattr(
+            lazy.get(
                 "Missing",
                 {"Missing": ("xml.dom", "DoesNotExist")},
                 {},

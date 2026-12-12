@@ -331,6 +331,12 @@ unused-coroutine = "error"
 unused-ignore = "error"
 variance-mismatch = "error"
 
+[[tool.pyrefly.sub-config]]
+matches = "**/__init__.py"
+
+[tool.pyrefly.sub-config.errors]
+unresolvable-dunder-all = "ignore"
+
 [tool.pytest.ini_options]
 addopts = [
   "--benchmark-disable",
@@ -502,6 +508,7 @@ split-on-trailing-comma = false
   "line-too-long",
 ]
 "tests/**/*.py" = ["assert"]
+"**/__init__.py" = ["unused-import"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

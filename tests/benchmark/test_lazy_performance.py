@@ -16,17 +16,7 @@ from tests import c, m, p, tm, u
 class TestsFlextLazyPerformance:
     """Records load-independent counters of the lazy runtime."""
 
-    COUNTER_KEYS = (
-        "module_cache",
-        "child_lazy_cache",
-        "child_merge_cache",
-        "normalized_map_cache",
-        "install_cache",
-        "code_cache",
-        "class_cache",
-        "import_cache",
-        "standins",
-    )
+    COUNTER_KEYS = ("module_cache", "standins", "parts_imported")
     OWNER_MODULE = "flext_core._utilities.text"
     PROBE = """
 import json
@@ -62,10 +52,18 @@ print(json.dumps({
         """Record the lazy counters before and after one utility access."""
         project_root = Path(__file__).resolve().parents[2]
         output: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", self.PROBE],
-                cwd=project_root,
-                options=m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": project_root,
+                    "check": False,
+                }),
             ),
         )
         tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=output.stderr)
@@ -86,3 +84,6 @@ print(json.dumps({
             tm.that(before["stats"][key], gte=0)
             tm.that(after["stats"][key], gte=before["stats"][key])
         tm.that(baseline["utilities_imported"], has=self.OWNER_MODULE)
+        # The runtime publishes no stand-in, before or after an access.
+        tm.that(before["stats"]["standins"], eq=0)
+        tm.that(after["stats"]["standins"], eq=0)
