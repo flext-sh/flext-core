@@ -237,10 +237,6 @@ class FlextProtocolsPydantic:
         ) -> FlextProtocolsPydantic.UnsetPrivateAttribute: ...
 
     @runtime_checkable
-    class BaseSettings(BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-    @runtime_checkable
     class RootModel[RootValueT](BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 

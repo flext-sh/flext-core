@@ -5,7 +5,7 @@
 
 > Project profile: `flext-core`
 
-<!-- Revision 2026-11-28.3; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-12-07.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -98,11 +98,12 @@ After each bounded repair, prove complete consumer rewiring, removal of the old
 route and net-negative simplification of redundant implementation without reduced
 functionality. No duplicate engine, fallback, shim, suppression or weakened
 configuration is acceptance. Apply global `make-check` and `verification-loop`:
-record command, CWD, exit, scope and original receipt; exercise the public runtime,
-run applicable lint/type/test/docs gates and prove that repeated local `make check`
-leaves generation, repair and formatting at a fixed point on the unchanged candidate.
-Later edits invalidate overlapping evidence. Root-only checks are not fleet proof;
-failures and unexecuted gates remain explicit.
+record command, CWD, exit, scope and original receipt; exercise the public runtime
+and run applicable lint/type/test/docs gates. Run local `make check` once per slice;
+its internal convergence establishes the fixed point for generation, repair and
+formatting. Rerun after a causal repair or changed inputs, not as a separate
+unchanged-input proof run. Later edits invalidate overlapping evidence.
+Root-only checks are not fleet proof; failures and unexecuted gates remain explicit.
 
 ## Canonical workflow
 
@@ -128,14 +129,10 @@ the general workflow below remains unchanged outside that task.
 ### Standard Lifecycle Sequence
 
 Follow the [workspace validation cycle](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test)
-from the active worktree root. It owns setup, two successive no-change checks,
+from the active worktree root. It owns setup, one `make check` per slice,
 public runtime, tests, WIP publication, integration-tip merges and revalidation.
 Bare `make check` runs the primary phase. Complete acceptance remains a separate
-requirement: when required, run its declared phase explicitly.
-
-```bash
-make check CHECK_PHASE=complete
-```
+requirement: when explicitly required, invoke `make check-full`.
 
 If that phase or an integration merge changes inputs, return to the owning cycle
 and renew its affected receipts. A primary check does not prove complete acceptance.
@@ -244,18 +241,20 @@ Each verb enters its existing domain owner. Generation and conformance share the
 same projection planner and transaction publisher; they do not share permission
 to repair authored declarations.
 
-| Verb            | Owned operation                                                                                                                                                                                                                         | Inputs          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `setup`         | Install the declared frozen locks, synchronize the physical environment and configure local integrations; FLEXT=<path> reinstalls the FLEXT distributions that workspace provides as editable (local only).                             | FLEXT, RECREATE |
-| `upg`           | Resolve declared dependency and tool updates and publish their resolution metadata and locks.                                                                                                                                           | —               |
-| `mod`           | Refactor declared source structure through the shared pipeline and publish the complete coherent change; LAWS (ENFORCE ids) or RULES (rule ids) diagnose or repair one law (ADR-028 Decision 18 item 2).                                | LAWS, RULES     |
-| `check`         | Validate declarations, projections, environment, documentation and configured gates without repairs or publication.                                                                                                                     | CHECK_PHASE     |
-| `tests`         | Run native incremental tests through the persistent Testmon selection; in a workspace root ALL=Y includes every governed member.                                                                                                        | ALL             |
-| `tests-full`    | Run the complete selected inventory once and record it in Testmon; in a workspace root ALL=Y includes every governed member.                                                                                                            | ALL             |
-| `tests-harness` | Run only the harness gate tests, through the persistent Testmon selection, under the harness that provides their inputs; MARKER=<harness gate marker> narrows the run to one; in a workspace root ALL=Y includes every governed member. | ALL, MARKER     |
-| `help`          | Discover the declared public interface without effects.                                                                                                                                                                                 | —               |
-| `build`         | Build local distribution and documentation artifacts without publishing them.                                                                                                                                                           | —               |
-| `clean`         | Remove only declared disposable resources owned by the selected target.                                                                                                                                                                 | —               |
+| Verb            | Owned operation                                                                                                                                                                                                                                                                                        | Inputs          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| `setup`         | Install the declared frozen locks, synchronize the physical environment and configure local integrations; FLEXT=<path> reinstalls the FLEXT distributions that workspace provides as editable (local only).                                                                                            | FLEXT, RECREATE |
+| `upg`           | Resolve declared dependency and tool updates and publish their resolution metadata and locks.                                                                                                                                                                                                          | —               |
+| `mod`           | Refactor declared source structure through the shared pipeline and publish the complete coherent change; LAWS (ENFORCE ids) or RULES (rule ids) diagnose or repair one law (ADR-028 Decision 18 item 2).                                                                                               | LAWS, RULES     |
+| `check`         | Locally, converge generation, repairs and formatting to a fixed point; then run the selected validation phase (primary by default). Use check-full for complete validation on demand. CI and commit hooks skip convergence (ADR-037).                                                                  | CHECK_PHASE     |
+| `check-full`    | On demand, run the existing check hooks and handler with the complete phase, including the context's full gate partition and, outside commit hooks, projection and documentation validation. Local execution first converges generation, repairs and formatting; CI and commit hooks skip convergence. | —               |
+| `lints`         | Read-only fast format, lint and type check of this repository (Ruff format check, Ruff lint and Pyrefly) without convergence, generation or tests.                                                                                                                                                     | —               |
+| `tests`         | Run native incremental tests through the persistent Testmon selection.                                                                                                                                                                                                                                 | —               |
+| `tests-full`    | Run the complete selected inventory once and record it in Testmon.                                                                                                                                                                                                                                     | —               |
+| `tests-harness` | Run only the harness gate tests, through the persistent Testmon selection, under the harness that provides their inputs; MARKER=<harness gate marker> narrows the run to one.                                                                                                                          | MARKER          |
+| `help`          | Discover the declared public interface without effects.                                                                                                                                                                                                                                                | —               |
+| `build`         | Build local distribution and documentation artifacts without publishing them.                                                                                                                                                                                                                          | —               |
+| `clean`         | Remove only declared disposable resources owned by the selected target.                                                                                                                                                                                                                                | —               |
 
 ### Profiling and Semantic Publication Boundaries
 
@@ -324,7 +323,7 @@ configuration values or fallback execution.
 ### Conformance, Environment, and Runtime Bindings
 
 The generated dispatcher invokes conformance checking through
-`make check CHECK_PHASE=complete` outside the commit-hook context, and conformance
+`make check-full` outside the commit-hook context, and conformance
 repair through local check convergence. Installing, generating, upgrading, rewriting
 or formatting does not implicitly run a global conformance
 check. Each operation still proves the prerequisites and effects it actually
@@ -472,6 +471,12 @@ local token `N`, either phase first converges generation, repairs and formatting
 The CI token `Y` and commit-hook token `C` skip that private convergence. Hooks
 retain their own declared context guards.
 
+`make check-full` explicitly selects the complete phase through the same native
+`check` owner and its ordinary `pre-check` and `post-check` hooks. Complete checking
+runs only on demand when required by the active acceptance. The existing
+`make check CHECK_PHASE=complete` form and context-specific gate partitions remain
+supported.
+
 After any convergence, one `flext-infra workspace check` process runs the selected
 verification phase
 (ADR-004).
@@ -494,7 +499,7 @@ The typed report retains the requested inventory and explicitly records pending
 applicability. Later gates elect their applicability after the prerequisites finish;
 that planning cannot delay the initial lint/type diagnostics or imply approval.
 
-Use `make check CHECK_PHASE=complete` for the remaining configured gates. Outside
+Use `make check-full` for explicitly required remaining gates. Outside
 the commit-hook context, that phase then requires the read-only projection verdict
 (`codegen conform --mode check`) and documentation validation and audit. Under
 `CI=Y`, complete checking retains the CI gate partition; it does not run every
@@ -550,7 +555,7 @@ The markdown standard lives once in `flext-infra/src/flext_infra/config/tooling.
   project contract for distributed JavaScript tools does not change this formatter.
 - Local `make check` converges generation, repair and formatting before its selected
   verification phase; CI and commit-hook contexts skip that convergence. Request
-  `CHECK_PHASE=complete` for projection and documentation validation outside the
+  `make check-full` for projection and documentation validation outside the
   commit-hook context. Remaining authored prose, link and heading defects are
   corrected at their source; generated Markdown is corrected at its renderer,
   never by editing the projection.
@@ -661,7 +666,8 @@ environment. A standalone checkout owns its runtime environment and runs
 runtime supplier: its `setup` and `upg` refuse before any effect with
 exit 2 and point to a workspace-shaped lane that attaches the member.
 Manifest exclusions remain authoritative. Generated Make surfaces and documentation
-are changed at their template or configuration owner, then regenerated with `make check`.
+are changed at their template or configuration owner, then regenerated with `make
+check`.
 
 ### Scaffolding, Codemod Census, and Template Ownership
 
@@ -723,12 +729,13 @@ observations do not cover every generated artifact. Repeated `mod` and the inter
 repair and formatting phases of local `check` also require zero relevant effects.
 Generated projections are gate-clean by construction (ADR-028
 Decision 8):
-one `make check CHECK_PHASE=complete` is green and a second
-`make check CHECK_PHASE=complete` changes no byte, with zero post-adjustment, manual
-or automated — the engine never runs a fixer or formatter over its own output.
-A later effective change invalidates the
-affected runtime and gate receipts and requires their renewed validation, never a hidden
-retry or a whole-workspace quiet window.
+when complete verification is required, one green `make check-full` whose
+convergence receipt reports `written_files=0` proves the no-change state (its
+verification phase runs after convergence and is read-only), with zero
+post-adjustment, manual or automated — the engine never runs a fixer or
+formatter over its own output. A later effective change invalidates the
+affected runtime and gate receipts and requires their renewed validation, never
+a hidden retry or a whole-workspace quiet window.
 
 Staged, unstaged and untracked work are normal rig and lane inputs (root
 `AGENTS.md` "Rig and Lane Contract"), not admission failures. Check's existing

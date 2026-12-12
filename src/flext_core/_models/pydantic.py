@@ -14,7 +14,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Literal, override
+from typing import Annotated, ClassVar, Literal, override
+from warnings import deprecated
 
 import pydantic
 import pydantic_settings
@@ -198,22 +199,26 @@ class FlextModelsPydantic:
                 union_format=union_format,
             )
 
-    class BaseSettings(pydantic_settings.BaseSettings):
-        """Canonical BaseSettings exported through the FLEXT models facade."""
-
-    class EnvSettingsSource(pydantic_settings.EnvSettingsSource):
-        """Canonical environment source exported through the FLEXT models facade."""
-
     class RootModel[RootValueT](pydantic.RootModel[RootValueT]):
         """Canonical RootModel exported through the FLEXT models facade."""
 
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
 
-    class SettingsConfigDict(pydantic_settings.SettingsConfigDict, total=False):
-        """Canonical settings configuration exported through the models facade."""
-
-    ForceDecode = FlextTypingNativeExport(pydantic_settings.ForceDecode)
+    # Settings types moved to the FlextSettingsConfig lazy entry. The one name
+    # with runtime consumers keeps a marked pass-through until 2026-12-19
+    # (one week, ADR-028 Decision 7 item 1); the census rewires every use.
+    SettingsConfigDict: ClassVar[
+        Annotated[
+            type[pydantic_settings.SettingsConfigDict],
+            deprecated(
+                "compat: m.SettingsConfigDict -> "
+                "FlextSettingsConfig.SettingsConfigDict; "
+                "fix: import FlextSettingsConfig from flext_core "
+                "(removed 2026-12-19)",
+            ),
+        ]
+    ] = pydantic_settings.SettingsConfigDict
 
     field_validator = FlextTypingNativeExport(pydantic.field_validator)
     model_validator = FlextTypingNativeExport(pydantic.model_validator)
