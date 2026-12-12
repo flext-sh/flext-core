@@ -7,8 +7,9 @@
 name: CI
 
 # === SECTION: triggers (managed) ===
-# Source: CI policy — integration push/PR = blocking CI only;
-# main push/PR (non-draft) = blocking CI; draft and other branches = none;
+# Source: CI policy — PR (non-draft) = blocking CI; a push to the integration
+# branch runs no CI (operator, 2026-12-06); draft and other branches = none;
+# the scheduled run on the default branch is the single tool-cache writer;
 # workflow_call changes no direct-run behavior and declares the optional
 # cross-repo dependency-credential secret contract in workflow scope.
 "on":
@@ -16,10 +17,11 @@ name: CI
   # tests). The complete checker phase is the operator-reserved on-demand local
   # form and is never a CI step (operator 2026-12-01).
   workflow_dispatch: {}
-  push:
-    branches:
-      - main
-      - 0.12.0-dev
+  # The base-branch run that refreshes the shared tool cache (config
+  # branch_policy.tool_cache_refresh_cron). GitHub runs a schedule on the
+  # latest commit of the default branch, whose caches every branch restores.
+  schedule:
+    - cron: "17 3 * * *"
   pull_request:
     branches:
       - main
@@ -49,12 +51,16 @@ name: CI
 # End SECTION: triggers
 
 # Why: one active run per workflow and branch prevents obsolete CI from consuming runners.
-# The event and PR number keep pull_request runs out of the integration push
-# group: a PR event delivered after its merge resolves github.ref to the base
-# branch and, keyed by ref alone, cancelled the post-merge run.
+# The event and PR number key each pull_request run; github.ref only keys
+# workflow_dispatch runs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.comment.id || inputs.ref || (github.event_name == 'pull_request' && github.event.pull_request.number) || github.ref }}
   cancel-in-progress: true
+
+# The title ends with the exact commit this run validates. A pull_request run
+# validates refs/pull/N/merge, which the API reports nowhere else; Release
+# compares that commit's tree with the integrated commit to reuse the proof.
+run-name: "CI ${{ github.event_name }} ${{ inputs.ref || github.sha }}"
 
 jobs:
   # === SECTION: ci job (managed) ===
@@ -207,10 +213,15 @@ jobs:
           retention-days: 7
 
       - name: Save tool caches
-        # Only direct CI pushes populate shared locks. A reusable invocation
-        # inherits its caller's event, even when that event is a push.
+        # One writer per cache scope: the scheduled or dispatched CI on the
+        # integration or default branch, after every gate is green. Pull
+        # requests run no save and the integration push runs no CI. A reusable
+        # invocation inherits its caller's event and workflow reference.
+        # success() is false after any failed earlier step, setup and declared
+        # post-steps included, so a failed run never publishes a cache.
         if: >-
-          ${{ success() && github.event_name == 'push' && github.ref_type == 'branch' &&
+          ${{ success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+              github.ref_type == 'branch' &&
               github.workflow_ref == format('{0}/.github/workflows/ci.yml@{1}', github.repository, github.ref) &&
               inputs.ref == '' &&
               (github.ref_name == '0.12.0-dev' || github.ref_name == github.event.repository.default_branch) &&

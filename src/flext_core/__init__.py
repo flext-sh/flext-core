@@ -147,6 +147,7 @@ __all__ = (
     "d",
     "e",
     "h",
+    "install_lazy_exports",
     "lazy",
     "lazy_invalidate",
     "m",

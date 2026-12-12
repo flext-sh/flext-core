@@ -219,7 +219,7 @@ class FlextProtocolsBase:
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
-    class FrozenModel(FlextProtocolsPydantic.BaseModel, Protocol):
+    class FrozenModel(StrictModel, Protocol):
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
@@ -235,7 +235,7 @@ class FlextProtocolsBase:
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
-    class ImmutableValueModel(FlextProtocolsPydantic.BaseModel, Protocol):
+    class ImmutableValueModel(ManagedModel, Protocol):
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
@@ -251,7 +251,7 @@ class FlextProtocolsBase:
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
-    class FrozenDynamicModel(FlextProtocolsPydantic.BaseModel, Protocol):
+    class FrozenDynamicModel(DynamicModel, Protocol):
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
@@ -302,7 +302,7 @@ class FlextProtocolsBase:
             ...
 
     @runtime_checkable
-    class ContractModel(FlextProtocolsPydantic.BaseModel, Protocol):
+    class ContractModel(StrictModel, Protocol):
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
