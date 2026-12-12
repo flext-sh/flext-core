@@ -231,7 +231,7 @@ url_api = "https://api.github.com/repos/marlon-costa-dc/beads/releases/assets/81
 provenance = "github-attestations"
 
 [[tools."github:microsoft/waza"]]
-version = "0.42.1"
+version = "0.42.2"
 backend = "github:microsoft/waza"
 specifiers = ["latest"]
 
@@ -239,27 +239,27 @@ specifiers = ["latest"]
 version_prefix = "v"
 
 [tools."github:microsoft/waza"."platforms.linux-x64"]
-checksum = "sha256:c81a56a81694687a90c92e8d4f1f3418109bf07dd1ddb9e796a0b8988d18ac68"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.1/waza-linux-amd64"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/810836333"
+checksum = "sha256:c44b0f43a7385f822f33a26f92b437f073705b1dfe7173c7157b5de2235e47dd"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.2/waza-linux-amd64"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/819879224"
 provenance = "github-attestations"
 
 [tools."github:microsoft/waza"."platforms.linux-x64-musl"]
-checksum = "sha256:c81a56a81694687a90c92e8d4f1f3418109bf07dd1ddb9e796a0b8988d18ac68"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.1/waza-linux-amd64"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/810836333"
+checksum = "sha256:c44b0f43a7385f822f33a26f92b437f073705b1dfe7173c7157b5de2235e47dd"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.2/waza-linux-amd64"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/819879224"
 provenance = "github-attestations"
 
 [tools."github:microsoft/waza"."platforms.macos-arm64"]
-checksum = "sha256:deb15ed4fe1098369966d9eacc9180317d8180d783fdd1ef019601ddb7d50701"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.1/waza-darwin-arm64"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/810836296"
+checksum = "sha256:d36f11cc3fd6fbfb9cfa3f50f342024f5fd2149d179245c64756260d1bf0de8a"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.2/waza-darwin-arm64"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/819879174"
 provenance = "github-attestations"
 
 [tools."github:microsoft/waza"."platforms.windows-x64"]
-checksum = "sha256:16ee5b75ef103d7d1d03ad713bf75d165b04ebbbe435139510d35d76f22bdaf2"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.1/waza-windows-amd64.exe"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/810836490"
+checksum = "sha256:8ca9c3acd2f4069101ee5d52176172fdb11551735e9b75101953d912d52df6d8"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.2/waza-windows-amd64.exe"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/819879661"
 provenance = "github-attestations"
 
 [[tools."github:qltysh/qlty"]]
@@ -367,30 +367,30 @@ url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-x
 url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257323062"
 
 [[tools.uv]]
-version = "0.13.11"
+version = "0.13.12"
 backend = "aqua:astral-sh/uv"
 specifiers = ["latest"]
 
 [tools.uv."platforms.linux-x64"]
-checksum = "sha256:302504ac093f11a479d0618c2ebacd08ebeae16eb396b95a306a303a1a5ae6e3"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.11/uv-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/818783888"
+checksum = "sha256:0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508815"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-x64-musl"]
-checksum = "sha256:f6cdb8acb566d9d6fa1a700ec4ad8de35f2b6a3a8fe20d8f28774a1972ca694f"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.11/uv-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/818783908"
+checksum = "sha256:0161ae6528adaf5e9d4520bdbe8d55f88de35a3ee6e1ec2db6da9b0358e859f1"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508840"
 provenance = "github-attestations"
 
 [tools.uv."platforms.macos-arm64"]
-checksum = "sha256:616883f2325f29ae6788147da00ad262cadd54eae17c8c79c61f848697deefbd"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.11/uv-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/818783610"
+checksum = "sha256:d905e1a64548255c3ed1235fc933e5f7d0d5b7351d2b458c715d47577fe1412c"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508470"
 provenance = "github-attestations"
 
 [tools.uv."platforms.windows-x64"]
-checksum = "sha256:a3d41202a941be98284f1bd00dd469e9a2450e2207885b1db85b8680ba843b8b"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.11/uv-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/818783871"
+checksum = "sha256:12c4aa5774d2924cbc8b9b7a6b351951f9dfc5d7f11995742ed558434114bd1d"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508799"
 provenance = "github-attestations"

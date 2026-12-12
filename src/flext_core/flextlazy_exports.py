@@ -59,7 +59,7 @@ class FlextLazyExports(FlextLazyBootstrap):
                 f"lazy import of {module_path!r} for {name!r} in {module_name!r} failed"
             )
             raise ImportError(msg, name=module_path) from exc
-        self.cleanup(module_name, lazy_imports)
+        self._cleanup_child(module_name, module_path, lazy_imports)
         forwarding = isinstance(mod, FlextLazyForward)
         if not attr:
             if not forwarding and not self._module_is_initializing(mod):
@@ -70,8 +70,14 @@ class FlextLazyExports(FlextLazyBootstrap):
             value: t.ModuleGlobalValue = getattr(mod, attr)
         except AttributeError as exc:
             if isinstance(entry, str) and module_path.rsplit(".", 1)[-1] == name:
-                if not forwarding and not self._module_is_initializing(mod):
-                    module_globals[name] = mod
+                if self._module_is_initializing(mod):
+                    # The module that would serve the attribute is still
+                    # executing: never publish it in place of the value.
+                    return cast(
+                        "t.ModuleGlobalValue",
+                        FlextLazyForward(module_path, (attr,)),
+                    )
+                module_globals[name] = mod
                 return mod
             if forwarding or self._module_is_initializing(mod):
                 # A circular read: forward it to the finished module.
@@ -92,13 +98,7 @@ class FlextLazyExports(FlextLazyBootstrap):
         module_name: str,
         lazy_imports: Mapping[str, str | tuple[str, str]],
     ) -> None:
-        """Remove eager child module attrs that shadow the declared exports.
-
-        The lazy map is the authority for the package's published names: an
-        imported child module bound under an exported name would shadow that
-        export forever, because attribute lookup never reaches ``__getattr__``.
-        A declared module export is restored by ``get`` when it is the value.
-        """
+        """Remove eager child module attrs."""
         current = sys.modules.get(module_name)
         if current is None:
             return
@@ -111,8 +111,42 @@ class FlextLazyExports(FlextLazyBootstrap):
                 continue
             sub = path[len(prefix) :].partition(".")[0]
             if sub and sub not in seen and isinstance(mod_dict.get(sub), ModuleType):
-                seen.add(sub)
-                mod_dict.pop(sub, None)
+                declared = lazy_imports.get(sub)
+                # Only an explicit module export ((path, "")) is served by the
+                # submodule binding itself; every other entry serves an
+                # attribute, so the binding would shadow the declared value.
+                exports_module = isinstance(declared, tuple) and not declared[1]
+                if not exports_module:
+                    seen.add(sub)
+                    mod_dict.pop(sub, None)
+
+    @staticmethod
+    def _cleanup_child(
+        module_name: str,
+        module_path: str,
+        lazy_imports: Mapping[str, str | tuple[str, str]],
+    ) -> None:
+        """Remove the one child binding the just-finished import added.
+
+        The full cleanup scans every declared entry; on a resolution only the
+        first segment of the loaded module can have been bound, so the hot
+        path inspects exactly that child.
+        """
+        prefix = f"{module_name}."
+        if not module_path.startswith(prefix):
+            return
+        current = sys.modules.get(module_name)
+        if current is None:
+            return
+        sub = module_path[len(prefix) :].partition(".")[0]
+        mod_dict = vars(current)
+        if not sub or not isinstance(mod_dict.get(sub), ModuleType):
+            return
+        declared = lazy_imports.get(sub)
+        # Only an explicit module export ((path, "")) is served by the
+        # submodule binding itself; every other entry serves an attribute.
+        if not (isinstance(declared, tuple) and not declared[1]):
+            mod_dict.pop(sub, None)
 
     def install(
         self,
