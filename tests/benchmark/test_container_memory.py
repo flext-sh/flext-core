@@ -14,7 +14,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import gc
-import sys
+import tracemalloc
 from typing import TYPE_CHECKING
 
 from tests import FlextContainer, c, tm
@@ -24,14 +24,18 @@ if TYPE_CHECKING:
 
 
 def get_memory_usage() -> int:
-    """Get current memory usage in bytes.
+    """Get the memory this process allocated since tracing started, in bytes.
+
+    ``tracemalloc`` counts only allocations made while tracing, so the
+    measurement is immune to objects left by other tests and to host load;
+    counting ``gc.get_objects()`` measured global process state instead.
 
     Returns:
-        Memory usage in bytes (approximate).
+        Memory usage in bytes (traced).
 
     """
     gc.collect()
-    return sys.getsizeof(gc.get_objects())
+    return tracemalloc.get_traced_memory()[0]
 
 
 class TestsFlextContainerMemory:
@@ -43,11 +47,15 @@ class TestsFlextContainerMemory:
         """Benchmark memory usage with registered services."""
         container = FlextContainer.shared()
         gc.collect()
-        initial_memory = get_memory_usage()
-        for i in range(100):
-            _ = container.bind(f"service_{i}", f"value_{i}")
-        gc.collect()
-        after_registration = get_memory_usage()
+        tracemalloc.start()
+        try:
+            initial_memory = get_memory_usage()
+            for i in range(100):
+                _ = container.bind(f"service_{i}", f"value_{i}")
+            gc.collect()
+            after_registration = get_memory_usage()
+        finally:
+            tracemalloc.stop()
         permitted_growth_bytes = 5_000_000
         tm.that(
             after_registration - initial_memory,
@@ -61,7 +69,7 @@ class TestsFlextContainerMemory:
         """Benchmark memory usage with registered factories."""
         container = FlextContainer.shared()
         gc.collect()
-        initial_memory = get_memory_usage()
+        tracemalloc.start()
 
         def make_factory(captured_i: int) -> Callable[[], str]:
             """Create factory function that captures i in closure.
@@ -72,10 +80,14 @@ class TestsFlextContainerMemory:
             """
             return lambda: f"value_{captured_i}"
 
-        for i in range(100):
-            _ = container.factory(f"factory_{i}", make_factory(i))
-        gc.collect()
-        after_registration = get_memory_usage()
+        try:
+            initial_memory = get_memory_usage()
+            for i in range(100):
+                _ = container.factory(f"factory_{i}", make_factory(i))
+            gc.collect()
+            after_registration = get_memory_usage()
+        finally:
+            tracemalloc.stop()
         permitted_growth_bytes = 5_000_000
         tm.that(
             after_registration - initial_memory,
@@ -88,15 +100,19 @@ class TestsFlextContainerMemory:
     def test_memory_leak_detection() -> None:
         """Detect potential memory leaks in resource lifecycle."""
         gc.collect()
-        initial_memory = get_memory_usage()
-        for _ in range(10):
-            container = FlextContainer.shared()
-            for i in range(10):
-                _ = container.bind(f"service_{i}", f"value_{i}")
-            container.clear()
-            del container
-        gc.collect()
-        final_memory = get_memory_usage()
+        tracemalloc.start()
+        try:
+            initial_memory = get_memory_usage()
+            for _ in range(10):
+                container = FlextContainer.shared()
+                for i in range(10):
+                    _ = container.bind(f"service_{i}", f"value_{i}")
+                container.clear()
+                del container
+            gc.collect()
+            final_memory = get_memory_usage()
+        finally:
+            tracemalloc.stop()
         memory_increase = final_memory - initial_memory
         permitted_growth_bytes = 1_000_000
         tm.that(
