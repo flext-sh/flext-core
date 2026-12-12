@@ -4,18 +4,23 @@
 # run; every decision (next version, guard, tag identity, receipt, upload set)
 # is made by the repository's elected `make release-<phase>` commands, never here.
 #
-# - Successful canonical CI for an integration push admits its exact SHA for
-#   `make release-version`; the protocol alone decides whether to open or update
-#   a release pull request. An unchanged SHA reuses that CI proof.
+# - The push that integrates a pull request starts Release; CI runs only on
+#   pull requests. A successful same-repository CI run whose validated commit
+#   (refs/pull/N/merge, named in its title) has the pushed commit's exact tree
+#   admits it for `make release-version`. Without that proof Release runs the
+#   canonical CI gates on the pushed commit before any effect. The protocol
+#   alone decides whether to open or update a release pull request.
 # - Release commits retain their CI proof but never publish unattended.
 # - `workflow_dispatch` selects exactly one existing tag for publication or
 #   retained checkpoint for versioning. Checkpoint dispatch never publishes.
 name: Release
 
 "on":
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  # The integrating push, not pull_request `closed`: it carries the exact
+  # integrated commit as github.sha whatever the merge method, covers a direct
+  # push (which must then pass the gates here), and runs this definition from
+  # the integrated commit with the base repository's token.
+  push:
     branches:
       - 0.12.0-dev
   workflow_dispatch:
@@ -26,7 +31,7 @@ name: Release
         type: string
 
 concurrency:
-  group: release-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 permissions: {}
@@ -36,40 +41,41 @@ jobs:
     name: Resolve release state
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.head_branch == '0.12.0-dev' &&
-       github.event.workflow_run.path == '.github/workflows/ci.yml' &&
-       github.event.workflow_run.head_sha != '')
+      (github.event_name == 'push' &&
+       github.ref_type == 'branch' &&
+       github.ref_name == '0.12.0-dev' &&
+       github.sha != '')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read  # List the CI runs that may already prove this tree.
       contents: read
     outputs:
       release_commit: ${{ steps.head.outputs.release_commit }}
       ref: ${{ steps.head.outputs.ref }}
+      proven: ${{ steps.proof.outputs.proven }}
+      proof_run: ${{ steps.proof.outputs.proof_run }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          # The parents name the pull request head whose CI may prove the tree.
+          fetch-depth: 2
           persist-credentials: false
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && format('refs/tags/{0}', inputs.tag) || github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && format('refs/tags/{0}', inputs.tag) || github.sha }}
       - name: Classify HEAD
         id: head
         env:
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ inputs.tag }}
-          CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PUSH_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
           subject="$(git log -1 --format=%s)"
           head="$(git rev-parse "HEAD^{commit}")"
-          if [ "${EVENT_NAME}" = "workflow_run" ]; then
-            test "${head}" = "${CI_HEAD_SHA}"
+          if [ "${EVENT_NAME}" = "push" ]; then
+            test "${head}" = "${PUSH_SHA}"
           fi
           echo "ref=${head}" >> "${GITHUB_OUTPUT}"
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
@@ -85,11 +91,78 @@ jobs:
               *) echo "release_commit=false" >> "${GITHUB_OUTPUT}" ;;
             esac
           fi
+      # Collect the CI runs of the pushed commit and of its parents (the pull
+      # request head). A pull_request run validates refs/pull/N/merge; its
+      # title ends with that commit, whose tree the API returns. An unreadable
+      # listing yields no evidence, so the gates run: it never admits a tree.
+      - name: Collect CI evidence
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CI_WORKFLOW: ci.yml
+          EVIDENCE: ${{ runner.temp }}/release-ci-evidence.tsv
+        shell: bash
+        run: |
+          set -euo pipefail
+          : > "${EVIDENCE}"
+          for candidate in $(git rev-parse HEAD HEAD^@ | sort -u); do
+            if ! runs="$(gh api "repos/${REPOSITORY}/actions/workflows/${CI_WORKFLOW}/runs?head_sha=${candidate}&per_page=100" \
+                --jq '.workflow_runs[] | [.id, .event, (.conclusion // ""), (.head_repository.full_name // ""), .head_sha, (.display_title | split(" ") | last)] | @tsv')"; then
+              echo "::warning::CI runs of ${candidate} are unreadable; they prove nothing"
+              continue
+            fi
+            while IFS=$'\t' read -r run event conclusion repository head title; do
+              [ -n "${run}" ] || continue
+              [ "${conclusion}" = "success" ] && [ "${repository}" = "${REPOSITORY}" ] || continue
+              tested="${head}"
+              [ "${event}" = "push" ] || tested="${title}"
+              [[ "${tested}" =~ ^[0-9a-f]{40}$ ]] || continue
+              tested_tree="$(gh api "repos/${REPOSITORY}/git/commits/${tested}" --jq .tree.sha)" || continue
+              printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${run}" "${event}" "${conclusion}" \
+                "${repository}" "${tested}" "${tested_tree}" >> "${EVIDENCE}"
+            done <<< "${runs}"
+          done
+      # Admit only a successful same-repository push or pull_request run that
+      # validated a full commit SHA with this exact tree. A fork, failed,
+      # cancelled or diverged run proves nothing; the gates then run here.
+      - name: Admit CI proof
+        id: proof
+        if: github.event_name == 'push'
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVIDENCE: ${{ runner.temp }}/release-ci-evidence.tsv
+        shell: bash
+        run: |
+          set -euo pipefail
+          tree="$(git rev-parse "HEAD^{tree}")"
+          proof=""
+          while IFS=$'\t' read -r run event conclusion repository tested tested_tree; do
+            [ "${conclusion}" = "success" ] || continue
+            [ "${repository}" = "${REPOSITORY}" ] || continue
+            case "${event}" in
+              push | pull_request) ;;
+              *) continue ;;
+            esac
+            [[ "${tested}" =~ ^[0-9a-f]{40}$ ]] || continue
+            [ "${tested_tree}" = "${tree}" ] || continue
+            proof="${run}"
+            break
+          done < "${EVIDENCE}"
+          if [ -n "${proof}" ]; then
+            printf 'proven=true\nproof_run=%s\n' "${proof}" >> "${GITHUB_OUTPUT}"
+            echo "::notice::CI run ${proof} validated tree ${tree}; Release reuses it"
+          else
+            printf 'proven=false\nproof_run=\n' >> "${GITHUB_OUTPUT}"
+            echo "::notice::No successful same-repository CI validated tree ${tree}; Release runs the gates"
+          fi
 
   candidate-ci:
     name: Validate exact release candidate
     needs: identity
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && needs.identity.outputs.proven != 'true')
     permissions:
 
       contents: read
@@ -106,8 +179,9 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.identity.result == 'success' &&
           needs.identity.outputs.release_commit == 'false' &&
-          ((github.event_name == 'workflow_run' && needs.candidate-ci.result == 'skipped') ||
-           (github.event_name == 'workflow_dispatch' && needs.candidate-ci.result == 'success')) }}
+          (needs.candidate-ci.result == 'success' ||
+           (github.event_name == 'push' && needs.identity.outputs.proven == 'true' &&
+            needs.candidate-ci.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -125,9 +199,8 @@ jobs:
       - name: Checkout
         if: >-
           github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'workflow_run' &&
-           github.event.workflow_run.head_repository.full_name == github.repository &&
-           github.event.workflow_run.head_sha == needs.identity.outputs.ref)
+          (github.event_name == 'push' &&
+           github.sha == needs.identity.outputs.ref)
         uses: actions/checkout@v7
         with:
           repository: ${{ github.repository }}
@@ -139,7 +212,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      # Why: the cache keeps Mise's installs and downloads but never its shims.
+      # Select direct children. Archiving either parent would recursively
+      # include excluded entries. Keep uv's built wheels and skip Git clones.
+      # The cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
       # one warning per tool); Mise regenerates the shims from mise.lock.
@@ -162,8 +237,9 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.cache/uv
-            ~/.local/share/mise
+            ~/.cache/uv/*
+            !~/.cache/uv/git-v*
+            ~/.local/share/mise/*
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
@@ -212,9 +288,8 @@ jobs:
       - name: Checkout release commit
         if: >-
           github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'workflow_run' &&
-           github.event.workflow_run.head_repository.full_name == github.repository &&
-           github.event.workflow_run.head_sha == needs.identity.outputs.ref)
+          (github.event_name == 'push' &&
+           github.sha == needs.identity.outputs.ref)
         uses: actions/checkout@v7
         with:
           repository: ${{ github.repository }}
@@ -225,7 +300,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      # Why: the cache keeps Mise's installs and downloads but never its shims.
+      # Select direct children. Archiving either parent would recursively
+      # include excluded entries. Keep uv's built wheels and skip Git clones.
+      # The cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
       # one warning per tool); Mise regenerates the shims from mise.lock.
@@ -248,8 +325,9 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.cache/uv
-            ~/.local/share/mise
+            ~/.cache/uv/*
+            !~/.cache/uv/git-v*
+            ~/.local/share/mise/*
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 

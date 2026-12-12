@@ -82,54 +82,71 @@ class ExamplesFlextProtocolsEx04:
     class CreateUser(_CommandEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        command_type: t.NonEmptyStr
+        event_type: str
         username: str
 
     @runtime_checkable
     class GetUser(_QueryEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        query_type: str | None
+        event_type: str
         username: str
 
     @runtime_checkable
     class DeleteUser(_CommandEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        command_type: t.NonEmptyStr
+        event_type: str
         username: str
 
     @runtime_checkable
     class FailingDelete(_CommandEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        command_type: t.NonEmptyStr
+        event_type: str
         username: str
 
     @runtime_checkable
     class AutoCommand(_CommandEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        command_type: t.NonEmptyStr
+        event_type: str
         payload: str
 
     @runtime_checkable
     class Ping(_CommandEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        command_type: t.NonEmptyStr
+        event_type: str
         value: str
 
     @runtime_checkable
     class UnknownQuery(_QueryEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        query_type: str | None
+        event_type: str
         payload: str
 
     @runtime_checkable
     class UserCreated(_EventEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        event_type: str
+        aggregate_id: str
         username: str
 
     @runtime_checkable
     class NoSubscriberEvent(_EventEnvelope, Protocol):
         """Structural data contract projected from the owning model."""
 
+        event_type: str
         marker: str
 
 
