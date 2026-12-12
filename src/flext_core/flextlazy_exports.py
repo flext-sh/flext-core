@@ -70,8 +70,14 @@ class FlextLazyExports(FlextLazyBootstrap):
             value: t.ModuleGlobalValue = getattr(mod, attr)
         except AttributeError as exc:
             if isinstance(entry, str) and module_path.rsplit(".", 1)[-1] == name:
-                if not forwarding and not self._module_is_initializing(mod):
-                    module_globals[name] = mod
+                if self._module_is_initializing(mod):
+                    # The module that would serve the attribute is still
+                    # executing: never publish it in place of the value.
+                    return cast(
+                        "t.ModuleGlobalValue",
+                        FlextLazyForward(module_path, (attr,)),
+                    )
+                module_globals[name] = mod
                 return mod
             if forwarding or self._module_is_initializing(mod):
                 # A circular read: forward it to the finished module.
