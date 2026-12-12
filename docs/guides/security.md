@@ -1,32 +1,17 @@
 <!-- AUTO-GENERATED FILE — regenerate through `make check` from the workspace root. -->
 <!-- Source of truth: `<workspace-root>/docs/guides/security.md`; adjust that workspace source, never this member projection. -->
+<!-- Projection digest: sha256:9136d546a8cbf5db2d4098398eb1abd2bc424cbd9a401bf6684c6ddc31f152d8; a hand edit fails make check. -->
 
 # flext-core - Security Guide
 
-> Project profile: `flext-core`
-
 <!-- TOC START -->
-
-- [Dependabot vulnerability governance](#dependabot-vulnerability-governance)
 
 <!-- TOC END -->
 
-Security practices are governed by project-specific policies and central architecture
-ADRs.
+> Project profile: `flext-core`
 
-Primary references:
+This guide is maintained once in the FLEXT workspace and is not copied into members.
+Read it on the branch this project integrates on:
 
-- `docs/architecture/adr/README.md`
-- `docs/architecture/baseline-v0.13.0.md`
-- `docs/reports/dependabot-alerts-2026-06-24.md`
-
-## Dependabot vulnerability governance
-
-- The official security alert inventory is at:
-  - `docs/reports/dependabot-alerts-2026-06-24.md`
-- The current plan covers three fronts:
-  - inventory alerts by severity and package,
-  - group remediations into waves (critical/high first),
-  - expand Dependabot to track Python modules with `pyproject.toml` in the monorepo.
-- Security execution must record evidence per action (alert, fix commit, and closure
-  status) in the bead tracker, without closing without a trail.
+[Security
+Guide](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/guides/security.md)
