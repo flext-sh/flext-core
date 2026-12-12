@@ -7,15 +7,11 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import importlib
-import inspect
 import sys
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from importlib.util import resolve_name
 from types import ModuleType
-from typing import TYPE_CHECKING, override
-
-if TYPE_CHECKING:
-    from types import FrameType
+from typing import override
 
 
 class FlextLazyForward(ModuleType):
@@ -330,36 +326,18 @@ class FlextLazyBootstrap:
     def _module_is_initializing(module: ModuleType) -> bool:
         """Return whether this thread is still executing ``module``'s body.
 
-        ``importlib.import_module`` waits on the per-module import lock while
-        another thread initializes a module, so the only partial module it can
-        hand back is one this thread is importing (a circular import). That
-        state is public runtime data: a ``<module>`` code frame on the current
-        stack whose globals are the module namespace.
+        The live import state answers in constant time: CPython marks the
+        module spec as initializing while its body runs, and
+        ``importlib.import_module`` waits on the per-module import lock for
+        every other thread, so an initializing spec is this thread's own
+        partial import. ``FlextLazyForward.module_in_flight`` is the single
+        owner of that private read.
 
         Returns:
             Whether this thread is still executing ``module``'s body.
 
-        Raises:
-            RuntimeError: If flext_core lazy exports require interpreter stack frames
-                (inspect.currentframe() returned None; CPython is required).
-
         """
-        frame: FrameType | None = inspect.currentframe()
-        if frame is None:
-            msg = (
-                "flext_core lazy exports require interpreter stack frames "
-                "(inspect.currentframe() returned None; CPython is required)"
-            )
-            raise RuntimeError(msg)
-        namespace = vars(module)
-        try:
-            while frame is not None:
-                if frame.f_code.co_name == "<module>" and frame.f_globals is namespace:
-                    return True
-                frame = frame.f_back
-            return False
-        finally:
-            del frame
+        return FlextLazyForward.module_in_flight(module.__name__)
 
     def load(self, module_path: str) -> ModuleType:
         """Import ``module_path`` once and reuse it from the module cache.
