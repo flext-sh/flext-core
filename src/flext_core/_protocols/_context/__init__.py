@@ -18,27 +18,17 @@ if TYPE_CHECKING:
     from flext_core._protocols._context.tokens import FlextProtocolsContextTokens
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextProtocolsContextData": ".data",
+    "FlextProtocolsContextExport": ".export",
+    "FlextProtocolsContextScope": ".scope",
+    "FlextProtocolsContextTokens": ".tokens",
+}
+__all__ = (
     "FlextProtocolsContextData",
     "FlextProtocolsContextExport",
     "FlextProtocolsContextScope",
     "FlextProtocolsContextTokens",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextProtocolsContextData": ".data",
-        "FlextProtocolsContextExport": ".export",
-        "FlextProtocolsContextScope": ".scope",
-        "FlextProtocolsContextTokens": ".tokens",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextProtocolsContextData",
-        "FlextProtocolsContextExport",
-        "FlextProtocolsContextScope",
-        "FlextProtocolsContextTokens",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

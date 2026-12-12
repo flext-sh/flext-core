@@ -23,25 +23,21 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextProtocolsContextScopeFlextmodelscontextscopePart01": (
+        ".flextmodelscontextscope_part_01"
+    ),
+    "FlextProtocolsContextScopeFlextmodelscontextscopePart02": (
+        ".flextmodelscontextscope_part_02"
+    ),
+    "FlextProtocolsContextScopeFlextmodelscontextscopePart03": (
+        ".flextmodelscontextscope_part_03"
+    ),
+}
+__all__ = (
     "FlextProtocolsContextScopeFlextmodelscontextscopePart01",
     "FlextProtocolsContextScopeFlextmodelscontextscopePart02",
     "FlextProtocolsContextScopeFlextmodelscontextscopePart03",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextProtocolsContextScopeFlextmodelscontextscopePart01": (
-            ".flextmodelscontextscope_part_01"
-        ),
-        "FlextProtocolsContextScopeFlextmodelscontextscopePart02": (
-            ".flextmodelscontextscope_part_02"
-        ),
-        "FlextProtocolsContextScopeFlextmodelscontextscopePart03": (
-            ".flextmodelscontextscope_part_03"
-        ),
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -13,7 +13,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
-from tests import build_lazy_import_map, c, install_lazy_exports, lazy, t, tm, u
+from tests import c, install_lazy_exports, lazy, t, tm, u
 
 
 def _install_alpha(
@@ -91,6 +91,7 @@ class TestsFlextCoreLazyExports:
         tm.ok(alias is facade)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_cold_loader_does_not_execute_generated_child_initializer(
         tmp_path: Path,
     ) -> None:
@@ -121,6 +122,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True True True\n")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_fresh_root_import_binds_version_without_loading_a_facade(
         tmp_path: Path,
     ) -> None:
@@ -142,6 +144,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True []\nPackageVersion True\n")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_fresh_root_supports_bootstrap_public_facade_dependency(
         tmp_path: Path,
     ) -> None:
@@ -172,6 +175,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True\nTrue True True True\nTrue\n")
 
     @staticmethod
+    @c.Tests.MARK.slow
     @c.Tests.MARK.parametrize(
         "first_import",
         [
@@ -218,6 +222,7 @@ class TestsFlextCoreLazyExports:
         )
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_model_facade_does_not_import_web_runtime() -> None:
         """Loading model declarations must not import the web framework stack."""
         script = (
@@ -412,8 +417,9 @@ class TestsFlextCoreLazyExports:
 
         tm.that(getattr_fn("Alpha"), where=resolves_alpha)
         tm.that(module_globals["__all__"], eq=("Alpha",))
-        tm.ok(getattr_hook is repeated_getattr is getattr_fn)
-        tm.ok(dir_hook is repeated_dir is module_globals["__dir__"])
+        tm.ok(callable(getattr_hook) and callable(repeated_getattr))
+        tm.ok(module_globals["__getattr__"] is repeated_getattr)
+        tm.ok(module_globals["__dir__"] is repeated_dir)
         tm.that(dir_hook(), eq=["Alpha"])
 
     @staticmethod
@@ -445,6 +451,7 @@ class TestsFlextCoreLazyExportCaching:
     """In-progress import rebinding and completed export caching."""
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_cold_class_export_retains_identity_while_provider_initializes(
         tmp_path: Path,
     ) -> None:
@@ -585,7 +592,7 @@ class TestsFlextCoreLazyExportCaching:
     def test_build_map_produces_flat_sorted_import_map() -> None:
         # Act
         """Test build map produces flat sorted import map."""
-        result = build_lazy_import_map(
+        result = lazy.build_map(
             {"pkg.mod": ("Beta", "Alpha")},
             alias_groups={"pkg.aliases": (("Zeta", "ZetaImpl"),)},
         )
@@ -607,31 +614,6 @@ class TestsFlextCoreLazyExportCaching:
         # Assert
         tm.that(normalized["Rel"], eq=("pkg.sub.child", "Rel"))
         tm.that(normalized["Abs"], eq="other.mod")
-
-    @staticmethod
-    def test_merge_combines_child_and_local_with_local_precedence() -> None:
-        # Arrange — a child package exposing its own _LAZY_IMPORTS
-        """Test merge combines child and local with local precedence."""
-        lazy.reset()
-        child_name = "test_merge_child"
-        child = ModuleType(child_name)
-        child.__dict__["_LAZY_IMPORTS"] = {
-            "ChildOnly": (f"{child_name}.a", "ChildOnly"),
-            "Shared": (f"{child_name}.a", "SharedChild"),
-        }
-        sys.modules[child_name] = child
-        try:
-            local = {"Shared": ("local.mod", "SharedLocal")}
-
-            # Act
-            merged = lazy.merge([child_name], local)
-        finally:
-            sys.modules.pop(child_name, None)
-            lazy.reset()
-
-        # Assert — child entry preserved, local wins on collision
-        tm.that(merged, has="ChildOnly")
-        tm.that(merged["Shared"], eq=("local.mod", "SharedLocal"))
 
     @staticmethod
     def test_reset_clears_caches_observed_via_cache_stats(

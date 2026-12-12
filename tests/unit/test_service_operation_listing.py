@@ -1,4 +1,4 @@
-"""Bytecode listing of service operations, ``u.service_operation_listing``.
+"""Service-operation listing read from the real loaded class.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -19,20 +19,20 @@ if TYPE_CHECKING:
 
 
 class TestsFlextCoreServiceOperationListing:
-    """The listing equals the execution level and never imports the service."""
+    """The listing equals the execution level and comes from the real class."""
 
     @staticmethod
-    def test_listing_matches_operations_without_import(
+    def test_listing_matches_operations_of_the_loaded_class(
         fixture_tree: p.Tests.FixtureTree,
         tmp_path: Path,
     ) -> None:
-        """Names and summaries match ``u.service_operations``; module stays unloaded."""
+        """Names and summaries match ``u.service_operations``; the owner is imported."""
         package = f"service_listing_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-service-listing", destination=tmp_path / package)
         module_path = f"{package}.service"
         with tm.scope(python_paths=[str(tmp_path)]):
             listing = u.service_operation_listing(module_path, "ListingService")
-            tm.fail(module_path in sys.modules)
+            tm.ok(module_path in sys.modules)
             service = importlib.import_module(module_path).ListingService
             live = u.service_operations(service)
             tm.that(
@@ -64,14 +64,12 @@ class TestsFlextCoreServiceOperationListing:
         service: str,
         names: list[str],
     ) -> None:
-        """Facade-subscripted bases decode; decorated non-operations are dropped."""
+        """Facade-subscripted bases resolve; decorated non-operations are dropped."""
         package = f"service_listing_{tmp_path.name.replace('-', '_')}"
         fixture_tree("lazy-service-listing", destination=tmp_path / package)
         module_path = f"{package}.{module}"
         with tm.scope(python_paths=[str(tmp_path)]):
             listing = u.service_operation_listing(module_path, service)
-            tm.fail(module_path in sys.modules)
-            tm.fail(f"{package}.facade_service" in sys.modules)
             live = u.service_operations(
                 getattr(importlib.import_module(module_path), service),
             )
@@ -80,3 +78,6 @@ class TestsFlextCoreServiceOperationListing:
                 [(o.name, o.summary) for o in listing],
                 eq=[(o.name, o.summary) for o in live],
             )
+
+
+__all__: list[str] = ["TestsFlextCoreServiceOperationListing"]

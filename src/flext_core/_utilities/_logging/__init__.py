@@ -36,7 +36,19 @@ if TYPE_CHECKING:
     from flext_core._utilities._logging.stream import FlextUtilitiesLoggingStream
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextUtilitiesLoggingAsyncWriter": ".async_writer",
+    "FlextUtilitiesLoggingBoundLogger": ".bound_logger",
+    "FlextUtilitiesLoggingComposition": ".composition",
+    "FlextUtilitiesLoggingContextBinding": ".context",
+    "FlextUtilitiesLoggingExceptionInfo": ".exception_info",
+    "FlextUtilitiesLoggingHandlers": ".handlers",
+    "FlextUtilitiesLoggingLevels": ".levels",
+    "FlextUtilitiesLoggingProcessors": ".processors",
+    "FlextUtilitiesLoggingState": ".state",
+    "FlextUtilitiesLoggingStream": ".stream",
+}
+__all__ = (
     "FlextUtilitiesLoggingAsyncWriter",
     "FlextUtilitiesLoggingBoundLogger",
     "FlextUtilitiesLoggingComposition",
@@ -49,29 +61,4 @@ __all__: tuple[str, ...] = (
     "FlextUtilitiesLoggingStream",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextUtilitiesLoggingAsyncWriter": ".async_writer",
-        "FlextUtilitiesLoggingBoundLogger": ".bound_logger",
-        "FlextUtilitiesLoggingComposition": ".composition",
-        "FlextUtilitiesLoggingContextBinding": ".context",
-        "FlextUtilitiesLoggingExceptionInfo": ".exception_info",
-        "FlextUtilitiesLoggingHandlers": ".handlers",
-        "FlextUtilitiesLoggingLevels": ".levels",
-        "FlextUtilitiesLoggingProcessors": ".processors",
-        "FlextUtilitiesLoggingState": ".state",
-        "FlextUtilitiesLoggingStream": ".stream",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextUtilitiesLoggingComposition",
-        "FlextUtilitiesLoggingContextBinding",
-        "FlextUtilitiesLoggingExceptionInfo",
-        "FlextUtilitiesLoggingHandlers",
-        "FlextUtilitiesLoggingLevels",
-        "FlextUtilitiesLoggingProcessors",
-        "FlextUtilitiesLoggingState",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

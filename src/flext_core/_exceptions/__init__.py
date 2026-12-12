@@ -21,7 +21,16 @@ if TYPE_CHECKING:
     from flext_core._exceptions.violations import FlextExceptionsViolations
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextExceptionsBase": ".base",
+    "FlextExceptionsFactories": ".factories",
+    "FlextExceptionsHelpers": ".helpers",
+    "FlextExceptionsMetrics": ".metrics",
+    "FlextExceptionsTemplate": ".template",
+    "FlextExceptionsTypes": ".exception_types",
+    "FlextExceptionsViolations": ".violations",
+}
+__all__ = (
     "FlextExceptionsBase",
     "FlextExceptionsFactories",
     "FlextExceptionsHelpers",
@@ -31,17 +40,4 @@ __all__: tuple[str, ...] = (
     "FlextExceptionsViolations",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextExceptionsBase": ".base",
-        "FlextExceptionsFactories": ".factories",
-        "FlextExceptionsHelpers": ".helpers",
-        "FlextExceptionsMetrics": ".metrics",
-        "FlextExceptionsTemplate": ".template",
-        "FlextExceptionsTypes": ".exception_types",
-        "FlextExceptionsViolations": ".violations",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
