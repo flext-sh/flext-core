@@ -228,7 +228,7 @@ class FlextProtocolsService:
             ...
 
     @runtime_checkable
-    class ServiceRuntime(FlextProtocolsPydantic.BaseModel, Protocol):
+    class ServiceRuntime(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -262,7 +262,7 @@ class FlextProtocolsService:
             ...
 
     @runtime_checkable
-    class RuntimeBootstrapOptions(FlextProtocolsPydantic.BaseModel, Protocol):
+    class RuntimeBootstrapOptions(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
