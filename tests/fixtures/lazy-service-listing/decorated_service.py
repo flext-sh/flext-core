@@ -46,6 +46,7 @@ class DecoratedService(s[bool]):
         """Read the job."""
         return r[bool].ok(value=True)
 
+    @h.query()
     def plain(self) -> p.Result[bool]:
         """Run plainly."""
         return r[bool].ok(value=True)
