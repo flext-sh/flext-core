@@ -139,7 +139,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      # Why: the cache keeps Mise's installs and downloads but never its shims.
+      # Select direct children. Archiving either parent would recursively
+      # include excluded entries. Keep uv's built wheels and skip Git clones.
+      # The cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
       # one warning per tool); Mise regenerates the shims from mise.lock.
@@ -162,8 +164,9 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.cache/uv
-            ~/.local/share/mise
+            ~/.cache/uv/*
+            !~/.cache/uv/git-v*
+            ~/.local/share/mise/*
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
@@ -225,7 +228,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      # Why: the cache keeps Mise's installs and downloads but never its shims.
+      # Select direct children. Archiving either parent would recursively
+      # include excluded entries. Keep uv's built wheels and skip Git clones.
+      # The cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
       # one warning per tool); Mise regenerates the shims from mise.lock.
@@ -248,8 +253,9 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.cache/uv
-            ~/.local/share/mise
+            ~/.cache/uv/*
+            !~/.cache/uv/git-v*
+            ~/.local/share/mise/*
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 

@@ -35,13 +35,6 @@ class FlextUtilitiesPydantic(
 ):
     """Runtime utilities: field helpers, validators, type adapters, JSON handlers.
 
-    # Pydantic-settings lazy adapter (PEP 562: loads only on access to u)
-    BaseSettings = pydantic_settings.BaseSettings
-    EnvSettingsSource = pydantic_settings.EnvSettingsSource
-    SettingsConfigDict = pydantic_settings.SettingsConfigDict
-    ForceDecode = pydantic_settings.ForceDecode
-
-
     Extends the models pydantic part (same re-exports, one lineage): the
     facade collision law sees a single declaring root per pydantic name.
 
