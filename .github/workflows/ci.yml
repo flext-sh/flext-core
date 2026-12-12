@@ -101,7 +101,9 @@ jobs:
       # Why: the same pair keeps the locked Mise tool storage, so
       # a cold runner never re-downloads the pinned tarballs, where a network
       # blip failed setup.
-      # Why: the cache keeps Mise's installs and downloads but never its shims.
+      # Select direct children. Archiving either parent would recursively
+      # include excluded entries. Keep uv's built wheels and skip Git clones.
+      # The cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
       # one warning per tool); Mise regenerates the shims from mise.lock.
@@ -124,8 +126,9 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.cache/uv
-            ~/.local/share/mise
+            ~/.cache/uv/*
+            !~/.cache/uv/git-v*
+            ~/.local/share/mise/*
             !~/.local/share/mise/shims
           key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
@@ -203,18 +206,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-
-      # The lock-hash key is immutable: save only when the exact key missed,
-      # after a failing gate as well, so the next run starts warm.
       - name: Save tool caches
-        # Native cache action access mode remains authoritative before upload.
-        # Only branch pushes and explicit dispatch publish. A pull request
-        # restores only: its entry is scoped to refs/pull/N/merge, visible to no
-        # other ref, so saving it stored one ~700 MB copy of the same lock state
-        # per PR until the repository quota evicted the integration branch's
-        # entry. An exact hit already holds this lock state: save only on a miss.
+        # Only direct CI pushes populate shared locks. A reusable invocation
+        # inherits its caller's event, even when that event is a push.
         if: >-
-          ${{ always() && !cancelled() && steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true' && steps.tool-cache.outputs.cache-primary-key != '' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')) || github.event_name == 'workflow_dispatch') }}
+          ${{ success() && github.event_name == 'push' && github.ref_type == 'branch' &&
+              github.workflow_ref == format('{0}/.github/workflows/ci.yml@{1}', github.repository, github.ref) &&
+              inputs.ref == '' &&
+              (github.ref_name == '0.12.0-dev' || github.ref_name == github.event.repository.default_branch) &&
+              steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true' &&
+              steps.tool-cache.outputs.cache-primary-key != '' }}
         uses: actions/cache/save@v6
         with:
           path: |
@@ -224,8 +225,9 @@ jobs:
             .pyrefly_cache
             .benchmarks
             .hypothesis
-            ~/.cache/uv
-            ~/.local/share/mise
+            ~/.cache/uv/*
+            !~/.cache/uv/git-v*
+            ~/.local/share/mise/*
             !~/.local/share/mise/shims
           key: ${{ steps.tool-cache.outputs.cache-primary-key }}
 

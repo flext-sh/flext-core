@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from flext_core.decorators import FlextDecoratorsRuntime, d
     from flext_core.dispatcher import FlextDispatcher
     from flext_core.exceptions import FlextExceptions, e
-    from flext_core.flextlazy_bootstrap import FlextLazyBootstrap
+    from flext_core.flextlazy_bootstrap import FlextLazyBootstrap, FlextLazyForward
     from flext_core.flextlazy_exports import FlextLazyExports
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
     from flext_core.handlers import FlextHandlers, h
@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from flext_core.registry import FlextRegistry
     from flext_core.result import FlextResult, r
     from flext_core.service import FlextService, s
+    from flext_core.settings_config import FlextSettingsConfig
     from flext_core.typings import FlextTypes, t
     from flext_core.utilities import FlextUtilities, u
 
@@ -63,6 +64,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextHandlers": ".handlers",
     "FlextLazyBootstrap": ".flextlazy_bootstrap",
     "FlextLazyExports": ".flextlazy_exports",
+    "FlextLazyForward": ".flextlazy_bootstrap",
     "FlextMixins": ".mixins",
     "FlextModels": ".models",
     "FlextProtocols": ".protocols",
@@ -70,6 +72,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextResult": ".result",
     "FlextService": ".service",
     "FlextSettings": "._settings",
+    "FlextSettingsConfig": ".settings_config",
     "FlextStrictYamlConfigSource": ".config_sources",
     "FlextTypes": ".typings",
     "FlextTypingNativeExport": ".flextlazy_native_export",
@@ -115,6 +118,7 @@ __all__ = (
     "FlextHandlers",
     "FlextLazyBootstrap",
     "FlextLazyExports",
+    "FlextLazyForward",
     "FlextMixins",
     "FlextModels",
     "FlextProtocols",
@@ -122,6 +126,7 @@ __all__ = (
     "FlextResult",
     "FlextService",
     "FlextSettings",
+    "FlextSettingsConfig",
     "FlextStrictYamlConfigSource",
     "FlextTypes",
     "FlextTypingNativeExport",
