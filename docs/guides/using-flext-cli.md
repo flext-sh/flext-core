@@ -44,7 +44,7 @@ Import the aliases used by each example from the public `flext_cli` package root
 ## Purpose
 
 - Define CLI commands as Pydantic models.
-- Let `FlextCliCli` convert model fields into Typer options.
+- Let `FlextCli` convert model fields into Typer options.
 - Keep output formatting, prompts, and runtime consistent across FLEXT CLI tools.
 
 ## Settings
@@ -59,7 +59,7 @@ settings = FlextCliSettings.fetch_global()
 ```
 
 If you need a project-specific subclass, extend `FlextSettings` (or `FlextCliSettings`)
-with `m.SettingsConfigDict`:
+with `SettingsConfigDict` (package lazy export):
 
 ```python
 from flext_core import FlextSettings, m
@@ -68,7 +68,7 @@ from flext_core import FlextSettings, m
 class FlextApiSettings(FlextSettings):
     """API settings read from ``FLEXT_API_*`` environment variables."""
 
-    model_config = m.SettingsConfigDict(env_prefix="FLEXT_API_", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="FLEXT_API_", extra="ignore")
 ```
 
 ## Model-driven command
@@ -76,7 +76,7 @@ class FlextApiSettings(FlextSettings):
 ```python
 from __future__ import annotations
 
-from flext_cli import FlextCliCli, FlextCliSettings, m, t
+from flext_cli import FlextCli, FlextCliSettings, m, t
 
 settings = FlextCliSettings.fetch_global()
 
@@ -101,30 +101,30 @@ def greet_handler(model: GreetInput) -> t.JsonValue:
     return {"message": message}
 
 
-command = FlextCliCli.model_command(
+command = FlextCli.model_command(
     model_cls=GreetInput,
     handler=greet_handler,
     settings=settings,
 )
-cli = FlextCliCli()
+cli = FlextCli.fetch_global()
 app = cli.create_app_with_common_params(name="greeting", help_text="Greeting commands")
 cli.register_command(app, name="greet", help_text="Build a greeting", command=command)
 ```
 
 **Common mistakes to avoid:**
 
-- `FlextCliCli.build_model_command(...)` does not exist; use
-  `FlextCliCli.model_command(...)`.
+- `FlextCli.build_model_command(...)` does not exist; use
+  `FlextCli.model_command(...)`.
 - `m.CliInput` / `m.CliOutput` do not exist; use plain `m.BaseModel` subclasses.
 
 ## Testing a command
 
-Use `FlextCliCli.invoke_app` with the adapter-owned application, not Typer's `CliRunner`
+Use `FlextCli.invoke_app` with the adapter-owned application, not Typer's `CliRunner`
 directly. This independent example constructs and invokes a real model-backed command;
 handlers return their value but do not automatically print it.
 
 ```python
-from flext_cli import FlextCliCli
+from flext_cli import FlextCli
 from tests import c, m, tm
 
 
@@ -141,7 +141,7 @@ def greet_handler(model: GreetInput) -> str:
 
 def test_greet_command() -> None:
     """The registered greeting command exits successfully."""
-    cli = FlextCliCli()
+    cli = FlextCli.fetch_global()
     app = cli.create_app_with_common_params(
         name="greeting",
         help_text="Greeting commands",
@@ -224,3 +224,5 @@ greeting = greet_handler(GreetInput(name="Ada"))  # "Hello, Ada!"
 
 - `flext-cli/src/flext_cli/services/cli.py`
 - Generated flext-core API reference
+
+<!-- Revision: 1.1 | 2026-12-08 | Marlon Costa <marlon.costa@datacosmos.com.br> | Datacosmos -->

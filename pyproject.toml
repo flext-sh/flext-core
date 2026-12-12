@@ -89,7 +89,6 @@ dev = [
   "pytest-markdown-docs",
   "pytest-randomly>=4.1.0",
   "pytest-reportlog",
-  "pytest-testmon>=2.2.0",
   "pytest-timeout",
   "pytest-xdist",
   "platformdirs>=4.12.0",
@@ -112,6 +111,7 @@ dev = [
   "yamlfix>=1.19.1",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
   "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
+  "pytest-testmon>=2.2.0",
   "types-cachetools>=7.0.0.20260713",
   "types-cffi>=2.1.0.20260827",
   "types-click>=7.1.8",
@@ -331,12 +331,6 @@ unused-coroutine = "error"
 unused-ignore = "error"
 variance-mismatch = "error"
 
-[[tool.pyrefly.sub-config]]
-matches = "**/__init__.py"
-
-[tool.pyrefly.sub-config.errors]
-unresolvable-dunder-all = "ignore"
-
 [tool.pytest.ini_options]
 addopts = [
   "--benchmark-disable",
@@ -508,7 +502,6 @@ split-on-trailing-comma = false
   "line-too-long",
 ]
 "tests/**/*.py" = ["assert"]
-"**/__init__.py" = ["unused-import"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

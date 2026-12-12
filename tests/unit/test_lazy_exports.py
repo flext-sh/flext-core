@@ -305,6 +305,24 @@ class TestsFlextCoreLazyExports:
         tm.that(dir_fn(), eq=["Alpha"])
 
     @staticmethod
+    def test_install_keeps_declared_dunder_all(
+        registered_alpha_module: tuple[str, type],
+    ) -> None:
+        """A package's literal ``__all__`` stays its published surface."""
+        module_name, _ = registered_alpha_module
+        package_name = module_name.rpartition(".")[0]
+        module_globals: t.ModuleGlobals = vars(sys.modules[package_name])
+        module_globals["__all__"] = ("Alpha", "install_lazy_exports")
+
+        install_lazy_exports(
+            package_name, module_globals, {"Alpha": (module_name, "Alpha")}
+        )
+
+        tm.that(module_globals["__all__"], eq=("Alpha", "install_lazy_exports"))
+        dir_fn = cast("Callable[[], list[str]]", module_globals["__dir__"])
+        tm.that(dir_fn(), eq=["Alpha", "install_lazy_exports"])
+
+    @staticmethod
     def test_install_with_public_exports_filters_dunder_all(
         registered_alpha_module: tuple[str, type],
     ) -> None:
