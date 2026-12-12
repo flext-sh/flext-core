@@ -165,6 +165,10 @@ class FlextLazyExports(FlextLazyBootstrap):
         It reads and imports nothing; every export, class or module, resolves
         on its first access through ``get``.
 
+        The published ``__all__``/``__dir__`` surface is ``public_exports``
+        when given, else the package's own literal ``__all__`` (which may
+        name eager helpers outside the map), else the map's keys.
+
         Returns:
             The installed PEP 562 hooks.
 
@@ -172,8 +176,11 @@ class FlextLazyExports(FlextLazyBootstrap):
         normalized = self.normalize_map(module_name, lazy_imports)
         for name in normalized:
             module_globals.pop(name, None)
+        declared = module_globals.get("__all__")
         if public_exports is not None:
             names = tuple(dict.fromkeys(public_exports))
+        elif isinstance(declared, (tuple, list)):
+            names = tuple(dict.fromkeys(str(name) for name in declared))
         else:
             names = tuple(normalized)
 
