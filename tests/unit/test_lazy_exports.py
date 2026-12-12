@@ -61,6 +61,45 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
         sys.modules.pop(module_name, None)
 
 
+@u.Tests.fixture
+def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
+    """Write a real package whose export names match its child module names.
+
+    The child module exposes attributes with the same names it is declared
+    under, exactly like a ``__version__`` module publishing ``__version__``.
+
+    Yields:
+        The package name to import.
+
+    """
+    lazy.reset()
+    package_name = "test_lazy_shadow_pkg"
+    package_dir = tmp_path / package_name
+    package_dir.mkdir()
+    (package_dir / "__init__.py").write_text(
+        "from flext_core import install_lazy_exports\n"
+        "install_lazy_exports(__name__, globals(), "
+        "{'shadow': '.shadow', 'title': '.shadow'})\n",
+        encoding="utf-8",
+    )
+    (package_dir / "shadow.py").write_text(
+        'shadow = "declared-shadow"\ntitle = "declared-title"\n',
+        encoding="utf-8",
+    )
+    sys.path.insert(0, str(tmp_path))
+    try:
+        yield package_name
+    finally:
+        sys.path.remove(str(tmp_path))
+        for name in [
+            name
+            for name in sys.modules
+            if name == package_name or name.startswith(f"{package_name}.")
+        ]:
+            sys.modules.pop(name)
+        lazy.reset()
+
+
 class TestsFlextCoreLazyExports:
     """Behavioral contract: what the lazy export surface promises callers."""
 
@@ -380,6 +419,18 @@ class TestsFlextCoreLazyExports:
         finally:
             sys.modules.pop(target_name, None)
             sys.modules.pop(package_name, None)
+
+    @staticmethod
+    def test_declared_export_is_not_shadowed_by_its_loaded_submodule(
+        registered_shadowing_module: str,
+    ) -> None:
+        """An export keeps its declared value after a sibling loads its module."""
+        # Arrange — the child module is loaded through a sibling export first
+        package = lazy.load(registered_shadowing_module)
+        tm.that(package.title, eq="declared-title")
+
+        # Act / Assert — the same-named export is its attribute, never the module
+        tm.that(package.shadow, eq="declared-shadow")
 
     @staticmethod
     def test_installed_getattr_raises_attribute_error_for_unknown_name(

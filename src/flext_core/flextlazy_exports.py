@@ -92,7 +92,13 @@ class FlextLazyExports(FlextLazyBootstrap):
         module_name: str,
         lazy_imports: Mapping[str, str | tuple[str, str]],
     ) -> None:
-        """Remove eager child module attrs."""
+        """Remove eager child module attrs that shadow the declared exports.
+
+        The lazy map is the authority for the package's published names: an
+        imported child module bound under an exported name would shadow that
+        export forever, because attribute lookup never reaches ``__getattr__``.
+        A declared module export is restored by ``get`` when it is the value.
+        """
         current = sys.modules.get(module_name)
         if current is None:
             return
@@ -105,17 +111,8 @@ class FlextLazyExports(FlextLazyBootstrap):
                 continue
             sub = path[len(prefix) :].partition(".")[0]
             if sub and sub not in seen and isinstance(mod_dict.get(sub), ModuleType):
-                declared = lazy_imports.get(sub)
-                declared_path = (
-                    (declared if isinstance(declared, str) else declared[0])
-                    if declared is not None
-                    else None
-                )
-                if declared_path is not None and declared_path.startswith("."):
-                    declared_path = f"{module_name}{declared_path}"
-                if declared_path != f"{prefix}{sub}":
-                    seen.add(sub)
-                    mod_dict.pop(sub, None)
+                seen.add(sub)
+                mod_dict.pop(sub, None)
 
     def install(
         self,
