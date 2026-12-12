@@ -13,7 +13,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
-from tests import c, install_lazy_exports, lazy, t, tm, u
+from tests import c, install_lazy_exports, lazy, m, t, tm, u
 
 
 def _install_alpha(
@@ -59,6 +59,45 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
     finally:
         sys.modules.pop("test_lazy_pkg", None)
         sys.modules.pop(module_name, None)
+
+
+@u.Tests.fixture
+def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
+    """Write a real package whose export names match its child module names.
+
+    The child module exposes attributes with the same names it is declared
+    under, exactly like a ``__version__`` module publishing ``__version__``.
+
+    Yields:
+        The package name to import.
+
+    """
+    lazy.reset()
+    package_name = "test_lazy_shadow_pkg"
+    package_dir = tmp_path / package_name
+    package_dir.mkdir()
+    (package_dir / "__init__.py").write_text(
+        "from flext_core import install_lazy_exports\n"
+        "install_lazy_exports(__name__, globals(), "
+        "{'shadow': '.shadow', 'title': '.shadow'})\n",
+        encoding="utf-8",
+    )
+    (package_dir / "shadow.py").write_text(
+        'shadow = "declared-shadow"\ntitle = "declared-title"\n',
+        encoding="utf-8",
+    )
+    sys.path.insert(0, str(tmp_path))
+    try:
+        yield package_name
+    finally:
+        sys.path.remove(str(tmp_path))
+        for name in [
+            name
+            for name in sys.modules
+            if name == package_name or name.startswith(f"{package_name}.")
+        ]:
+            sys.modules.pop(name)
+        lazy.reset()
 
 
 class TestsFlextCoreLazyExports:
@@ -115,7 +154,9 @@ class TestsFlextCoreLazyExports:
             "print(namespace['__all__'] == (), namespace['__dir__']() == [], "
             "'flext_core._lazy_parts' not in sys.modules)\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
+        result = u.Cli.run(
+            [sys.executable, "-c", script], m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(result.value.stderr, eq="")
@@ -133,7 +174,9 @@ class TestsFlextCoreLazyExports:
             / "lazy-root-import"
             / "probe.py"
         )
-        result = u.Cli.run_raw([sys.executable, str(probe)], cwd=tmp_path)
+        result = u.Cli.run(
+            [sys.executable, str(probe)], m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(
             u.Cli.process_succeeded(result.value.outcome),
@@ -168,7 +211,9 @@ class TestsFlextCoreLazyExports:
             "from flext_cli import FlextCli\n"
             "print(bool(FlextCli))\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
+        result = u.Cli.run(
+            [sys.executable, "-c", script], m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(result.value.stderr, eq="")
@@ -212,7 +257,10 @@ class TestsFlextCoreLazyExports:
             "print('settings_type' not in dump "
             "and dump['settings_overrides'] is None)\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=Path.cwd())
+        result = u.Cli.run(
+            [sys.executable, "-c", script],
+            m.Cli.RunRequest(cwd=Path.cwd(), check=False),
+        )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(result.value.stderr, eq="")
@@ -234,7 +282,10 @@ class TestsFlextCoreLazyExports:
             "        print(name)\n"
         )
 
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=Path.cwd())
+        result = u.Cli.run(
+            [sys.executable, "-c", script],
+            m.Cli.RunRequest(cwd=Path.cwd(), check=False),
+        )
 
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.stdout, eq="True\n")
@@ -370,6 +421,18 @@ class TestsFlextCoreLazyExports:
             sys.modules.pop(package_name, None)
 
     @staticmethod
+    def test_declared_export_is_not_shadowed_by_its_loaded_submodule(
+        registered_shadowing_module: str,
+    ) -> None:
+        """An export keeps its declared value after a sibling loads its module."""
+        # Arrange — the child module is loaded through a sibling export first
+        package = lazy.load(registered_shadowing_module)
+        tm.that(package.title, eq="declared-title")
+
+        # Act / Assert — the same-named export is its attribute, never the module
+        tm.that(package.shadow, eq="declared-shadow")
+
+    @staticmethod
     def test_installed_getattr_raises_attribute_error_for_unknown_name(
         registered_alpha_module: tuple[str, type],
     ) -> None:
@@ -470,7 +533,7 @@ class TestsFlextCoreLazyExportCaching:
             "CACHED = 'Export' in vars(lazy_class_identity_probe)\n",
             encoding=c.DEFAULT_ENCODING,
         )
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             [
                 sys.executable,
                 "-c",
@@ -485,7 +548,7 @@ class TestsFlextCoreLazyExportCaching:
                     "print('class identity preserved')\n"
                 ),
             ],
-            cwd=tmp_path,
+            m.Cli.RunRequest(cwd=tmp_path, check=False),
         )
         observed = tm.ok(result)
         tm.that(observed.outcome.raw_return_code, eq=0, msg=observed.stderr)

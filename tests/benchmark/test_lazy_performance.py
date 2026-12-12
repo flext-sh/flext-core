@@ -52,10 +52,18 @@ print(json.dumps({
         """Record the lazy counters before and after one utility access."""
         project_root = Path(__file__).resolve().parents[2]
         output: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", self.PROBE],
-                cwd=project_root,
-                options=m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": project_root,
+                    "check": False,
+                }),
             ),
         )
         tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=output.stderr)
