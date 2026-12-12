@@ -59,7 +59,7 @@ class TestsFlextCoreLazyExportsMerge:
             "('pkg.alpha', ('pkg.alpha', 'Alpha')))\n"
         )
         result = u.Cli.run(
-            [sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=tmp_path)
+            [sys.executable, "-c", script], m.Cli.RunRequest(cwd=tmp_path, check=False)
         )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)

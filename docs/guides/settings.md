@@ -130,13 +130,15 @@ Subclass `FlextSettings` to define bounded domain settings; base fields are inhe
 ```python
 from __future__ import annotations
 
-from flext_core import FlextSettings, m
+from flext_core import FlextSettings, FlextSettingsConfig
 
 
 class DocsDemoSettings(FlextSettings):
     """Settings subclass with a demo-scoped env prefix."""
 
-    model_config = m.SettingsConfigDict(env_prefix="FLEXT_DOCS_DEMO_", extra="ignore")
+    model_config = FlextSettingsConfig.SettingsConfigDict(
+        env_prefix="FLEXT_DOCS_DEMO_", extra="ignore"
+    )
     feature_enabled: bool = True
 
 

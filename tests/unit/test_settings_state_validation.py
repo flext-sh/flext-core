@@ -10,7 +10,7 @@ from collections.abc import MutableMapping
 from typing import TYPE_CHECKING, ClassVar
 from uuid import UUID
 
-from tests import FlextSettings, c, m, t, tm, u
+from tests import FlextSettings, FlextSettingsConfig, c, m, t, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -197,8 +197,10 @@ class TestsFlextCoreSettingsStateValidation:
         """Shared and indexed AliasPaths resolve before field-name overrides."""
 
         class Owner(FlextSettings):
-            model_config: ClassVar[t.SettingsConfigDict] = m.SettingsConfigDict(
-                extra="forbid", populate_by_name=False
+            model_config: ClassVar[t.SettingsConfigDict] = (
+                FlextSettingsConfig.SettingsConfigDict(
+                    extra="forbid", populate_by_name=False
+                )
             )
             endpoint: str = m.Field(validation_alias=m.AliasPath("connection", "host"))
             port: int = m.Field(

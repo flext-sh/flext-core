@@ -54,11 +54,16 @@ print(json.dumps({
         output: p.Cli.CommandOutput = tm.ok(
             u.Cli.run(
                 [sys.executable, "-c", self.PROBE],
-                m.Cli.RunRequest(
-                    check=False,
-                    cwd=project_root,
-                    **dict(m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",))),
-                ),
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": project_root,
+                    "check": False,
+                }),
             ),
         )
         tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=output.stderr)
