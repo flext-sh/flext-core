@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_core._decorators._logging.payloads import FlextDecoratorsLoggingPayloads
 
 
-__all__: tuple[str, ...] = ("FlextDecoratorsLoggingPayloads",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextDecoratorsLoggingPayloads": ".payloads",
+}
+__all__ = ("FlextDecoratorsLoggingPayloads",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextDecoratorsLoggingPayloads": ".payloads"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

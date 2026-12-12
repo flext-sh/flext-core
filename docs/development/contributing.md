@@ -134,7 +134,7 @@ make setup
 1. **Make changes**: Implement your feature or fix
 1. **Write tests**: Add comprehensive tests
 1. **Update docs**: Update documentation if needed
-   1. **Run checks**: `make check` (lint + type-check + tests)
+    1. **Run checks**: `make check` (lint + type-check + tests)
 1. **Submit PR**: Create pull request with clear description
 
 ## Development Workflow

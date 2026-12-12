@@ -142,10 +142,10 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
             member_val = getattr(member, "value", None)
             if member_val is None:
                 continue
-            if str(member_val).lower() == value_str.lower():
+            if member_val.lower() == value_str.lower():
                 validated_member: T = FlextUtilitiesModel.validate_value(
                     target,
-                    str(member_val),
+                    member_val,
                 ).unwrap()
                 return validated_member
         raise ValueError(

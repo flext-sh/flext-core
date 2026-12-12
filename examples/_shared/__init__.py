@@ -16,11 +16,10 @@ if TYPE_CHECKING:
     from examples._shared.verification import ExamplesFlextShared
 
 
-__all__: tuple[str, ...] = ("ExamplesFlextShared", "ExamplesFlextSharedBase")
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "ExamplesFlextShared": ".verification",
+    "ExamplesFlextSharedBase": ".base",
+}
+__all__ = ("ExamplesFlextShared", "ExamplesFlextSharedBase")
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"ExamplesFlextShared": ".verification", "ExamplesFlextSharedBase": ".base"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

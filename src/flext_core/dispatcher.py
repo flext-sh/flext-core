@@ -19,7 +19,6 @@ class FlextDispatcher:
 
     def __init__(self) -> None:
         """Initialize an isolated route store and its publication lock."""
-        self.logger = u.fetch_logger(__name__)
         self._lock = Lock()
         self._routes: Mapping[str | None, tuple[p.DispatcherRouteEntry, ...]] = (
             MappingProxyType({})
@@ -48,8 +47,6 @@ class FlextDispatcher:
                         return u.execute_dispatcher_handler(
                             resolved_handler=resolved,
                             message=message,
-                            route_name=route,
-                            logger=self.logger,
                         )
         except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
             return r[t.JsonPayload].fail_op("dispatch message", exc)
@@ -82,8 +79,8 @@ class FlextDispatcher:
             return r[bool].fail_op("publish event", exc)
         return r[bool].ok(value=True)
 
+    @staticmethod
     def _publish_message(
-        self,
         message: p.Routable,
         routes: Mapping[str | None, tuple[p.DispatcherRouteEntry, ...]],
     ) -> p.Result[bool]:
@@ -116,8 +113,6 @@ class FlextDispatcher:
             result = u.execute_dispatcher_handler(
                 resolved_handler=resolved,
                 message=message,
-                route_name=route,
-                logger=self.logger,
             )
             if result.failure:
                 return r[bool].from_failure(result)

@@ -18,18 +18,10 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
-    "FlextProtocolsCqrsFlextmodelscqrsPart01",
-    "FlextProtocolsCqrsPagination",
-)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextProtocolsCqrsFlextmodelscqrsPart01": ".part_01",
+    "FlextProtocolsCqrsPagination": ".pagination",
+}
+__all__ = ("FlextProtocolsCqrsFlextmodelscqrsPart01", "FlextProtocolsCqrsPagination")
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextProtocolsCqrsFlextmodelscqrsPart01": ".part_01",
-        "FlextProtocolsCqrsPagination": ".pagination",
-    },
-    public_exports=__all__,
-    deferred_members=("FlextProtocolsCqrsPagination",),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

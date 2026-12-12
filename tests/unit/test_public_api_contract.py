@@ -24,10 +24,10 @@ from tests import (
     FlextCore,
     FlextSettings,
     FlextVersion,
-    build_lazy_import_map,
     c,
     e,
     install_lazy_exports,
+    lazy,
     p,
     r,
     t,
@@ -52,7 +52,7 @@ class TestsFlextCorePublicApiContract:
     @staticmethod
     def test_root_lazy_helpers_publish_a_consumer_export() -> None:
         """Generated consumers can compose lazy exports from the foundation root."""
-        build_map = build_lazy_import_map
+        build_map = lazy.build_map
         install = install_lazy_exports
         imports = build_map({"collections": ("Counter",)})
         namespace: t.ModuleGlobals = {"__name__": "flext_core_consumer"}
@@ -179,7 +179,11 @@ class TestsFlextCorePublicApiContract:
         # Arrange
         seen: list[str] = []
         # Act
-        result: p.Result[int] = r[int].fail("bad").tap_error(seen.append)
+        result: p.Result[int] = (
+            r[int]
+            .fail("bad")
+            .tap_error(lambda failure: seen.append(failure.error or ""))
+        )
         # Assert
         tm.that(seen, eq=["bad"])
         tm.that(result.failure is True, truth=True)

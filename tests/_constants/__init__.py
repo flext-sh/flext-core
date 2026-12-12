@@ -21,7 +21,16 @@ if TYPE_CHECKING:
     from tests._constants.services import TestsFlextConstantsServices
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextConstantsDomain": ".domain",
+    "TestsFlextConstantsEnums": ".enums",
+    "TestsFlextConstantsErrors": ".errors",
+    "TestsFlextConstantsFixtures": ".fixtures",
+    "TestsFlextConstantsOther": ".other",
+    "TestsFlextConstantsResult": ".result",
+    "TestsFlextConstantsServices": ".services",
+}
+__all__ = (
     "TestsFlextConstantsDomain",
     "TestsFlextConstantsEnums",
     "TestsFlextConstantsErrors",
@@ -31,26 +40,4 @@ __all__: tuple[str, ...] = (
     "TestsFlextConstantsServices",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextConstantsDomain": ".domain",
-        "TestsFlextConstantsEnums": ".enums",
-        "TestsFlextConstantsErrors": ".errors",
-        "TestsFlextConstantsFixtures": ".fixtures",
-        "TestsFlextConstantsOther": ".other",
-        "TestsFlextConstantsResult": ".result",
-        "TestsFlextConstantsServices": ".services",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "TestsFlextConstantsDomain",
-        "TestsFlextConstantsEnums",
-        "TestsFlextConstantsErrors",
-        "TestsFlextConstantsFixtures",
-        "TestsFlextConstantsOther",
-        "TestsFlextConstantsResult",
-        "TestsFlextConstantsServices",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

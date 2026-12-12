@@ -51,7 +51,6 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
                 metadata=m.Metadata(attributes={"channel": "example"}),
                 correlation_id="corr-base-1",
                 auto_correlation=False,
-                auto_log=False,
             ),
             operation="create",
         )
@@ -59,7 +58,6 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
         self.audit_check("base.message", base.message)
         self.audit_check("base.error_code", base.error_code)
         self.audit_check("base.correlation_id", base.correlation_id or "")
-        self.audit_check("base.auto_log", base.auto_log)
         self.audit_check(
             "base.meta.scope",
             str(base.metadata.attributes.get("scope") or ""),
@@ -78,7 +76,6 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
             "auto corr",
             error_code="E_AUTO",
             auto_correlation=True,
-            auto_log=False,
         )
         self.audit_check(
             "base.auto_corr.prefix",

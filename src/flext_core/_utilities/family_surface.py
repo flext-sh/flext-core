@@ -14,7 +14,7 @@ from collections.abc import Mapping, MutableMapping, Sequence
 from types import MappingProxyType
 from typing import cast
 
-from flext_core import c, lazy, normalize_lazy_imports
+from flext_core import c, lazy
 from flext_core._utilities import FlextUtilitiesProjectMetadata
 
 
@@ -145,22 +145,12 @@ class FlextUtilitiesFamilySurface:
             name,
             module_name,
         ) in FlextUtilitiesFamilySurface.family_discovery_candidates():
-            try:
-                module = lazy.load(module_name)
-            except ImportError:
-                # The requirement edge only nominates the member; the published
-                # contract is the structural proof. A member whose root package
-                # cannot be imported under any derivable name (an editable
-                # install whose RECORD names no top-level package, for one)
-                # publishes nothing this snapshot can read — it is not a
-                # surface failure, and one such member must not crash the
-                # derivation every other consumer relies on.
-                continue
+            module = lazy.load(module_name)
             published = getattr(module, "__all__", None)
             raw_map = vars(module).get("_LAZY_IMPORTS")
             if published is None or raw_map is None:
                 continue
-            normalized = normalize_lazy_imports(module.__name__, raw_map)
+            normalized = lazy.normalize_map(module.__name__, raw_map)
             snapshot.append((
                 name,
                 frozenset(published),
@@ -307,7 +297,7 @@ class FlextUtilitiesFamilySurface:
         published = vars(package).get("_LAZY_IMPORTS")
         if published is None:
             return ()
-        lazy_imports = normalize_lazy_imports(package.__name__, published)
+        lazy_imports = lazy.normalize_map(package.__name__, published)
         return tuple(
             (
                 alias,

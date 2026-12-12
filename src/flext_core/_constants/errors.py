@@ -569,12 +569,6 @@ class FlextConstantsErrors:
         "{service} (module {module}) declares no operation. Fix: decorate a "
         "public method below FlextService with h.handler(...) or h.query(...)."
     )
-    ERR_SERVICE_LISTING_UNDECODABLE: ClassVar[str] = (
-        "{service} (module {module}) cannot be listed without import: a class "
-        "statement, base or decorator of its linearization is not decodable "
-        "({reason}). Fix: make the class shape decodable per ADR-028 "
-        "Decision 20 item 7."
-    )
     ERR_SERVICE_NOT_A_SERVICE: ClassVar[str] = (
         "{service} (module {module}) is not a service: no class of its MRO "
         "declares the service members {members}. Fix: derive it from FlextService."

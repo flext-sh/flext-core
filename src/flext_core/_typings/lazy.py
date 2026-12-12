@@ -10,11 +10,10 @@ from collections.abc import Callable, MutableMapping, Sequence
 from types import ModuleType
 
 from flext_core._typings import FlextTypingBase
-from flext_core.flextlazy_instance import FlextLazyInstance
 
 
 class FlextTypesLazy:
-    """Typing namespace for lazy exports, including their runtime stand-ins."""
+    """Typing namespace for lazy exports."""
 
     type ModuleGlobalValue = (
         FlextTypingBase.JsonValue
@@ -22,7 +21,6 @@ class FlextTypesLazy:
         | Sequence[str]
         | ModuleType
         | type
-        | FlextLazyInstance
         | Callable[
             ...,
             FlextTypingBase.JsonValue | Sequence[str] | ModuleType | type | None,

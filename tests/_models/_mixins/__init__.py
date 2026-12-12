@@ -39,7 +39,28 @@ if TYPE_CHECKING:
     from tests._models._mixins.test_data_values import TestsFlextModelsTestDataValues
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextModelsContainer": ".container",
+    "TestsFlextModelsCore": ".core",
+    "TestsFlextModelsCoreErrors": ".core_errors",
+    "TestsFlextModelsCorePublic": ".core_public",
+    "TestsFlextModelsCoreState": ".core_state",
+    "TestsFlextModelsDomain": ".domain",
+    "TestsFlextModelsFixtureDicts": ".fixtures",
+    "TestsFlextModelsFixturePayloads": ".fixture_payloads",
+    "TestsFlextModelsFixtureSuite": ".fixture_suite",
+    "TestsFlextModelsGuardsMapper": ".guards_mapper",
+    "TestsFlextModelsSchemaOwner": ".schema_owner",
+    "TestsFlextModelsSchemaOwnerHeir": ".schema_owner_heir",
+    "TestsFlextModelsServiceCaseCore": ".service_case_core",
+    "TestsFlextModelsServiceCaseReliability": ".service_case_reliability",
+    "TestsFlextModelsServiceCaseValidation": ".service_case_validation",
+    "TestsFlextModelsServiceCases": ".service_cases",
+    "TestsFlextModelsTestData": ".test_data",
+    "TestsFlextModelsTestDataIdentity": ".test_data_identity",
+    "TestsFlextModelsTestDataValues": ".test_data_values",
+}
+__all__ = (
     "TestsFlextModelsContainer",
     "TestsFlextModelsCore",
     "TestsFlextModelsCoreErrors",
@@ -61,29 +82,4 @@ __all__: tuple[str, ...] = (
     "TestsFlextModelsTestDataValues",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextModelsContainer": ".container",
-        "TestsFlextModelsCore": ".core",
-        "TestsFlextModelsCoreErrors": ".core_errors",
-        "TestsFlextModelsCorePublic": ".core_public",
-        "TestsFlextModelsCoreState": ".core_state",
-        "TestsFlextModelsDomain": ".domain",
-        "TestsFlextModelsFixtureDicts": ".fixtures",
-        "TestsFlextModelsFixturePayloads": ".fixture_payloads",
-        "TestsFlextModelsFixtureSuite": ".fixture_suite",
-        "TestsFlextModelsGuardsMapper": ".guards_mapper",
-        "TestsFlextModelsSchemaOwner": ".schema_owner",
-        "TestsFlextModelsSchemaOwnerHeir": ".schema_owner_heir",
-        "TestsFlextModelsServiceCaseCore": ".service_case_core",
-        "TestsFlextModelsServiceCaseReliability": ".service_case_reliability",
-        "TestsFlextModelsServiceCaseValidation": ".service_case_validation",
-        "TestsFlextModelsServiceCases": ".service_cases",
-        "TestsFlextModelsTestData": ".test_data",
-        "TestsFlextModelsTestDataIdentity": ".test_data_identity",
-        "TestsFlextModelsTestDataValues": ".test_data_values",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

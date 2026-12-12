@@ -33,7 +33,7 @@ from importlib.metadata import Distribution, distribution, distributions
 from importlib.resources import files
 from pathlib import Path
 from threading import RLock
-from typing import ClassVar, Self, override
+from typing import TYPE_CHECKING, ClassVar, Self, override
 
 from pydantic import JsonValue, ValidationError
 from pydantic_settings import (
@@ -368,7 +368,27 @@ class FlextConfig(BaseSettings):
                 instance.__setstate__(validated.__getstate__())
 
 
-config: FlextConfig = FlextConfig.fetch_global()
-"""Pre-instantiated frozen config singleton — ``from flext_core import config``."""
+if TYPE_CHECKING:
+    config: FlextConfig
+    """The frozen config singleton, resolved on first access."""
+
+
+def __getattr__(name: str) -> FlextConfig:
+    """Resolve the published config singleton on first access.
+
+    The singleton axiom: nothing is instantiated at import; the module owns
+    the lazy entry and calls ``fetch_global`` when the name is read.
+
+    Returns:
+        The frozen config singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "config":
+        return FlextConfig.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextConfig", "config"]

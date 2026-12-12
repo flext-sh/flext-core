@@ -15,12 +15,9 @@ if TYPE_CHECKING:
     from tests._protocols.mixins import TestsFlextProtocolsMixins
 
 
-__all__: tuple[str, ...] = ("TestsFlextProtocolsMixins",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextProtocolsMixins": ".mixins",
+}
+__all__ = ("TestsFlextProtocolsMixins",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"TestsFlextProtocolsMixins": ".mixins"},
-    public_exports=__all__,
-    deferred_members=("TestsFlextProtocolsMixins",),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

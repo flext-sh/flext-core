@@ -12,9 +12,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-from typing import Self, override
+from collections.abc import Callable
+from typing import TYPE_CHECKING, ClassVar, Self, override
 
-from tests import c, h, m, p, r, s, t, tm, u
+from tests import c, h, lazy, m, p, r, s, t, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextCoreServiceOperations:
@@ -140,6 +144,39 @@ class TestsFlextCoreServiceOperations:
 
     class CollidingService(ReadSide, WriteSide):
         """Composes two siblings that both declare ``run``."""
+
+    class AliasedLeftSide(OperationService):
+        """Declare a query under its own name and an alias of it."""
+
+        @h.query()
+        def left_query(self) -> p.Result[bool]:
+            """Report left-side readiness.
+
+            Returns:
+                The resulting readiness.
+
+            """
+            return r[bool].ok(self.ready)
+
+        shared_query: ClassVar[Callable[[Self], p.Result[bool]]] = left_query
+
+    class AliasedRightSide(OperationService):
+        """Declare a different query under the same alias name."""
+
+        @h.query()
+        def right_query(self) -> p.Result[bool]:
+            """Report right-side readiness.
+
+            Returns:
+                The resulting readiness.
+
+            """
+            return r[bool].ok(not self.ready)
+
+        shared_query: ClassVar[Callable[[Self], p.Result[bool]]] = right_query
+
+    class AliasedCollidingService(AliasedLeftSide, AliasedRightSide):
+        """Compose siblings whose aliases share one name."""
 
     class OverridingService(ReadSide):
         """Overrides its parent's operation: not a collision."""
@@ -581,6 +618,16 @@ class TestsFlextCoreServiceOperations:
             eq=True,
         )
 
+    def test_alias_of_another_method_is_not_an_operation(self) -> None:
+        """An alias bound to another method's function names no operation.
+
+        Identity is the defining module and name (ADR-028 Decision 20 item 7),
+        so sibling aliases sharing one public name never collide.
+        """
+        operations = u.service_operations(self.AliasedCollidingService)
+
+        tm.that([o.name for o in operations], eq=["left_query", "right_query"])
+
     class PlainWorker:
         """A class with a public method but no service ancestry."""
 
@@ -614,3 +661,101 @@ class TestsFlextCoreServiceOperations:
                 module=__name__,
             ),
         )
+
+    @staticmethod
+    @c.Tests.MARK.parametrize(
+        ("module", "service", "names"),
+        [
+            ("service", "ListingService", ["fetch_items", "inherited", "status"]),
+            ("facade_service", "FacadeService", ["ping"]),
+            ("facade_child", "FacadeChild", ["ping", "pong"]),
+            (
+                "decorated_service",
+                "DecoratedService",
+                ["plain", "read_job", "run_job"],
+            ),
+            ("root_service", "RootService", ["root_op"]),
+            ("root_child", "RootChild", ["child_op", "root_op"]),
+            ("generic_service", "GenericService", ["generic_op"]),
+            ("nested_index_service", "NestedIndexService", ["nested_op"]),
+            ("shadow_child", "ShadowChild", ["kept"]),
+            ("alias_service", "AliasService", ["plain"]),
+            ("cell_generic_service", "CellGenericService", ["cell_op"]),
+            ("cache_service", "CacheService", ["plain"]),
+            ("override_service", "OverrideService", ["root_op"]),
+            ("comprehension_service", "ComprehensionService", ["run"]),
+            ("classvar_service", "ClassVarAliasService", ["run"]),
+            ("classvar_service", "FieldDefaultService", ["plain"]),
+            ("imported_alias_service", "ImportedAliasService", ["plain"]),
+            ("classmethod_child", "ClassmethodChild", ["child_op"]),
+            ("alias_op_service", "AliasOpService", ["run_report"]),
+            ("alias_base_service", "AliasBaseService", ["based"]),
+            ("self_named_service", "RootService", ["own_op", "root_op"]),
+        ],
+    )
+    def test_module_declared_service_operations(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        module: str,
+        service: str,
+        names: list[str],
+    ) -> None:
+        """Module-declared services expose only their declared operations."""
+        package = f"service_operations_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        with tm.scope(python_paths=[str(tmp_path)]):
+            operations = u.service_operations(
+                getattr(lazy.load(f"{package}.{module}"), service),
+            )
+            tm.that([o.name for o in operations], eq=names)
+
+    @staticmethod
+    def test_module_declared_operation_public_name_and_summary(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """Operations carry their transport name and first docstring line."""
+        package = f"service_operations_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        with tm.scope(python_paths=[str(tmp_path)]):
+            operations = u.service_operations(
+                lazy.load(f"{package}.service").ListingService,
+            )
+            tm.that(operations[0].public_name, eq="fetch-items")
+            tm.that(operations[2].summary, eq="Report readiness.")
+
+    @staticmethod
+    @c.Tests.MARK.parametrize(
+        ("module", "service", "defect"),
+        [
+            ("undocumented_service", "UndocumentedService", "docstring"),
+            ("async_service", "AsyncService", "async"),
+            ("generic_op_service", "GenericOpService", "generic"),
+            ("empty_service", "EmptyService", "empty"),
+        ],
+    )
+    def test_module_declared_operation_rule_raises(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        module: str,
+        service: str,
+        defect: str,
+    ) -> None:
+        """A module-declared defect raises the operation rule's own message."""
+        package = f"service_operations_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.{module}"
+        message = {
+            "docstring": c.ERR_SERVICE_OPERATION_DOCSTRING,
+            "async": c.ERR_SERVICE_OPERATION_ASYNC,
+            "generic": c.ERR_SERVICE_OPERATION_GENERIC,
+            "empty": c.ERR_SERVICE_NO_OPERATIONS.format(
+                service=service,
+                module=module_path,
+            ),
+        }[defect]
+        with (
+            tm.scope(python_paths=[str(tmp_path)]),
+            u.Tests.raises(TypeError, match=re.escape(message)),
+        ):
+            u.service_operations(getattr(lazy.load(module_path), service))

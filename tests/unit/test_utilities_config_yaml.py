@@ -129,6 +129,31 @@ class TestsFlextCoreUtilitiesYaml:
             u.Yaml.unique_key_load("top: [unclosed\n")
 
     @staticmethod
+    def test_file_source_rejects_duplicate_keys_on_every_load(tmp_path: Path) -> None:
+        """A rejected file is never cached: each load fails loudly again."""
+        path = tmp_path / "duplicate.yaml"
+        path.write_text("top:\n  dup: 1\n  dup: 2\n", encoding="utf-8")
+        for _ in range(2):
+            with u.Tests.raises(u.Yaml.YAMLError, match="duplicate config key"):
+                FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+
+    @staticmethod
+    def test_file_source_follows_edits_and_isolates_callers(tmp_path: Path) -> None:
+        """Reloads see edited content and never share mutable results."""
+        path = tmp_path / "edited.yaml"
+        path.write_text("top:\n  items: [one]\n", encoding="utf-8")
+        first = FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+        top = first["top"]
+        tm.that(top, is_=dict)
+        if isinstance(top, dict):
+            top["items"] = ["mutated"]
+        again = FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+        tm.that(again, eq={"top": {"items": ["one"]}})
+        path.write_text("top:\n  items: [two]\n", encoding="utf-8")
+        edited = FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+        tm.that(edited, eq={"top": {"items": ["two"]}})
+
+    @staticmethod
     def test_unique_key_load_rejects_python_object_tags() -> None:
         """Reject constructors outside the safe YAML protocol."""
         with u.Tests.raises(u.Yaml.YAMLError):

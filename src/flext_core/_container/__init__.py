@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_core._container.flextcontainertestingops import FlextContainerTestingOps
 
 
-__all__: tuple[str, ...] = ("FlextContainerTestingOps",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextContainerTestingOps": ".flextcontainertestingops",
+}
+__all__ = ("FlextContainerTestingOps",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextContainerTestingOps": ".flextcontainertestingops"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

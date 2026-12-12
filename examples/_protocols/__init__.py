@@ -28,7 +28,23 @@ if TYPE_CHECKING:
     from examples._protocols.person import ExamplesFlextProtocolsPerson
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "ExamplesFlextProtocolsEx00": ".ex00",
+    "ExamplesFlextProtocolsEx01": ".ex01",
+    "ExamplesFlextProtocolsEx02": ".ex02",
+    "ExamplesFlextProtocolsEx03": ".ex03",
+    "ExamplesFlextProtocolsEx04": ".ex04",
+    "ExamplesFlextProtocolsEx05": ".ex05",
+    "ExamplesFlextProtocolsEx07": ".ex07",
+    "ExamplesFlextProtocolsEx08": ".ex08",
+    "ExamplesFlextProtocolsEx10": ".ex10",
+    "ExamplesFlextProtocolsEx11": ".ex11",
+    "ExamplesFlextProtocolsEx12": ".ex12",
+    "ExamplesFlextProtocolsEx14": ".ex14",
+    "ExamplesFlextProtocolsHandle": ".handle",
+    "ExamplesFlextProtocolsPerson": ".person",
+}
+__all__ = (
     "ExamplesFlextProtocolsEx00",
     "ExamplesFlextProtocolsEx01",
     "ExamplesFlextProtocolsEx02",
@@ -45,40 +61,4 @@ __all__: tuple[str, ...] = (
     "ExamplesFlextProtocolsPerson",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "ExamplesFlextProtocolsEx00": ".ex00",
-        "ExamplesFlextProtocolsEx01": ".ex01",
-        "ExamplesFlextProtocolsEx02": ".ex02",
-        "ExamplesFlextProtocolsEx03": ".ex03",
-        "ExamplesFlextProtocolsEx04": ".ex04",
-        "ExamplesFlextProtocolsEx05": ".ex05",
-        "ExamplesFlextProtocolsEx07": ".ex07",
-        "ExamplesFlextProtocolsEx08": ".ex08",
-        "ExamplesFlextProtocolsEx10": ".ex10",
-        "ExamplesFlextProtocolsEx11": ".ex11",
-        "ExamplesFlextProtocolsEx12": ".ex12",
-        "ExamplesFlextProtocolsEx14": ".ex14",
-        "ExamplesFlextProtocolsHandle": ".handle",
-        "ExamplesFlextProtocolsPerson": ".person",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "ExamplesFlextProtocolsEx00",
-        "ExamplesFlextProtocolsEx01",
-        "ExamplesFlextProtocolsEx02",
-        "ExamplesFlextProtocolsEx03",
-        "ExamplesFlextProtocolsEx04",
-        "ExamplesFlextProtocolsEx05",
-        "ExamplesFlextProtocolsEx07",
-        "ExamplesFlextProtocolsEx08",
-        "ExamplesFlextProtocolsEx10",
-        "ExamplesFlextProtocolsEx11",
-        "ExamplesFlextProtocolsEx12",
-        "ExamplesFlextProtocolsEx14",
-        "ExamplesFlextProtocolsHandle",
-        "ExamplesFlextProtocolsPerson",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

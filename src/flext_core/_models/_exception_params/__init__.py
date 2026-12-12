@@ -21,24 +21,15 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextModelsExceptionParamsBase": ".base",
+    "FlextModelsExceptionParamsOperationErrors": ".operation_errors",
+    "FlextModelsExceptionParamsServiceErrors": ".service_errors",
+}
+__all__ = (
     "FlextModelsExceptionParamsBase",
     "FlextModelsExceptionParamsOperationErrors",
     "FlextModelsExceptionParamsServiceErrors",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextModelsExceptionParamsBase": ".base",
-        "FlextModelsExceptionParamsOperationErrors": ".operation_errors",
-        "FlextModelsExceptionParamsServiceErrors": ".service_errors",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextModelsExceptionParamsBase",
-        "FlextModelsExceptionParamsOperationErrors",
-        "FlextModelsExceptionParamsServiceErrors",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

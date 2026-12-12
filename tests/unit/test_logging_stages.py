@@ -27,7 +27,7 @@ import pytest
 import structlog
 from pydantic import ValidationError
 
-from tests import FlextContainer, FlextSettings, c, m, p, t, tm, u
+from tests import FlextContainer, FlextSettings, c, m, p, r, t, tm, u
 
 if TYPE_CHECKING:
     from typing import Never
@@ -160,7 +160,7 @@ class TestsFlextLoggingStages:
             "    structlog.get_logger().info('closed stream')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -187,7 +187,9 @@ class TestsFlextLoggingStages:
             "async_logging=False, console_renderer=False, log_level=logging.INFO))\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer, *events)),
+            u.Cli.run(
+                (sys.executable, "-c", consumer, *events), m.Cli.RunRequest(check=False)
+            ),
         )
         tm.ok(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -199,6 +201,7 @@ class TestsFlextLoggingStages:
         tm.that(executed.stdout, empty=True)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_failed_async_sink_rethrows_the_same_public_exception() -> None:
         """Subsequent public writes preserve the first native stream exception."""
         consumer = (
@@ -226,7 +229,7 @@ class TestsFlextLoggingStages:
             "tm.reject('closed native stream did not fail')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -722,13 +725,16 @@ class TestsFlextLoggingNativeEmission:
         tm.that(rendered[c.HandlerType.EVENT], eq="after replacement")
 
     @staticmethod
-    def test_error_trace_retains_native_chains_without_locals_or_secrets() -> None:
-        """ERROR plus trace expands the original cause using native processors."""
+    @c.Tests.MARK.parametrize("trace", [False, True])
+    def test_error_trace_retains_native_chains_without_locals_or_secrets(
+        *, trace: bool
+    ) -> None:
+        """Native detail retains causes and notes while trace expands frames."""
         stream = io.StringIO()
         observed: list[p.LoggingRecord] = []
         sensitive_value = "selected-sensitive-input"
         selected = u.resolve_logging_settings(
-            log_level=c.LogLevel.ERROR, trace=True, debug=False
+            log_level=c.LogLevel.ERROR, trace=trace, debug=False
         )
         u.configure_structlog(
             runtime_settings=selected,
@@ -740,15 +746,19 @@ class TestsFlextLoggingNativeEmission:
             ),
         )
         cause = ValueError(f"invalid credential {sensitive_value}")
+        cause.add_note("cause diagnostic")
         original = RuntimeError("operation failed")
+        original.add_note("boundary diagnostic\n\n")
         try:
             try:
                 raise cause
             except ValueError:
                 raise original from cause
         except RuntimeError as error:
-            tm.ok(u.failure("causal error", exception=error))
+            original_traceback = error.__traceback__
+            tm.ok(u.error(r[bool].fail("causal error", exception=error)))
         tm.ok(u.debug("filtered detail"))
+        tm.that(len(observed), eq=1)
         record = observed[0]
         tm.ok(record.exception is original)
         tm.that(
@@ -760,10 +770,23 @@ class TestsFlextLoggingNativeEmission:
         )
         tm.that(record.context["exception_type"], eq=type(original).__name__)
         tm.that(record.context["exception_message"], eq=str(original))
-        tm.that(stream.getvalue(), has="stack_trace", lacks=sensitive_value)
+        tm.that(stream.getvalue(), lacks=sensitive_value)
         tm.that(stream.getvalue(), has="ValueError", lacks='"locals"')
         tm.that(stream.getvalue(), lacks="filtered detail")
+        for note in ("cause diagnostic", "boundary diagnostic"):
+            tm.that(stream.getvalue().count(note), eq=1)
+        if trace:
+            tm.that(stream.getvalue(), has="stack_trace")
+        else:
+            rendered = u.Cli.json_as_mapping(tm.ok(u.Cli.json_loads(stream.getvalue())))
+            detail = rendered["exception"]
+            tm.that(detail, lacks=["Traceback", '  File "'])
+            tm.ok(
+                isinstance(detail, str) and detail.endswith("boundary diagnostic\n\n")
+            )
+            tm.that(rendered, lacks="stack_trace")
         tm.ok(original.__cause__ is cause)
+        tm.ok(original.__traceback__ is original_traceback)
 
     @staticmethod
     def test_business_exception_survives_selected_observer_failure() -> None:
@@ -791,7 +814,7 @@ class TestsFlextLoggingNativeEmission:
                 except ValueError:
                     raise original from cause
             except RuntimeError as error:
-                _ = u.failure("operation failed", exception=error)
+                _ = u.error(r[bool].fail("operation failed", exception=error))
 
         with u.Tests.raises(RuntimeError) as caught:
             log_business_failure()
@@ -820,7 +843,7 @@ class TestsFlextLoggingNativeEmission:
         try:
             raise original
         except ExceptionGroup as error:
-            tm.ok(u.failure("group failed", exception=error))
+            tm.ok(u.error(r[bool].fail("group failed", exception=error)))
         tm.ok(observed[0].exception is original)
         tm.that(stream.getvalue(), has="ExceptionGroup")
         tm.that(stream.getvalue(), has="ValueError")

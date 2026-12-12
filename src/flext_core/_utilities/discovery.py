@@ -15,7 +15,7 @@ import functools
 import inspect
 import operator
 from collections.abc import Sequence
-from types import CodeType, FunctionType
+from types import FunctionType
 from typing import (
     TYPE_CHECKING,
     TypeAliasType,
@@ -28,7 +28,7 @@ from typing import (
 
 from pydantic import BaseModel
 
-from flext_core import c, lazy, m, p, t
+from flext_core import c, m, p, t
 from flext_core._utilities import FlextUtilitiesModelRuntime
 
 if TYPE_CHECKING:
@@ -155,150 +155,6 @@ class FlextUtilitiesDiscovery:
         return operations
 
     @staticmethod
-    def service_operation_listing(
-        module_path: str,
-        qualname: str,
-    ) -> tuple[p.ServiceOperationListing, ...]:
-        """List the operations of a service class without importing its module.
-
-        The class linearization and each class body are decoded from bytecode;
-        classes from the service root down are merged in MRO order, first
-        definition winning, and the result is sorted by name.
-
-        Returns:
-            The name and summary of each public operation.
-
-        Raises:
-            TypeError: If a class statement or base below the service root is
-                not decodable (chained from the decoding failure), or the
-                class is not a service.
-
-        """
-        root = FlextUtilitiesDiscovery._service_root(
-            lazy.load("flext_core.service").FlextService,
-        )
-        stop = (root.__module__, root.__qualname__)
-        try:
-            order = lazy.class_resolution_order(
-                ((module_path, qualname),), stop=stop, strict=True
-            )
-            below = order[: order.index(stop)] if stop in order else None
-            owners = [
-                (
-                    owner[0],
-                    dict(
-                        lazy.class_operations(
-                            *owner,
-                            declaring=c.OPERATION_DECORATORS,
-                            transparent=c.TRANSPARENT_DECORATORS,
-                            excluded=c.NON_OPERATION_DECORATORS,
-                        ),
-                    ),
-                    lazy.class_members(*owner),
-                )
-                for owner in below or ()
-            ]
-        except (
-            AttributeError,
-            ImportError,
-            LookupError,
-            OSError,
-            StopIteration,
-            SyntaxError,
-            TypeError,
-        ) as error:
-            msg = c.ERR_SERVICE_LISTING_UNDECODABLE.format(
-                service=qualname,
-                module=module_path,
-                reason=error,
-            )
-            raise TypeError(msg) from error
-        if below is None:
-            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
-                service=qualname,
-                module=module_path,
-                members=", ".join(sorted(FlextUtilitiesDiscovery._service_members())),
-            )
-            raise TypeError(msg)
-        hidden = frozenset(dir(root))
-        merged: dict[str, tuple[str, CodeType]] = {}
-        bound = set[str]()
-        for owner_module, operations, members in owners:
-            # The most derived class binding a name decides it: a property or
-            # classmethod there hides the base operation of the same name.
-            for name in members:
-                if name not in bound and name in operations and name not in hidden:
-                    merged[name] = (owner_module, operations[name])
-                bound.add(name)
-        if not merged:
-            msg = c.ERR_SERVICE_NO_OPERATIONS.format(
-                service=qualname,
-                module=module_path,
-            )
-            raise TypeError(msg)
-        return tuple(
-            m.ServiceOperationListing(
-                name=name,
-                public_name=name.replace("_", "-"),
-                summary=FlextUtilitiesDiscovery._listed_summary(
-                    qualname,
-                    name,
-                    *merged[name],
-                ),
-            )
-            for name in sorted(merged)
-        )
-
-    @staticmethod
-    def _listed_summary(
-        qualname: str,
-        name: str,
-        module: str,
-        code: CodeType,
-    ) -> str:
-        """Apply the bytecode-decidable rules of ``_operation`` to one listing.
-
-        The async, generic and docstring checks of the execution level run in
-        its order on the decoded function, raising its defect.
-
-        Returns:
-            The first docstring line.
-
-        Raises:
-            TypeError: When the operation breaks one of those rules.
-
-        """
-        generic = code.co_name.startswith(lazy.generic_scope_prefix)
-        declared = code.co_name.removeprefix(lazy.generic_scope_prefix).rstrip(">")
-        func = next(
-            (
-                const
-                for const in code.co_consts
-                if isinstance(const, CodeType) and const.co_name == declared
-            ),
-            code,
-        )
-        arguments = func.co_varnames[: func.co_argcount + func.co_kwonlyargcount]
-        doc = func.co_consts[0] if func.co_consts else None
-        if func.co_flags & (inspect.CO_COROUTINE | inspect.CO_ASYNC_GENERATOR):
-            defect = c.ERR_SERVICE_OPERATION_ASYNC
-        elif generic:
-            defect = c.ERR_SERVICE_OPERATION_GENERIC
-        elif not isinstance(doc, str) or not doc.strip():
-            defect = c.ERR_SERVICE_OPERATION_DOCSTRING
-        else:
-            return doc.strip().splitlines()[0]
-        raise TypeError(
-            c.ERR_SERVICE_OPERATION.format(
-                service=qualname,
-                operation=name,
-                module=module,
-                annotation=f"({', '.join(arguments)})",
-                defect=defect,
-            ),
-        )
-
-    @staticmethod
     def _service_members() -> frozenset[str]:
         """Return the members ``p.Service`` declares beyond its bases.
 
@@ -389,7 +245,7 @@ class FlextUtilitiesDiscovery:
     ) -> None:
         """Raise on shape defects: collisions, async, generics, signatures."""
         error = FlextUtilitiesDiscovery._error
-        owners = [owner for owner in below if func.__name__ in vars(owner)]
+        owners = [owner for owner in below if where[1] in vars(owner)]
         if any(not issubclass(owners[0], owner) for owner in owners[1:]):
             siblings = ", ".join(owner.__qualname__ for owner in owners)
             defect = c.ERR_SERVICE_OPERATION_COLLISION.format(owners=siblings)
