@@ -29,10 +29,11 @@ class TestsFlextExamplesExecution:
     def test_non_golden_example_module_executes(self, module_name: str) -> None:
         """The module executes its class entry without a free-function shim."""
         output: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-m", module_name],
-                cwd=self._repo_root(),
-                options=m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                m.Cli.RunRequest(
+                    cwd=self._repo_root(), remove_env_keys=("PYTHONPATH",), check=False
+                ),
             ),
         )
         tm.that(
@@ -82,10 +83,11 @@ class TestsFlextExamplesExecution:
         actual_path = script_path.with_suffix(".actual")
         expected_path = script_path.with_suffix(".expected")
         output: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-m", module_name],
-                cwd=repo_root,
-                options=m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                m.Cli.RunRequest(
+                    cwd=repo_root, remove_env_keys=("PYTHONPATH",), check=False
+                ),
             ),
         )
         stdout, stderr = output.stdout, output.stderr
