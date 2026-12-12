@@ -61,6 +61,45 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
         sys.modules.pop(module_name, None)
 
 
+@u.Tests.fixture
+def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
+    """Write a real package whose export names match its child module names.
+
+    The child module exposes attributes with the same names it is declared
+    under, exactly like a ``__version__`` module publishing ``__version__``.
+
+    Yields:
+        The package name to import.
+
+    """
+    lazy.reset()
+    package_name = "test_lazy_shadow_pkg"
+    package_dir = tmp_path / package_name
+    package_dir.mkdir()
+    (package_dir / "__init__.py").write_text(
+        "from flext_core import install_lazy_exports\n"
+        "install_lazy_exports(__name__, globals(), "
+        "{'shadow': '.shadow', 'title': '.shadow'})\n",
+        encoding="utf-8",
+    )
+    (package_dir / "shadow.py").write_text(
+        'shadow = "declared-shadow"\ntitle = "declared-title"\n',
+        encoding="utf-8",
+    )
+    sys.path.insert(0, str(tmp_path))
+    try:
+        yield package_name
+    finally:
+        sys.path.remove(str(tmp_path))
+        for name in [
+            name
+            for name in sys.modules
+            if name == package_name or name.startswith(f"{package_name}.")
+        ]:
+            sys.modules.pop(name)
+        lazy.reset()
+
+
 class TestsFlextCoreLazyExports:
     """Behavioral contract: what the lazy export surface promises callers."""
 
@@ -116,7 +155,7 @@ class TestsFlextCoreLazyExports:
             "'flext_core._lazy_parts' not in sys.modules)\n"
         )
         result = u.Cli.run(
-            [sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=tmp_path)
+            [sys.executable, "-c", script], m.Cli.RunRequest(cwd=tmp_path, check=False)
         )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
@@ -136,7 +175,7 @@ class TestsFlextCoreLazyExports:
             / "probe.py"
         )
         result = u.Cli.run(
-            [sys.executable, str(probe)], m.Cli.RunRequest(check=False, cwd=tmp_path)
+            [sys.executable, str(probe)], m.Cli.RunRequest(cwd=tmp_path, check=False)
         )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(
@@ -173,7 +212,7 @@ class TestsFlextCoreLazyExports:
             "print(bool(FlextCli))\n"
         )
         result = u.Cli.run(
-            [sys.executable, "-c", script], m.Cli.RunRequest(check=False, cwd=tmp_path)
+            [sys.executable, "-c", script], m.Cli.RunRequest(cwd=tmp_path, check=False)
         )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
@@ -220,7 +259,7 @@ class TestsFlextCoreLazyExports:
         )
         result = u.Cli.run(
             [sys.executable, "-c", script],
-            m.Cli.RunRequest(check=False, cwd=Path.cwd()),
+            m.Cli.RunRequest(cwd=Path.cwd(), check=False),
         )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
@@ -245,7 +284,7 @@ class TestsFlextCoreLazyExports:
 
         result = u.Cli.run(
             [sys.executable, "-c", script],
-            m.Cli.RunRequest(check=False, cwd=Path.cwd()),
+            m.Cli.RunRequest(cwd=Path.cwd(), check=False),
         )
 
         tm.that(result.success, truth=True, msg=result.error)
@@ -264,6 +303,24 @@ class TestsFlextCoreLazyExports:
         dir_fn = cast("Callable[[], list[str]]", module_globals["__dir__"])
         tm.that(callable(dir_fn), truth=True)
         tm.that(dir_fn(), eq=["Alpha"])
+
+    @staticmethod
+    def test_install_keeps_declared_dunder_all(
+        registered_alpha_module: tuple[str, type],
+    ) -> None:
+        """A package's literal ``__all__`` stays its published surface."""
+        module_name, _ = registered_alpha_module
+        package_name = module_name.rpartition(".")[0]
+        module_globals: t.ModuleGlobals = vars(sys.modules[package_name])
+        module_globals["__all__"] = ("Alpha", "install_lazy_exports")
+
+        install_lazy_exports(
+            package_name, module_globals, {"Alpha": (module_name, "Alpha")}
+        )
+
+        tm.that(module_globals["__all__"], eq=("Alpha", "install_lazy_exports"))
+        dir_fn = cast("Callable[[], list[str]]", module_globals["__dir__"])
+        tm.that(dir_fn(), eq=["Alpha", "install_lazy_exports"])
 
     @staticmethod
     def test_install_with_public_exports_filters_dunder_all(
@@ -382,6 +439,18 @@ class TestsFlextCoreLazyExports:
             sys.modules.pop(package_name, None)
 
     @staticmethod
+    def test_declared_export_is_not_shadowed_by_its_loaded_submodule(
+        registered_shadowing_module: str,
+    ) -> None:
+        """An export keeps its declared value after a sibling loads its module."""
+        # Arrange — the child module is loaded through a sibling export first
+        package = lazy.load(registered_shadowing_module)
+        tm.that(package.title, eq="declared-title")
+
+        # Act / Assert — the same-named export is its attribute, never the module
+        tm.that(package.shadow, eq="declared-shadow")
+
+    @staticmethod
     def test_installed_getattr_raises_attribute_error_for_unknown_name(
         registered_alpha_module: tuple[str, type],
     ) -> None:
@@ -497,7 +566,7 @@ class TestsFlextCoreLazyExportCaching:
                     "print('class identity preserved')\n"
                 ),
             ],
-            m.Cli.RunRequest(check=False, cwd=tmp_path),
+            m.Cli.RunRequest(cwd=tmp_path, check=False),
         )
         observed = tm.ok(result)
         tm.that(observed.outcome.raw_return_code, eq=0, msg=observed.stderr)

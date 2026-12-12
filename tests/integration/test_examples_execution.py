@@ -31,11 +31,16 @@ class TestsFlextExamplesExecution:
         output: p.Cli.CommandOutput = tm.ok(
             u.Cli.run(
                 [sys.executable, "-m", module_name],
-                m.Cli.RunRequest(
-                    check=False,
-                    cwd=self._repo_root(),
-                    **dict(m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",))),
-                ),
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": self._repo_root(),
+                    "check": False,
+                }),
             ),
         )
         tm.that(
@@ -87,11 +92,16 @@ class TestsFlextExamplesExecution:
         output: p.Cli.CommandOutput = tm.ok(
             u.Cli.run(
                 [sys.executable, "-m", module_name],
-                m.Cli.RunRequest(
-                    check=False,
-                    cwd=repo_root,
-                    **dict(m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",))),
-                ),
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": repo_root,
+                    "check": False,
+                }),
             ),
         )
         stdout, stderr = output.stdout, output.stderr
