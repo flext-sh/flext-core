@@ -9,15 +9,15 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol, Self, runtime_checkable
 
-from structlog.types import BindableLogger
-from structlog.typing import Processor
-
 from flext_core import t
 from flext_core._protocols import (
     FlextProtocolsPydantic,
     FlextProtocolsResult,
     FlextProtocolsSettings,
 )
+
+from structlog.types import BindableLogger
+from structlog.typing import Processor
 
 if TYPE_CHECKING:
     from flext_core._protocols import FlextProtocolsConfig
