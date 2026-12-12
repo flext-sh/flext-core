@@ -50,7 +50,29 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextDecoratorsLegacy": ".decorators",
+    "TestsFlextFlextHandlers": ".handlers",
+    "TestsFlextResultExceptionCarrying": ".result_exception_carrying",
+    "TestsFlextUtilitiesContracts": ".contracts",
+    "TestsFlextUtilitiesDispatch": ".dispatch",
+    "TestsFlextUtilitiesParserReliability": ".parser_reliability",
+    "TestsFlextUtilitiesParserScenarios": ".parser_scenarios",
+    "TestsFlextUtilitiesRailway": ".railway",
+    "TestsFlextUtilitiesRailwayCases": ".railway_cases",
+    "TestsFlextUtilitiesRailwayPipelines": ".railway_pipelines",
+    "TestsFlextUtilitiesRailwayServices": ".railway_services",
+    "TestsFlextUtilitiesReliabilityScenarios": ".reliability_scenarios",
+    "TestsFlextUtilitiesResultCombinators": ".result_combinators",
+    "TestsFlextUtilitiesServices": ".services",
+    "TestsFlextUtilitiesValidationFactories": ".validation_factories",
+    "TestsFlextUtilitiesValidationNetworkScenarios": ".validation_network",
+    "TestsFlextUtilitiesValidationNumericScenarios": ".validation_numeric",
+    "TestsFlextUtilitiesValidationPatternScenarios": ".validation_pattern",
+    "TestsFlextUtilitiesValidationStringScenarios": ".validation_string",
+    "TestsFlextUtilitiesValidationUriScenarios": ".validation_uri",
+}
+__all__ = (
     "TestsFlextDecoratorsLegacy",
     "TestsFlextFlextHandlers",
     "TestsFlextResultExceptionCarrying",
@@ -73,49 +95,4 @@ __all__: tuple[str, ...] = (
     "TestsFlextUtilitiesValidationUriScenarios",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextDecoratorsLegacy": ".decorators",
-        "TestsFlextFlextHandlers": ".handlers",
-        "TestsFlextResultExceptionCarrying": ".result_exception_carrying",
-        "TestsFlextUtilitiesContracts": ".contracts",
-        "TestsFlextUtilitiesDispatch": ".dispatch",
-        "TestsFlextUtilitiesParserReliability": ".parser_reliability",
-        "TestsFlextUtilitiesParserScenarios": ".parser_scenarios",
-        "TestsFlextUtilitiesRailway": ".railway",
-        "TestsFlextUtilitiesRailwayCases": ".railway_cases",
-        "TestsFlextUtilitiesRailwayPipelines": ".railway_pipelines",
-        "TestsFlextUtilitiesRailwayServices": ".railway_services",
-        "TestsFlextUtilitiesReliabilityScenarios": ".reliability_scenarios",
-        "TestsFlextUtilitiesResultCombinators": ".result_combinators",
-        "TestsFlextUtilitiesServices": ".services",
-        "TestsFlextUtilitiesValidationFactories": ".validation_factories",
-        "TestsFlextUtilitiesValidationNetworkScenarios": ".validation_network",
-        "TestsFlextUtilitiesValidationNumericScenarios": ".validation_numeric",
-        "TestsFlextUtilitiesValidationPatternScenarios": ".validation_pattern",
-        "TestsFlextUtilitiesValidationStringScenarios": ".validation_string",
-        "TestsFlextUtilitiesValidationUriScenarios": ".validation_uri",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "TestsFlextUtilitiesContracts",
-        "TestsFlextUtilitiesDispatch",
-        "TestsFlextUtilitiesParserReliability",
-        "TestsFlextUtilitiesParserScenarios",
-        "TestsFlextUtilitiesRailway",
-        "TestsFlextUtilitiesRailwayCases",
-        "TestsFlextUtilitiesRailwayPipelines",
-        "TestsFlextUtilitiesRailwayServices",
-        "TestsFlextUtilitiesReliabilityScenarios",
-        "TestsFlextUtilitiesResultCombinators",
-        "TestsFlextUtilitiesServices",
-        "TestsFlextUtilitiesValidationFactories",
-        "TestsFlextUtilitiesValidationNetworkScenarios",
-        "TestsFlextUtilitiesValidationNumericScenarios",
-        "TestsFlextUtilitiesValidationPatternScenarios",
-        "TestsFlextUtilitiesValidationStringScenarios",
-        "TestsFlextUtilitiesValidationUriScenarios",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

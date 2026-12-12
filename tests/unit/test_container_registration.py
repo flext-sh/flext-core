@@ -150,3 +150,27 @@ class TestsFlextCoreContainerRegistration:
             clean_container.drop("never_registered"),
             expected_error="never_registered",
         )
+
+    @staticmethod
+    def test_factory_and_resource_build_nothing_at_registration(
+        clean_container: p.Container,
+    ) -> None:
+        """Registering a factory or resource never calls it; each resolve builds."""
+        calls: list[str] = []
+
+        def build() -> str:
+            calls.append("built")
+            return "value"
+
+        clean_container.factory("lazy_factory", build)
+        clean_container.resource("lazy_resource", build)
+        tm.that(calls, empty=True, msg="registration must not instantiate")
+
+        u.Tests.assert_success(
+            clean_container.resolve("lazy_factory"), expected_value="value"
+        )
+        tm.that(calls, eq=["built"])
+        u.Tests.assert_success(
+            clean_container.resolve("lazy_resource"), expected_value="value"
+        )
+        tm.that(calls, eq=["built", "built"])

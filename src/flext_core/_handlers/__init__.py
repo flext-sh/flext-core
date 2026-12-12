@@ -21,7 +21,16 @@ if TYPE_CHECKING:
     from flext_core._handlers.flexthandlers_settings import FlextHandlersSettings
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextHandlersCqrsBase": ".flexthandlers_cqrs_base",
+    "FlextHandlersDiscovery": ".flexthandlers_discovery",
+    "FlextHandlersDispatch": ".flexthandlers_dispatch",
+    "FlextHandlersExecution": ".flexthandlers_execution",
+    "FlextHandlersFactory": ".flexthandlers_factory",
+    "FlextHandlersPipeline": ".flexthandlers_pipeline",
+    "FlextHandlersSettings": ".flexthandlers_settings",
+}
+__all__ = (
     "FlextHandlersCqrsBase",
     "FlextHandlersDiscovery",
     "FlextHandlersDispatch",
@@ -31,17 +40,4 @@ __all__: tuple[str, ...] = (
     "FlextHandlersSettings",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextHandlersCqrsBase": ".flexthandlers_cqrs_base",
-        "FlextHandlersDiscovery": ".flexthandlers_discovery",
-        "FlextHandlersDispatch": ".flexthandlers_dispatch",
-        "FlextHandlersExecution": ".flexthandlers_execution",
-        "FlextHandlersFactory": ".flexthandlers_factory",
-        "FlextHandlersPipeline": ".flexthandlers_pipeline",
-        "FlextHandlersSettings": ".flexthandlers_settings",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

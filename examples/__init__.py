@@ -23,7 +23,29 @@ if TYPE_CHECKING:
     from flext_core import config, core, d, e, h, r, s, settings, x
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "ExamplesFlextConstants": ".constants",
+    "ExamplesFlextContext": ".ex_06_flext_context",
+    "ExamplesFlextMixins": ".ex_05_flext_mixins",
+    "ExamplesFlextModels": ".models",
+    "ExamplesFlextProtocols": ".protocols",
+    "ExamplesFlextShared": ".shared",
+    "c": ".constants",
+    "config": "flext_core",
+    "core": "flext_core",
+    "d": "flext_core",
+    "e": "flext_core",
+    "h": "flext_core",
+    "m": ".models",
+    "p": ".protocols",
+    "r": "flext_core",
+    "s": "flext_core",
+    "settings": "flext_core",
+    "t": ".typings",
+    "u": ".utilities",
+    "x": "flext_core",
+}
+__all__ = (
     "ExamplesFlextConstants",
     "ExamplesFlextContext",
     "ExamplesFlextMixins",
@@ -46,30 +68,4 @@ __all__: tuple[str, ...] = (
     "x",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "ExamplesFlextConstants": ".constants",
-        "ExamplesFlextContext": ".ex_06_flext_context",
-        "ExamplesFlextMixins": ".ex_05_flext_mixins",
-        "ExamplesFlextModels": ".models",
-        "ExamplesFlextProtocols": ".protocols",
-        "ExamplesFlextShared": ".shared",
-        "c": ".constants",
-        "config": "flext_core",
-        "core": "flext_core",
-        "d": "flext_core",
-        "e": "flext_core",
-        "h": "flext_core",
-        "m": ".models",
-        "p": ".protocols",
-        "r": "flext_core",
-        "s": "flext_core",
-        "settings": "flext_core",
-        "t": ".typings",
-        "u": ".utilities",
-        "x": "flext_core",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

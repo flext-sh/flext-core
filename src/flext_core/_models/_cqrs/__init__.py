@@ -15,12 +15,9 @@ if TYPE_CHECKING:
     from flext_core._models._cqrs.pagination import FlextModelsCqrsPagination
 
 
-__all__: tuple[str, ...] = ("FlextModelsCqrsPagination",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextModelsCqrsPagination": ".pagination",
+}
+__all__ = ("FlextModelsCqrsPagination",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextModelsCqrsPagination": ".pagination"},
-    public_exports=__all__,
-    deferred_members=("FlextModelsCqrsPagination",),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
