@@ -42,10 +42,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          submodules: recursive
+          submodules: false
 
           persist-credentials: false
 
+
+      - name: Initialize submodules (shallow)
+        run: git submodule update --init --recursive --depth 1 --single-branch --jobs 1
       # Select direct children. Archiving either parent would recursively
       # include excluded entries. Keep uv's built wheels and skip Git clones.
       # The cache keeps Mise's installs and downloads but never its shims.
@@ -74,7 +77,7 @@ jobs:
             __pycache__
             .pytest_cache
             .ruff_cache
-            .pyrefly_cache
+            .mypy_cache
             .benchmarks
             .hypothesis
             ~/.cache/uv/*
