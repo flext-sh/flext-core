@@ -48,6 +48,8 @@ class TestsFlextCoreServiceOperationListing:
     @c.Tests.MARK.parametrize(
         ("module", "service", "names"),
         [
+            ("alias_op_service", "AliasOpService", ["run_report"]),
+            ("shadow_child", "ShadowChild", ["kept"]),
             ("facade_service", "FacadeService", ["ping"]),
             ("facade_child", "FacadeChild", ["ping", "pong"]),
             (

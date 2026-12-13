@@ -166,7 +166,7 @@ class FlextModelsService:
         )
 
     class ServiceOperationListing(FlextModelsBase.ContractModel):
-        """Name and summary of one service operation, decoded without import."""
+        """Name and summary of one operation declared by the loaded service."""
 
         name: str = FlextModelsPydantic.Field(
             description="Method name that implements the operation.",
