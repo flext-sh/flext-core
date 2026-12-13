@@ -24,6 +24,7 @@ class TestsFlextCoreNormalizationBoundaries:
     @c.Tests.MARK.parametrize(
         "value",
         [None, 42, "text", b"text", Path("relative/path"), [1, None], {"key": None}],
+        ids=["none", "integer", "text", "bytes", "path", "sequence", "mapping"],
     )
     def test_json_serialization_matches_native_sdk(
         value: t.Scalar | Path | t.JsonValue,
