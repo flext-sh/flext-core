@@ -165,5 +165,18 @@ class FlextModelsService:
             ),
         )
 
+    class ServiceOperationListing(FlextModelsBase.ContractModel):
+        """Name and summary of one operation declared by the loaded service."""
+
+        name: str = FlextModelsPydantic.Field(
+            description="Method name that implements the operation.",
+        )
+        public_name: str = FlextModelsPydantic.Field(
+            description="Transport-facing name of the operation.",
+        )
+        summary: str = FlextModelsPydantic.Field(
+            description="First docstring line of the operation.",
+        )
+
 
 __all__: MutableSequence[str] = ["FlextModelsService"]

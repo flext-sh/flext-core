@@ -28,7 +28,7 @@ from typing import (
 
 from pydantic import BaseModel
 
-from flext_core import c, m, p, t
+from flext_core import c, lazy, m, p, t
 from flext_core._utilities import FlextUtilitiesModelRuntime
 
 if TYPE_CHECKING:
@@ -153,6 +153,49 @@ class FlextUtilitiesDiscovery:
             )
             raise TypeError(msg)
         return operations
+
+    @staticmethod
+    @functools.cache
+    def service_operation_listing(
+        module_path: str,
+        qualname: str,
+    ) -> tuple[p.ServiceOperationListing, ...]:
+        """List the operations of a service class read from the loaded class.
+
+        The module is imported through the lazy loader and the members are read
+        from the real class over its ``__mro__``: classes from the service root
+        down are merged in MRO order, first definition winning, and the result
+        is sorted by name. Nothing is read from bytecode or source.
+
+        Returns:
+            The name and summary of each public operation.
+
+        Raises:
+            TypeError: If the class is not a service or has no operations.
+
+        """
+        root = FlextUtilitiesDiscovery._service_root(
+            lazy.load("flext_core.service").FlextService,
+        )
+        loaded: object = lazy.load(module_path)
+        for segment in qualname.split("."):
+            loaded = getattr(loaded, segment)
+        if not isinstance(loaded, type) or root not in loaded.__mro__:
+            members = FlextUtilitiesDiscovery._service_members()
+            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
+                service=qualname,
+                module=module_path,
+                members=", ".join(sorted(members)),
+            )
+            raise TypeError(msg)
+        return tuple(
+            m.ServiceOperationListing(
+                name=operation.name,
+                public_name=operation.public_name,
+                summary=operation.summary,
+            )
+            for operation in FlextUtilitiesDiscovery.service_operations(loaded)
+        )
 
     @staticmethod
     def _service_members() -> frozenset[str]:

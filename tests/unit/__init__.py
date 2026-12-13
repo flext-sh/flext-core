@@ -13,6 +13,9 @@ from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
     from tests.unit.test_lazy_no_prediscovery import TestsFlextCoreLazyNoPrediscovery
+    from tests.unit.test_service_operation_listing import (
+        TestsFlextCoreServiceOperationListing,
+    )
     from tests.unit.test_utilities_models_family import (
         TestsFlextCoreUtilitiesModelsFamily,
     )
@@ -20,10 +23,12 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "TestsFlextCoreLazyNoPrediscovery": ".test_lazy_no_prediscovery",
+    "TestsFlextCoreServiceOperationListing": ".test_service_operation_listing",
     "TestsFlextCoreUtilitiesModelsFamily": ".test_utilities_models_family",
 }
 __all__ = (
     "TestsFlextCoreLazyNoPrediscovery",
+    "TestsFlextCoreServiceOperationListing",
     "TestsFlextCoreUtilitiesModelsFamily",
 )
 
