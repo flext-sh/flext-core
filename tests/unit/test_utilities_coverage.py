@@ -106,6 +106,7 @@ class TestsFlextCoreUtilitiesCoverage:
             (True, 9, 9),
             (None, 9, 9),
         ],
+        ids=repr,
     )
     def test_to_positive_int_accepts_only_positive_values(
         value: t.JsonPayload | None,
