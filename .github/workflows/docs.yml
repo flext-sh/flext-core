@@ -42,9 +42,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          submodules: recursive
+          submodules: false
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Initialize submodules (shallow)
+        run: git submodule update --init --recursive --depth 1 --single-branch --jobs 1
 
       # Why: a cold runner re-downloaded every locked Mise tool
       # (go included) on every Docs run, and a network blip failed setup. The
@@ -79,7 +82,7 @@ jobs:
             __pycache__
             .pytest_cache
             .ruff_cache
-            .pyrefly_cache
+            .mypy_cache
             .benchmarks
             .hypothesis
             ~/.cache/uv/*
