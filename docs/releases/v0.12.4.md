@@ -12,6 +12,7 @@
 
 ## Pull requests since last release
 
+- fix(models): preserve equal value keys across nested mapping orders (#887)
 - test: distinguish serialized and numeric input types under strict pytest collection
   (#885)
 - chore(release): v0.12.3 (#884)
