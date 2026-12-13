@@ -28,16 +28,7 @@ class TestsFlextExamplesExecution:
     @c.Tests.MARK.parametrize("module_name", c.Tests.NON_GOLDEN_EXAMPLE_MODULES)
     def test_non_golden_example_module_executes(self, module_name: str) -> None:
         """The module executes its class entry without a free-function shim."""
-        output: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run(
-                [sys.executable, "-m", module_name],
-                m.Cli.RunRequest(
-                    check=False,
-                    cwd=self._repo_root(),
-                    **dict(m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",))),
-                ),
-            ),
-        )
+        output = self._run_example_module(module_name, self._repo_root())
         tm.that(
             u.Cli.process_succeeded(output.outcome),
             eq=True,
@@ -47,6 +38,31 @@ class TestsFlextExamplesExecution:
         tm.that(
             re.search(r"\b\w*Warning:", output.stderr), none=True, msg=output.stderr
         )
+
+    @staticmethod
+    def _run_example_module(module_name: str, cwd: Path) -> p.Cli.CommandOutput:
+        """Run one example module in a clean interpreter without ``PYTHONPATH``.
+
+        Returns:
+            The completed process output.
+
+        """
+        output: p.Cli.CommandOutput = tm.ok(
+            u.Cli.run(
+                [sys.executable, "-m", module_name],
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": cwd,
+                    "check": False,
+                }),
+            ),
+        )
+        return output
 
     @staticmethod
     def _repo_root() -> Path:
@@ -84,16 +100,7 @@ class TestsFlextExamplesExecution:
         script_path = repo_root / c.Tests.EXAMPLES_DIR / script_name
         actual_path = script_path.with_suffix(".actual")
         expected_path = script_path.with_suffix(".expected")
-        output: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run(
-                [sys.executable, "-m", module_name],
-                m.Cli.RunRequest(
-                    check=False,
-                    cwd=repo_root,
-                    **dict(m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",))),
-                ),
-            ),
-        )
+        output = self._run_example_module(module_name, repo_root)
         stdout, stderr = output.stdout, output.stderr
 
         tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=stdout + stderr)

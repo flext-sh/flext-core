@@ -10,11 +10,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import override
 
 from typing_extensions import TypeForm
 
-from tests import FlextModels, m, t, tm, u
+from tests import FlextSettingsConfig, c, m, t, tm, u
 
 
 class TestsFlextCorePydanticSettingsFacade:
@@ -23,8 +25,8 @@ class TestsFlextCorePydanticSettingsFacade:
     @staticmethod
     def test_public_settings_preset_round_trips_json() -> None:
         """The public preset validates settings rather than a config mapping."""
-        instance = FlextModels.BaseSettings()
-        restored = FlextModels.BaseSettings.model_validate_json(
+        instance = FlextSettingsConfig.BaseSettings()
+        restored = FlextSettingsConfig.BaseSettings.model_validate_json(
             instance.model_dump_json()
         )
         tm.that(restored.model_dump(), eq=instance.model_dump())
@@ -32,11 +34,11 @@ class TestsFlextCorePydanticSettingsFacade:
     @staticmethod
     def test_native_settings_alias_accepts_the_public_preset() -> None:
         """The native annotation accepts the original settings instance."""
-        instance = FlextModels.BaseSettings()
+        instance = FlextSettingsConfig.BaseSettings()
         adapter = u.type_adapter(TypeForm(t.PydanticBaseSettings))
         tm.ok(adapter.validate_python(instance) is instance)
 
-    class _TopicSettings(m.BaseSettings):
+    class _TopicSettings(FlextSettingsConfig.BaseSettings):
         """Settings model whose customise hook is annotated through the facade."""
 
         topic: str = "default"
@@ -69,7 +71,7 @@ class TestsFlextCorePydanticSettingsFacade:
         subclass) would leave the default in place.
         """
 
-        class _EnvSettings(m.BaseSettings):
+        class _EnvSettings(FlextSettingsConfig.BaseSettings):
             """Settings whose topic prefix is owned by the environment."""
 
             topic_prefix: str = "unset"
@@ -82,3 +84,35 @@ class TestsFlextCorePydanticSettingsFacade:
         with u.Tests.env_vars_context(env_vars={"TOPIC": "from-env"}):
             tm.that(self._TopicSettings().topic, eq="default")
             tm.that(self._TopicSettings(topic="explicit").topic, eq="explicit")
+
+    @staticmethod
+    @c.Tests.MARK.slow
+    def test_settings_entry_loads_pydantic_settings_only_on_access(
+        tmp_path: Path,
+    ) -> None:
+        """The root import leaves pydantic-settings unloaded until first access.
+
+        This documents the boundary that holds today. Touching ``m`` still
+        loads pydantic-settings through ``c`` -> ``FlextConfig``; that chain is
+        a recorded follow-up, so no assertion is made about ``m`` here.
+        """
+        probe = (
+            Path(__file__).resolve().parents[2]
+            / "fixtures"
+            / "lazy-settings-boundary"
+            / "probe.py"
+        )
+        result = u.Cli.run(
+            [sys.executable, str(probe)], m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
+        tm.that(result.success, truth=True, msg=result.error)
+        tm.that(
+            u.Cli.process_succeeded(result.value.outcome),
+            eq=True,
+            msg=result.value.stderr,
+        )
+        tm.that(result.value.stderr, eq="")
+        tm.that(
+            result.value.stdout,
+            eq="False False\nTrue True FlextSettingsConfig\n",
+        )
