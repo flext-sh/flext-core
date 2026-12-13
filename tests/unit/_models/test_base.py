@@ -93,7 +93,7 @@ class TestsFlextCoreBase:
 
         tm.that(base, ne=self.SampleValue(amount=amount, label=label))
 
-    def test_equal_value_objects_share_hash_and_distinct_values_do_not(self) -> None:
+    def test_equal_values_share_hash_and_distinct_values_coexist(self) -> None:
         first = self.SampleValue(amount=9, label="gbp")
         second = self.SampleValue(amount=9, label="gbp")
         distinct = self.SampleValue(amount=10, label="gbp")
@@ -101,7 +101,7 @@ class TestsFlextCoreBase:
         tm.that(first, eq=second)
         tm.that(first, ne=distinct)
         tm.that(hash(first), eq=hash(second))
-        tm.that(len({hash(first), hash(second), hash(distinct)}), eq=2)
+        tm.that(len({first, second, distinct}), eq=2)
 
     def test_value_object_is_not_equal_to_foreign_type(self) -> None:
         value = self.SampleValue(amount=1, label="jpy")

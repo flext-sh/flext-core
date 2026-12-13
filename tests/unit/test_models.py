@@ -40,6 +40,25 @@ class TestsFlextCoreModels:
         tm.that(left, eq=right)
         tm.that(hash(left), eq=hash(right))
 
+    @staticmethod
+    def test_transform_options_preserve_mapping_key_semantics() -> None:
+        """Equivalent mappings must address the same set and dictionary entry."""
+        left = m.TransformOptions(map_keys={"a": "x", "b": "y"})
+        right = m.TransformOptions(map_keys={"b": "y", "a": "x"})
+        tm.that(left, eq=right)
+        tm.that(hash(left), eq=hash(right))
+        tm.that(u.hash_value_object_by_value(left), eq=hash(right))
+        tm.that({left, right}, length=1)
+        tm.that({left: "found"}[right], eq="found")
+
+    @staticmethod
+    def test_nested_values_follow_python_equality() -> None:
+        """Maps ignore insertion order and equivalent numbers share a key."""
+        left = m.ExtractResolvePathPartContext(default=[{"x": 1, "y": 2}])
+        right = m.ExtractResolvePathPartContext(default=[{"y": 2.0, "x": True}])
+        tm.that(left, eq=right)
+        tm.that({left: "found"}[right], eq="found")
+
     @c.Tests.MARK.parametrize(("x", "y"), [(2, "a"), (1, "b"), (9, "z")])
     def test_value_objects_with_different_fields_are_unequal(
         self,

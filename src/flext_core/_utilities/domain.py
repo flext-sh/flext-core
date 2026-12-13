@@ -137,6 +137,8 @@ class FlextUtilitiesDomain:
         """
         if FlextUtilitiesGuardsTypeCore.scalar(obj):
             return hash(obj)
+        if isinstance(obj, m.FrozenValueModel):
+            return hash(obj)
         if isinstance(obj, m.EnforcedModel):
             data = obj.model_dump()
             return hash(tuple(sorted((k, str(v)) for k, v in data.items())))
