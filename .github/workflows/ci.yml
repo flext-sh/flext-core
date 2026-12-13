@@ -104,23 +104,28 @@ jobs:
       # Ruff analysis. The caches below are content-addressed by the
       # committed dependency locks, so a warm cache is always valid for the same
       # lock and can never hide a finding; it only removes the cold recompute.
-      # Why: the same pair keeps the locked Mise tool storage, so
-      # a cold runner never re-downloads the pinned tarballs, where a network
-      # blip failed setup.
+      # An independent Mise hit avoids re-downloading pinned tarballs,
+      # where a transient network failure previously stopped setup.
       # Select direct children. Archiving either parent would recursively
       # include excluded entries. Keep uv's built wheels and skip Git clones.
       # The cache keeps Mise's installs and downloads but never its shims.
       # A restored shim points at the Mise binary of an earlier run, which Mise
       # treats as unmanaged ("not replacing unmanaged file in shims directory",
       # one warning per tool); Mise regenerates the shims from mise.lock.
-      # The key is the content hash of the locks that decide what is
-      # installed: one immutable entry per lock state, never one per run, so
-      # duplicate generations never consume the repository cache quota.
-      # Only that exact key restores. A prefix fallback restored the previous
-      # lock state, whose superseded installs and wheels the next save kept:
-      # the entry grew with every lock change until its restore filled the
-      # runner disk. A lock change
-      # installs cold and saves exactly the new state.
+      # Python-only changes keep the locked Mise installs reusable.
+      # Use one immutable entry per scope and lock state, never per run.
+      # A prefix restore carried superseded wheels and installs into each
+      # subsequent save until the archive filled the runner disk. On a
+      # miss provision that scope cold and save only the exact new state.
+      # The Python cache also tracks Mise because it owns the interpreter.
+      - name: Restore Mise tools
+        id: mise-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.local/share/mise/*
+            !~/.local/share/mise/shims
+          key: ${{ runner.os }}-${{ runner.arch }}-mise-${{ hashFiles('mise.lock', '.mise.toml') }}
       - name: Restore tool caches
         id: tool-cache
         uses: actions/cache/restore@v6
@@ -134,9 +139,8 @@ jobs:
             .hypothesis
             ~/.cache/uv/*
             !~/.cache/uv/git-v*
-            ~/.local/share/mise/*
-            !~/.local/share/mise/shims
-          key: ${{ runner.os }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
+            ~/.cache/uv/git-v*/db
+          key: ${{ runner.os }}-${{ runner.arch }}-3.13-tools-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}
 
       # Setup obtains any remaining declared members after authentication,
       # then installs the native shared workspace noneditable. It acquires Mise
@@ -212,13 +216,28 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # One writer per cache scope: the scheduled or dispatched CI on the
+      # integration or default branch, after every gate is green. Pull
+      # requests run no save and the integration push runs no CI. A reusable
+      # invocation inherits its caller's event and workflow reference.
+      # success() is false after any failed earlier step, setup and declared
+      # post-steps included, so a failed run never publishes a cache.
+      - name: Save Mise tools
+        if: >-
+          ${{ success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+              github.ref_type == 'branch' &&
+              github.workflow_ref == format('{0}/.github/workflows/ci.yml@{1}', github.repository, github.ref) &&
+              inputs.ref == '' &&
+              (github.ref_name == '0.12.0-dev' || github.ref_name == github.event.repository.default_branch) &&
+              steps.mise-cache.outcome == 'success' && steps.mise-cache.outputs.cache-hit != 'true' &&
+              steps.mise-cache.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.local/share/mise/*
+            !~/.local/share/mise/shims
+          key: ${{ steps.mise-cache.outputs.cache-primary-key }}
       - name: Save tool caches
-        # One writer per cache scope: the scheduled or dispatched CI on the
-        # integration or default branch, after every gate is green. Pull
-        # requests run no save and the integration push runs no CI. A reusable
-        # invocation inherits its caller's event and workflow reference.
-        # success() is false after any failed earlier step, setup and declared
-        # post-steps included, so a failed run never publishes a cache.
         if: >-
           ${{ success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
               github.ref_type == 'branch' &&
@@ -238,8 +257,7 @@ jobs:
             .hypothesis
             ~/.cache/uv/*
             !~/.cache/uv/git-v*
-            ~/.local/share/mise/*
-            !~/.local/share/mise/shims
+            ~/.cache/uv/git-v*/db
           key: ${{ steps.tool-cache.outputs.cache-primary-key }}
 
   # End SECTION: ci job

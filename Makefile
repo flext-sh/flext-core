@@ -61,6 +61,8 @@ ifneq ($(wildcard $(ADMISSION_PRESSURE_FILE)),)
 export FLEXT_GATE_ADMISSION_PRESSURE_FILE := $(ADMISSION_PRESSURE_FILE)
 endif
 export PYTHON_CPU_COUNT := $(ADMISSION_MAX_PROCESSES)
+# uv uses its install concurrency for package installation and bytecode workers.
+override export UV_CONCURRENT_INSTALLS := $(ADMISSION_MAX_PROCESSES)
 endif
 # End SECTION: host admission
 ifneq ($(strip $(MAKEFILES)),)
@@ -239,10 +241,13 @@ override export TESTS := $(value TESTS)
 # Source: authenticated physical Git boundary and governed native UV membership.
 # Discovery clears repository selectors inherited from recursive Make before
 # electing a new boundary. Git credential configuration remains unchanged.
+override GIT_LOCAL_ENV_KEYS := $(shell unset GIT_CEILING_DIRECTORIES && git rev-parse --local-env-vars)
+ifneq ($(.SHELLSTATUS),0)
+$(error Cannot read Git repository-local environment variable names)
+endif
 override GIT_DISCOVERY_ROOT := $(shell set -eu; \
 unset GIT_CEILING_DIRECTORIES; \
-git_local_keys="$$(git rev-parse --local-env-vars)"; \
-for git_local_key in $${git_local_keys}; do \
+for git_local_key in $(GIT_LOCAL_ENV_KEYS); do \
 	case "$${git_local_key}" in (GIT_CONFIG|GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT) ;; (*) unset "$${git_local_key}" ;; esac; \
 done; \
 project_root="$(MAKEFILE_ROOT)"; \
@@ -265,8 +270,7 @@ $(error Cannot authenticate the physical Git boundary for $(MAKEFILE_ROOT))
 endif
 override BOOTSTRAP_ROOT := $(shell set -eu; \
 unset GIT_CEILING_DIRECTORIES; \
-git_local_keys="$$(git rev-parse --local-env-vars)"; \
-for git_local_key in $${git_local_keys}; do \
+for git_local_key in $(GIT_LOCAL_ENV_KEYS); do \
 	case "$${git_local_key}" in (GIT_CONFIG|GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT) ;; (*) unset "$${git_local_key}" ;; esac; \
 done; \
 project_root="$(MAKEFILE_ROOT)"; \
@@ -310,8 +314,7 @@ override REPOSITORY_ROOT := $(BOOTSTRAP_ROOT)
 else
 override REPOSITORY_ROOT := $(shell set -eu; \
 unset GIT_CEILING_DIRECTORIES; \
-git_local_keys="$$(git rev-parse --local-env-vars)"; \
-for git_local_key in $${git_local_keys}; do \
+for git_local_key in $(GIT_LOCAL_ENV_KEYS); do \
 	case "$${git_local_key}" in (GIT_CONFIG|GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT) ;; (*) unset "$${git_local_key}" ;; esac; \
 done; \
 project_root="$(MAKEFILE_ROOT)"; \
@@ -368,15 +371,8 @@ ifeq ($(APPROVAL_CONTEXT),Y)
 ifneq ($(filter setup check tests check-full,$(CUSTOM_DECLARED_TARGETS)),)
 $(error Approval stages cannot be replaced by custom targets)
 endif
-
 ifneq ($(filter _custom-setup,$(CUSTOM_DECLARED_TARGETS)),)
-override CUSTOM_WRAPPER_REFERENCE_COUNT := $(shell awk -v reference="_builtin-setup" 'index($$0, reference) { count++ } END { print count + 0 }' "$(CUSTOM_MAKEFILE)")
-ifneq ($(.SHELLSTATUS),0)
-$(error Failed to inspect custom approval reference in $(CUSTOM_MAKEFILE))
-endif
-ifeq ($(CUSTOM_WRAPPER_REFERENCE_COUNT),0)
-$(error Approval stage _custom-setup must chain _builtin-setup (wrapper parity; replacements are forbidden))
-endif
+$(error Approval stage _custom-setup is never dispatched: setup has no replaceable handler; declare pre-setup or post-setup instead)
 endif
 
 ifneq ($(filter _custom-check,$(CUSTOM_DECLARED_TARGETS)),)
@@ -785,23 +781,14 @@ override PROJECT_FLEXT_INFRA := $(PROJECT_INFRA_RUN) -m flext_infra
 override UV_UPGRADE_ARGS = $(if $(strip $(UPG_PACKAGES)),$(foreach package,$(UPG_PACKAGES),--upgrade-package $(package)),--upgrade)
 
 # Setup checks native lock freshness without writing the lock. Native uv selects
-# every member's declared extras and groups, without copying dependency graphs,
-# and compiles the bytecode once, so the first import in a new lane never pays
-# the compilation inside a test's time limit.
+# every member's declared extras and groups, without copying dependency graphs.
+# Python compiles bytecode on first import (operator decision 2026-12-12).
 
 
-override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode copy
+override SETUP_SYNC_ARGS := --all-extras --all-groups --link-mode copy
 
 ifeq ($(CI),Y)
-override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode copy --no-editable
-endif
-
-# Hosted docs and release planning compile only the modules they import.
-# Test and publish jobs still precompile the complete environment.
-ifeq ($(GITHUB_ACTIONS)/$(RUNNER_ENVIRONMENT),true/github-hosted)
-ifneq ($(filter release-plan/$(GITHUB_REPOSITORY)/.github/workflows/release-plan.yml@% version/$(GITHUB_REPOSITORY)/.github/workflows/release.yml@% docs-quality/$(GITHUB_REPOSITORY)/.github/workflows/docs.yml@%,$(GITHUB_JOB)/$(GITHUB_WORKFLOW_REF)),)
-override SETUP_SYNC_ARGS := $(filter-out --compile-bytecode,$(SETUP_SYNC_ARGS))
-endif
+override SETUP_SYNC_ARGS := --all-extras --all-groups --link-mode copy --no-editable
 endif
 
 # Custom hooks are declared in CI too; load their selected physical Makefile.
@@ -912,7 +899,7 @@ $(PROFILE_VERBS_DISPATCH):
 	$(call RUN_PUBLIC,$@)
 
 
-$(PROFILE_VERBS_ACTIVATED): %: _builtin_require_workspace
+$(PROFILE_VERBS_ACTIVATED): %: _builtin_require_provisioned
 	@printf '==> %s | project=%s | profile=%s\n' '$@' "$(PROJECT_ROOT)" 'standalone'
 	+@$(if $(filter Y,$(CI)),$(MISE) -C "$(RUNTIME_ROOT)" exec -- $(SELF_MAKE) _activated-$@,$(DIRENV) exec "$(PROJECT_ROOT)" $(SELF_MAKE) _activated-$@)
 .PHONY: $(addprefix _activated-,$(PROFILE_VERBS_ACTIVATED))
@@ -1048,10 +1035,14 @@ _builtin-help:
 # Source: template (submodule_setup_recipe.j2)
 # Computed: every checkout discovers governed paths from its own .gitmodules.
 #           An absent management flag participates; an explicit false does not.
-# Rule: setup INITIALIZES only governed gitlinks that `git submodule status`
-#       reports as uninitialized (leading `-`). An initialized checkout is never
-#       touched: its branch, HEAD, index, and local work stay as they are.
-#       No fetch, no recursion; nested gitlinks belong to their own setup.
+# Rule: setup INITIALIZES the governed gitlinks that `git submodule status`
+#       reports as uninitialized (leading `-`) and MOVES the clean ones it
+#       reports at another commit (leading `+`) to the recorded gitlink, so a
+#       new worktree or a merged tip needs no manual `git submodule update`.
+#       A member with tracked or untracked changes, or a detached HEAD that no
+#       ref contains, fails loud and is never touched: no work is discarded and
+#       a branch keeps its commits. No recursion; nested gitlinks belong to
+#       their own setup. Git fetches a recorded commit absent from the clone.
 # Free: no
 # End SECTION: submodule setup
 # Why: a no-op setup costs a constant number of Git processes: one read of
@@ -1076,12 +1067,31 @@ _builtin_setup_submodules:
 		exit 2; \
 	fi; \
 	state=$$(git --literal-pathspecs -C "$${root}" submodule status -- $${managed}); \
-	absent=""; \
+	absent=""; moved=""; \
 	IFS="$${nl}"; \
 	for line in $${state}; do \
-		case "$${line}" in -*) absent="$${absent} $${line#* }" ;; esac; \
+		rest=$${line#* }; path=$${rest%% (*}; \
+		case "$${line}" in \
+			-*) absent="$${absent} $${path}" ;; \
+			+*) moved="$${moved} $${path}" ;; \
+		esac; \
 	done; \
 	IFS=' '; \
+	for path in $${moved}; do \
+		member="$${root}/$${path}"; \
+		if [ -n "$$(git -C "$${member}" status --porcelain)" ]; then \
+			printf 'ERROR: governed member has local changes; commit them or move it to its recorded gitlink yourself: %s\n' "$${path}" >&2; exit 2; \
+		fi; \
+		if ! git -C "$${member}" symbolic-ref -q HEAD >/dev/null && [ -z "$$(git -C "$${member}" for-each-ref --count=1 --contains HEAD)" ]; then \
+			printf 'ERROR: governed member HEAD is on no ref; preserve it on a branch first: %s\n' "$${path}" >&2; exit 2; \
+		fi; \
+	done; \
+	if [ -n "$${moved}" ]; then \
+		set -- $${moved}; \
+		GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "$$(( ($$# + 2 - 1) / 2 * 120 ))s" \
+			git --literal-pathspecs -C "$${root}" \
+			submodule update --checkout --jobs "2" -- "$$@"; \
+	fi; \
 	if [ -z "$${absent}" ]; then exit 0; fi; \
 	set -- $${absent}; \
 	clone_waves=$$(( ($$# + 2 - 1) / 2 )); \
@@ -1115,6 +1125,16 @@ ifneq ($(MAKECMDGOALS),help)
 		exit 2; \
 	fi
 endif
+
+# An activated verb in a checkout that was never provisioned (no physical
+# interpreter, hence no environment authorization) runs this checkout's own
+# setup first, so a fresh worktree's commit hook or first verb never stops on a
+# blocked .envrc. The commit hook's setup row stays filtered by setup inputs
+# (ADR-038 decision 7); a provisioned checkout skips this at once. CI always
+# provisions before its verbs.
+.PHONY: _builtin_require_provisioned
+_builtin_require_provisioned: _builtin_require_workspace
+	+@$(if $(filter Y,$(CI)),:,if [ ! -x "$(RUNTIME_PYTHON)" ]; then $(SELF_MAKE) setup; fi)
 
 # Operation prerequisites require only this checkout's physical interpreter.
 # The check engine's runtime-integrity gate owns environment provenance.
@@ -1161,7 +1181,12 @@ _builtin_require_environment: _builtin_require_interpreter
 # governed member in .gitmodules order forms its own uv.lock, then this
 # project, whose lock is their composition. flext_infra writes the upg-owned
 # bounds from those locks, the locks record them without upgrading, and the
-# frozen installation follows. The lifecycle generates no projection.
+# frozen installation follows. Over that installation the resolution-metadata
+# repairs (`check run --gate-set upg`: the deps gate declaring direct imports
+# and aligning internal references) publish the requirement lists, and the
+# locks record them without upgrading before the final frozen installation:
+# `make check` never changes a requirement (FLEXT ADR-030 amendment
+# 2026-12-12). The lifecycle generates no other projection.
 .PHONY: _upg_toolchain _upg_lifecycle
 _upg_toolchain: _builtin_require_workspace
 	+@set -eu; \
@@ -1282,6 +1307,20 @@ _upg_lifecycle:
 	set +f; \
 	$(UV) lock $(UV_UPGRADE_ARGS) --project "$(PROJECT_ROOT)" --python "$$desired_python" --no-python-downloads; \
 	PATH="$$(dirname "$$mise_bin"):$$PATH" $(PROJECT_FLEXT_INFRA) deps upg-bounds --repository-root "$(RUNTIME_ROOT)"; \
+	$(MISE_NETWORK_ADMISSION) \
+	mise_bin="$(MISE)"; \
+	$(RESOLVE_DESIRED_PYTHON); \
+	set -f; \
+	$(GOVERNED_CHECKOUTS); \
+	for checkout in $$checkouts; do \
+		case "$$checkout" in .) continue ;; esac; \
+		[ ! -f "$$root/$$checkout/pyproject.toml" ] || \
+			$(UV) lock --project "$$root/$$checkout" --python "$$desired_python" --no-python-downloads; \
+	done; \
+	set +f; \
+	$(UV) lock --project "$(PROJECT_ROOT)" --python "$$desired_python" --no-python-downloads; \
+	$(INSTALL_RUNTIME_RECIPE); \
+	PATH="$$(dirname "$$mise_bin"):$$PATH" $(PROJECT_FLEXT_INFRA) check run --repository-root "$(PROJECT_ROOT)" --gate-set upg --scope self --apply; \
 	$(MISE_NETWORK_ADMISSION) \
 	mise_bin="$(MISE)"; \
 	$(RESOLVE_DESIRED_PYTHON); \
