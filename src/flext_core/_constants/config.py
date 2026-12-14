@@ -12,16 +12,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import FlextConfig
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextConstantsConfig:
     """SSOT for declarative config loading defaults (ADR-005)."""
 
-    CONFIG_DIR_NAME: ClassVar[str] = FlextConfig.CONFIG_DIR_NAME
-    """Owned by the layer-zero config; constants consume config, never the reverse."""
+    CONFIG_DIR_NAME: ClassVar[str] = "config"
     CONFIG_SCHEMAS_DIR_NAME: ClassVar[str] = "schemas"
     CONFIG_TEMPLATES_DIR_NAME: ClassVar[str] = "templates"
     CONFIG_SETTINGS_FILE_NAME: ClassVar[str] = "settings.yaml"

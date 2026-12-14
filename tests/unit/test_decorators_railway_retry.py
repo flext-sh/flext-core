@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import time
 
-from tests import c, d, e, r, tm, u
+import flext_infra
+
+from tests import c, d, e, r, tm
 
 
 class TestsFlextCoreDecoratorsRailwayRetry:
@@ -45,7 +47,7 @@ class TestsFlextCoreDecoratorsRailwayRetry:
         tm.that(result.unwrap(), eq="success")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raised", "message"),
         [
             (ValueError("bad value"), "bad value"),
@@ -78,7 +80,7 @@ class TestsFlextCoreDecoratorsRailwayRetry:
         tm.that(type(raised).__name__ in str(result.error), truth=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("error_code", "expected_code"),
         [(None, c.ErrorCode.OPERATION_ERROR.value), ("CUSTOM_ERROR", "CUSTOM_ERROR")],
     )
@@ -186,7 +188,7 @@ class TestsFlextCoreDecoratorsRailwayRetry:
             raise ValueError(error_msg)
 
         # Act / Assert
-        with u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             e.FlextTimeoutError,
             match="failed after 2 attempts",
         ) as info:
@@ -221,7 +223,9 @@ class TestsFlextCoreDecoratorsRailwayRetry:
             raise ValueError(msg)
 
         # Act / Assert
-        with u.Tests.raises(ValueError, match="fast-fail"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="fast-fail"
+        ):
             fails_fast()
 
     @staticmethod
@@ -235,7 +239,9 @@ class TestsFlextCoreDecoratorsRailwayRetry:
             raise e.FlextTimeoutError(msg)
 
         # Act / Assert
-        with u.Tests.raises(e.FlextTimeoutError, match="already-timeout"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.FlextTimeoutError, match="already-timeout"
+        ):
             raises_timeout()
 
     @staticmethod
@@ -243,7 +249,7 @@ class TestsFlextCoreDecoratorsRailwayRetry:
         # Arrange
         """Test timeout raises timeout error when duration exceeded."""
         # Act / Assert
-        with u.Tests.raises(e.FlextTimeoutError) as info:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(e.FlextTimeoutError) as info:
             TestsFlextCoreDecoratorsRailwayRetry.slow_operation()
         tm.that(info.value.operation, eq="slow_operation")
 
@@ -252,6 +258,6 @@ class TestsFlextCoreDecoratorsRailwayRetry:
         # Arrange
         """Test timeout uses default error code when none provided."""
         # Act / Assert
-        with u.Tests.raises(e.FlextTimeoutError) as info:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(e.FlextTimeoutError) as info:
             TestsFlextCoreDecoratorsRailwayRetry.slow_operation()
         tm.that(info.value.error_code, eq=c.ErrorCode.TIMEOUT_ERROR.value)

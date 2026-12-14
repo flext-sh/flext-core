@@ -9,13 +9,15 @@ from __future__ import annotations
 import functools
 import importlib.metadata
 import inspect
-import sys
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import cast
+from typing import TYPE_CHECKING
 
-from flext_core import c, lazy, normalize_lazy_imports
-from flext_core._utilities import FlextUtilitiesProjectMetadata
+import flext_core
+from flext_core import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextUtilitiesFamilySurface:
@@ -36,7 +38,7 @@ class FlextUtilitiesFamilySurface:
     """
 
     @staticmethod
-    def distribution_in_family_discovery(
+    def _distribution_in_family_discovery(
         distribution_name: str,
         requirement_names: Sequence[str],
     ) -> bool:
@@ -53,9 +55,9 @@ class FlextUtilitiesFamilySurface:
 
         """
         return distribution_name.startswith(
-            c.NAMESPACE_FAMILY_PREFIX,
+            flext_core.c.NAMESPACE_FAMILY_PREFIX,
         ) or any(
-            requirement.startswith(c.NAMESPACE_FAMILY_PREFIX)
+            requirement.startswith(flext_core.c.NAMESPACE_FAMILY_PREFIX)
             for requirement in requirement_names
         )
 
@@ -101,12 +103,14 @@ class FlextUtilitiesFamilySurface:
         # Deferred: this module loads inside the package init chain; the
         # sibling is imported at call time to avoid a re-entrant cycle.
 
-        for dist in FlextUtilitiesProjectMetadata.installed_distributions():
+        for dist in _utilities.FlextUtilitiesProjectMetadata.installed_distributions():
             raw_name = dist.metadata["Name"] or ""
             name = raw_name.lower().replace("-", "_")
-            if FlextUtilitiesFamilySurface.distribution_in_family_discovery(
+            if FlextUtilitiesFamilySurface._distribution_in_family_discovery(
                 name,
-                FlextUtilitiesProjectMetadata.distribution_requirement_names(dist),
+                _utilities.FlextUtilitiesProjectMetadata.distribution_requirement_names(
+                    dist
+                ),
             ):
                 candidates.append((
                     name,
@@ -145,32 +149,22 @@ class FlextUtilitiesFamilySurface:
             name,
             module_name,
         ) in FlextUtilitiesFamilySurface.family_discovery_candidates():
-            try:
-                module = lazy.load(module_name)
-            except ImportError:
-                # The requirement edge only nominates the member; the published
-                # contract is the structural proof. A member whose root package
-                # cannot be imported under any derivable name (an editable
-                # install whose RECORD names no top-level package, for one)
-                # publishes nothing this snapshot can read — it is not a
-                # surface failure, and one such member must not crash the
-                # derivation every other consumer relies on.
-                continue
+            module = flext_core.lazy.load(module_name)
             published = getattr(module, "__all__", None)
             raw_map = vars(module).get("_LAZY_IMPORTS")
             if published is None or raw_map is None:
                 continue
-            normalized = normalize_lazy_imports(module.__name__, raw_map)
+            normalized = flext_core.lazy.normalize_map(module.__name__, raw_map)
             snapshot.append((
                 name,
                 frozenset(published),
                 MappingProxyType(dict(normalized)),
             ))
-        if len(snapshot) < c.FAMILY_SURFACE_MIN_PUBLISHED:
+        if len(snapshot) < flext_core.c.FAMILY_SURFACE_MIN_PUBLISHED:
             msg = (
                 "family-surface derivation found no distribution publishing "
                 "the lazy export contract under prefix "
-                f"{c.NAMESPACE_FAMILY_PREFIX!r} or a "
+                f"{flext_core.c.NAMESPACE_FAMILY_PREFIX!r} or a "
                 "requirement edge to it"
             )
             raise RuntimeError(msg)
@@ -191,101 +185,14 @@ class FlextUtilitiesFamilySurface:
             The resulting ``Mapping[str, tuple[str, ...]]``.
 
         """
-        declaration = tuple(name[0].lower() for name in c.NAMESPACE_LAYER_NAMES)
+        declaration = tuple(
+            name[0].lower() for name in flext_core.c.NAMESPACE_LAYER_NAMES
+        )
         owners = {
             name: tuple(alias for alias in declaration if alias in published)
             for name, published, _ in (FlextUtilitiesFamilySurface._surface_snapshot())
         }
         return MappingProxyType(owners)
-
-    @staticmethod
-    def _grouped_surface_entries() -> Mapping[str, MutableMapping[str, list[str]]]:
-        """Group each family root's lazy-map entries by owner module and kind.
-
-        Returns:
-            The resulting mapping of family roots to owner-module entries.
-
-        """
-        grouped: MutableMapping[
-            str,
-            MutableMapping[str, list[str]],
-        ] = {}
-        for _, _, entries in FlextUtilitiesFamilySurface._surface_snapshot():
-            for alias, entry in entries.items():
-                module = entry if isinstance(entry, str) else entry[0]
-                kind = "aliases" if len(alias) == 1 else "names"
-                bucket = grouped.setdefault(module, {"aliases": [], "names": []})
-                bucket[kind].append(alias)
-        return grouped
-
-    @staticmethod
-    def _canonical_letters(
-        bucket: Mapping[str, list[str]],
-    ) -> list[str]:
-        """Return the canonical single-letter aliases of one module bucket.
-
-        Returns:
-            The resulting ``list[str]``.
-
-        """
-        return [
-            alias for alias in bucket["aliases"] if alias in c.FAMILY_CANONICAL_ALIASES
-        ]
-
-    @staticmethod
-    def _register_alias_rename(
-        renames: MutableMapping[str, str],
-        long_name: str,
-        alias: str,
-        module: str,
-    ) -> None:
-        """Publish one long-name rename, failing on conflicting alias claims.
-
-        Raises:
-            ValueError: If published family surface maps.
-
-        """
-        previous = renames.setdefault(long_name, alias)
-        if previous != alias:
-            msg = (
-                f"published family surface maps {long_name!r} to "
-                f"both {previous!r} and {alias!r} via {module!r}"
-            )
-            raise ValueError(msg)
-
-    @staticmethod
-    def compatibility_alias_renames() -> Mapping[str, str]:
-        """Map published long facade class name to its canonical alias.
-
-        Derived by grouping each family root's normalized lazy map entries
-        by owner module: a module that publishes both a single-letter
-        canonical alias and a long ``Flext*`` class name publishes the same
-        facade in two forms, and consumers must use the canonical alias.
-        Two aliases claiming one long name is a contract violation and
-        fails. The derivation reads only the published contract, so every
-        current and future member is covered without per-member tables.
-
-        Returns:
-            The resulting ``Mapping[str, str]``.
-
-        """
-        renames: MutableMapping[str, str] = {}
-        for (
-            module,
-            bucket,
-        ) in FlextUtilitiesFamilySurface._grouped_surface_entries().items():
-            letters = FlextUtilitiesFamilySurface._canonical_letters(bucket)
-            for long_name in bucket["names"]:
-                if not long_name.startswith("Flext"):
-                    continue
-                for alias in letters:
-                    FlextUtilitiesFamilySurface._register_alias_rename(
-                        renames,
-                        long_name,
-                        alias,
-                        module,
-                    )
-        return cast("Mapping[str, str]", MappingProxyType(renames))
 
     @staticmethod
     def _lazy_suffix(module_path: str) -> str:
@@ -303,11 +210,11 @@ class FlextUtilitiesFamilySurface:
             ``(alias, module_path, family_suffix)`` for every one-letter alias.
 
         """
-        package = lazy.load(package_name)
+        package = flext_core.lazy.load(package_name)
         published = vars(package).get("_LAZY_IMPORTS")
         if published is None:
             return ()
-        lazy_imports = normalize_lazy_imports(package.__name__, published)
+        lazy_imports = flext_core.lazy.normalize_map(package.__name__, published)
         return tuple(
             (
                 alias,
@@ -351,28 +258,6 @@ class FlextUtilitiesFamilySurface:
             ) in FlextUtilitiesFamilySurface.lazy_alias_suffixes(package_name)
             if module_path.split(".", 1)[0] == package_name
             and suffix in {"Constants", "Models", "Protocols", "Types", "Utilities"}
-        )
-
-    @staticmethod
-    def family_facade(target: type) -> bool:
-        """Return True when a family package publishes ``target`` as a letter facade.
-
-        Both facts come from their owners: the generated ``_LAZY_IMPORTS``
-        binds each one-letter alias to its class, and the family surface
-        names the packages that publish that contract.
-
-        Returns:
-            True when a family package publishes ``target`` as a letter facade.
-
-        """
-        package_name = target.__module__.split(".", 1)[0]
-        if package_name not in FlextUtilitiesFamilySurface.project_alias_owners():
-            return False
-        published = FlextUtilitiesFamilySurface.lazy_alias_suffixes(package_name)
-        return any(
-            vars(sys.modules[module_path]).get(alias) is target
-            for alias, module_path, _ in published
-            if module_path in sys.modules
         )
 
 

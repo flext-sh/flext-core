@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from types import MappingProxyType, ModuleType
 
+import flext_infra
 import pytest
 from typing_extensions import TypeForm
 
@@ -21,9 +22,10 @@ class TestsFlextCoreNormalizationBoundaries:
     """Validate domain boundaries rather than preserving a retired facade."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [None, 42, "text", b"text", Path("relative/path"), [1, None], {"key": None}],
+        ids=["none", "integer", "text", "bytes", "path", "sequence", "mapping"],
     )
     def test_json_serialization_matches_native_sdk(
         value: t.Scalar | Path | t.JsonValue,
@@ -51,13 +53,15 @@ class TestsFlextCoreNormalizationBoundaries:
         )
         tm.that(u.normalize_to_json_mapping(supported), eq=expected)
         unsupported: Mapping[str, t.Scalar] = {"encoded": b"native"}
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ConfigMap.model_validate(unsupported)
 
     @staticmethod
     def test_json_serialization_rejects_unknown_input() -> None:
         """Unsupported native values fail at JSON admission."""
-        with u.Tests.raises(ValueError, match="Unable to serialize unknown type"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Unable to serialize unknown type"
+        ):
             u.normalize_to_json_value(type)
 
     @staticmethod
@@ -71,7 +75,7 @@ class TestsFlextCoreNormalizationBoundaries:
         tm.ok(isinstance(issues[0], Mapping))
 
     @staticmethod
-    @c.Tests.MARK.parametrize("depth", [1, 3])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("depth", [1, 3])
     def test_json_payload_accepts_native_json_at_recursive_collection_depths(
         depth: int,
     ) -> None:
@@ -83,28 +87,30 @@ class TestsFlextCoreNormalizationBoundaries:
         tm.that(u.normalize_to_json_mapping(parsed), eq={"payload": payload})
 
     @staticmethod
-    @c.Tests.MARK.parametrize("nested", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("nested", [False, True])
     def test_json_payload_rejects_non_string_mapping_keys(*, nested: bool) -> None:
         """Validation rejects invalid keys before native JSON can stringify them."""
         invalid = {1: "not a string key"}
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ConfigMap.model_validate({"issues": [invalid]} if nested else invalid)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("payload", [{1: "invalid-key"}, {"nested": {1: None}}])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "payload", [{1: "invalid-key"}, {"nested": {1: None}}]
+    )
     def test_json_normalization_rejects_invalid_mapping_keys(
         payload: p.GuardInput,
     ) -> None:
         """Both JSON boundaries reject keys before they can be stringified."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             u.normalize_to_json_value(payload)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             u.normalize_to_json_mapping(payload)
 
     @staticmethod
     def test_json_payload_rejects_unsupported_nested_values() -> None:
         """Unknown values cannot be accepted as empty abstract model instances."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ConfigMap.model_validate({
                 "issues": [{"invalid": ModuleType("invalid")}],
             })
@@ -114,7 +120,9 @@ class TestsFlextCoreNormalizationBoundaries:
         """The public SDK provider constructs an adapter, not a type-only alias."""
         adapter = u.type_adapter(TypeForm(MutableMapping[str, int]))
         tm.that(adapter.validate_json(b'{"value": 1}'), eq={"value": 1})
-        with u.Tests.raises(m.ValidationError, match="int_parsing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            m.ValidationError, match="int_parsing"
+        ):
             adapter.validate_json(b'{"value": "not an integer"}')
 
     @staticmethod
@@ -122,7 +130,9 @@ class TestsFlextCoreNormalizationBoundaries:
         """The native provider does not relax the caller's declared policy."""
         adapter = u.type_adapter(TypeForm(int), config=m.ConfigDict(strict=True))
         tm.that(adapter.validate_python(1), eq=1)
-        with u.Tests.raises(m.ValidationError, match="int_type"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            m.ValidationError, match="int_type"
+        ):
             adapter.validate_python(c.ParserBooleanToken.ONE)
 
     @staticmethod
@@ -148,7 +158,9 @@ class TestsFlextCoreNormalizationBoundaries:
             "attributes": {"path": path, "absent": None, "nested": [None]}
         })
         tm.that(metadata.attributes, eq={"path": str(path), "nested": [None]})
-        with u.Tests.raises(m.ValidationError, match="_private"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            m.ValidationError, match="_private"
+        ):
             m.Metadata.model_validate({"attributes": {"_private": 1}})
 
     @staticmethod
@@ -202,7 +214,7 @@ class TestsFlextCoreNormalizationBoundaries:
             is_=m.Metadata,
             attr_eq={"attributes": {"tag": "value"}},
         )
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ServiceRegistration.model_validate({
                 "name": "invalid",
                 "service": ModuleType("unsupported"),
@@ -235,7 +247,7 @@ class TestsFlextCoreNormalizationBoundaries:
         tm.that(tm.ok(clean_container.resolve("identity")), where=resolves_payload)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [
             {1: "invalid-key"},
@@ -243,7 +255,9 @@ class TestsFlextCoreNormalizationBoundaries:
             [ModuleType("unsupported")],
         ],
     )
-    @c.Tests.MARK.parametrize("registration_kind", ["factories", "resources"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "registration_kind", ["factories", "resources"]
+    )
     def test_factory_and_resource_reject_invalid_payloads(
         clean_container: p.Container,
         payload: p.GuardInput,
@@ -273,7 +287,7 @@ class TestsFlextCoreRuntimeNormalization:
     @staticmethod
     def test_invalid_pagination_does_not_become_a_default() -> None:
         """Invalid explicit pagination is rejected rather than defaulted."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.Query.model_validate({"pagination": {"page": "invalid"}})
 
     @staticmethod
@@ -282,9 +296,7 @@ class TestsFlextCoreRuntimeNormalization:
         payload = m.ConfigMap(root={"path": Path("error/source"), "nullable": None})
         result = r[int].fail("failure", error_data=payload)
         tm.that(result.error_data, eq=payload.model_dump(mode="json"))
-        error = e.BaseError(
-            "failure", options=m.ExceptionInitOptions(context=payload, auto_log=False)
-        )
+        error = e.BaseError("failure", options=m.ExceptionInitOptions(context=payload))
         tm.that(error.metadata.attributes, eq={"path": str(Path("error/source"))})
 
     @staticmethod

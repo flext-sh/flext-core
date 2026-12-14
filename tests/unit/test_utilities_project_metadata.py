@@ -11,13 +11,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from importlib.metadata import Distribution, DistributionFinder
-from pathlib import Path
 from types import ModuleType
-from typing import override
+from typing import TYPE_CHECKING, override
+
+import flext_infra
 
 from tests import m, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 
 class TestsFlextCoreUtilitiesProjectMetadata:
@@ -89,7 +94,9 @@ class TestsFlextCoreUtilitiesProjectMetadata:
     def test_lazy_alias_suffixes_propagates_missing_package() -> None:
         """Test lazy alias suffixes propagates missing package."""
         package_name = "nonexistent_distribution_xyz"
-        with u.Tests.raises(ModuleNotFoundError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ModuleNotFoundError
+        ) as raised:
             u.lazy_alias_suffixes(package_name)
         tm.that(raised.value.name, eq=package_name)
 

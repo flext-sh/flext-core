@@ -17,15 +17,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import ClassVar, Self, override
+from typing import TYPE_CHECKING, ClassVar, Self, override
 
-from flext_core import p, t
-from flext_core._constants import FlextConstantsErrors
+import flext_core
+from flext_core import _constants, _utilities
 from flext_core._models import FlextModelsPydantic
-from flext_core._utilities import (
-    FlextUtilitiesPydantic,
-    FlextUtilitiesTypingAdapterJson,
-)
+from flext_core._typings import FlextTypingBase
+
+if TYPE_CHECKING:
+    from flext_core import p, t
 
 
 class FlextResultBase[T](FlextModelsPydantic.BaseModel):
@@ -45,12 +45,12 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
 
     """
 
-    model_config = FlextModelsPydantic.ConfigDict(extra="forbid")
+    model_config = FlextModelsPydantic.ConfigDict(extra="forbid", defer_build=True)
 
     success: bool = True
     error: str | None = None
     error_code: str | None = None
-    error_data: t.JsonDict | None = None
+    error_data: FlextTypingBase.JsonDict | None = None
 
     _payload: T = FlextModelsPydantic.PrivateAttr()
     _exception: BaseException | None = FlextModelsPydantic.PrivateAttr(default=None)
@@ -139,10 +139,12 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
             return
         arg0 = args[0]
         if arg0 is None or arg0 is type(None):
-            raise ValueError(FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_NONE_FORBIDDEN)
+            raise ValueError(
+                _constants.FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_NONE_FORBIDDEN
+            )
         if arg0 is object:
             raise ValueError(
-                FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_OBJECT_FORBIDDEN
+                _constants.FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_OBJECT_FORBIDDEN
             )
 
     @staticmethod
@@ -155,11 +157,11 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
         """
         if value is None:
             raise ValueError(
-                FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_NONE
+                _constants.FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_NONE
             )
         if type(value) is object:
             raise ValueError(
-                FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_OBJECT
+                _constants.FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_OBJECT
             )
 
     @staticmethod
@@ -180,11 +182,12 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
             return None
         payload = (
             error_data.model_dump(mode="json")
-            if isinstance(error_data, p.HasModelDump)
+            if isinstance(error_data, flext_core.p.HasModelDump)
             else error_data
         )
-        return FlextUtilitiesTypingAdapterJson.json_dict_adapter().validate_python(
-            FlextUtilitiesPydantic.normalize_to_json_value(payload),
+        adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_dict_adapter()
+        return adapter.validate_python(
+            _utilities.FlextUtilitiesPydantic.normalize_to_json_value(payload),
             strict=True,
         )
 

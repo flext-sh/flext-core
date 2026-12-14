@@ -19,10 +19,10 @@ from pydantic import BaseModel, validate_call, with_config
 from pydantic_core import from_json, to_json, to_jsonable_python
 from typing_extensions import TypeForm
 
-from flext_core import FlextTypingNativeExport, c, m, p, t
+import flext_core
+from flext_core import FlextTypingNativeExport, _utilities, t
 from flext_core._models import FlextModelsPydantic
 from flext_core._utilities import (
-    FlextUtilitiesBase,
     FlextUtilitiesTypingAdapterJson,
     FlextUtilitiesTypingAdapterScalars,
 )
@@ -58,7 +58,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def normalize_to_container(
-        value: p.GuardInput,
+        value: flext_core.p.GuardInput,
     ) -> t.JsonPayload:
         """Preserve model identity and use native JSON for supported data shapes.
 
@@ -69,7 +69,9 @@ class FlextUtilitiesPydantic(
             TypeError: If the value has no supported container representation.
 
         """
-        root_model = isinstance(value, (m.ConfigMap, m.Dict, m.ObjectList))
+        root_model = isinstance(
+            value, (flext_core.m.ConfigMap, flext_core.m.Dict, flext_core.m.ObjectList)
+        )
         if value is None:
             return None
         if isinstance(value, BaseModel) and not root_model:
@@ -79,26 +81,27 @@ class FlextUtilitiesPydantic(
         source = value
         if (
             root_model
-            or isinstance(value, (*c.SCALAR_TYPES, Mapping, AbstractSet))
+            or isinstance(value, (*flext_core.c.SCALAR_TYPES, Mapping, AbstractSet))
             or (
-                isinstance(value, Sequence) and not isinstance(value, c.STR_BYTES_TYPES)
+                isinstance(value, Sequence)
+                and not isinstance(value, flext_core.c.STR_BYTES_TYPES)
             )
         ):
             return FlextUtilitiesPydantic.normalize_to_json_value(source)
-        message = c.ERR_RUNTIME_CONTAINER_INVALID_TYPE.format(
+        message = flext_core.c.ERR_RUNTIME_CONTAINER_INVALID_TYPE.format(
             type_name=type(value).__name__,
         )
         raise TypeError(message)
 
     @staticmethod
     def _json_data[OutputT: t.JsonValue](
-        value: p.GuardInput | p.ModelInput,
+        value: flext_core.p.GuardInput | flext_core.p.ModelInput,
         adapter: t.ValueAdapter[OutputT],
     ) -> OutputT:
-        if isinstance(value, p.HasModelDump):
+        if isinstance(value, flext_core.p.HasModelDump):
             return adapter.validate_python(value.model_dump(mode="json"), strict=True)
         payload = (
-            m.ConfigMap.model_validate(value).root
+            flext_core.m.ConfigMap.model_validate(value).root
             if isinstance(value, Mapping)
             else value
         )
@@ -106,7 +109,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def normalize_to_json_value(
-        value: p.GuardInput | p.ModelInput,
+        value: flext_core.p.GuardInput | flext_core.p.ModelInput,
     ) -> t.JsonValue:
         """Serialize through the native SDK and validate the JSON value contract.
 
@@ -120,7 +123,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def normalize_to_json_mapping(
-        value: p.GuardInput | p.ModelInput,
+        value: flext_core.p.GuardInput | flext_core.p.ModelInput,
     ) -> t.JsonMapping:
         """Serialize through the same SDK pipeline and require a JSON object.
 
@@ -133,28 +136,8 @@ class FlextUtilitiesPydantic(
         )
 
     @staticmethod
-    def normalize_model_input_mapping(
-        value: p.ConfigModelInput | None,
-    ) -> t.JsonMapping | None:
-        """Preserve absent model input and validate every supplied object shape.
-
-        Returns:
-            The JSON mapping, or None for absent input.
-
-        """
-        if value is None:
-            return None
-        payload = (
-            value.model_dump(mode="json")
-            if isinstance(value, p.HasModelDump)
-            else value
-        )
-        parsed = m.ConfigMap.model_validate(payload)
-        return FlextUtilitiesPydantic.normalize_to_json_mapping(parsed)
-
-    @staticmethod
-    def normalize_metadata_input_mapping(
-        value: p.MetadataInput,
+    def _normalize_metadata_input_mapping(
+        value: flext_core.p.MetadataInput,
     ) -> t.JsonMapping | None:
         """Validate string-keyed metadata before serializing its values.
 
@@ -168,7 +151,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def validate_metadata_model_input[ModelT: BaseModel](
-        value: p.MetadataInput,
+        value: flext_core.p.MetadataInput,
         metadata_model: type[ModelT],
     ) -> ModelT:
         """Materialize the requested SDK model from validated metadata attributes.
@@ -179,9 +162,11 @@ class FlextUtilitiesPydantic(
         """
         if isinstance(value, metadata_model):
             return value
-        attributes = FlextUtilitiesPydantic.normalize_metadata_input_mapping(value)
+        attributes = FlextUtilitiesPydantic._normalize_metadata_input_mapping(value)
         return metadata_model.model_validate({
-            c.FIELD_ATTRIBUTES: {} if attributes is None else dict(attributes)
+            flext_core.c.FIELD_ATTRIBUTES: {}
+            if attributes is None
+            else dict(attributes)
         })
 
     @staticmethod
@@ -208,12 +193,12 @@ class FlextUtilitiesPydantic(
                 break
         resolved = origin or current
         if isinstance(resolved, type) and not issubclass(
-            resolved, (*c.STR_BINARY_TYPES, BaseModel)
+            resolved, (*flext_core.c.STR_BINARY_TYPES, BaseModel)
         ):
             if issubclass(resolved, Mapping):
-                return c.EMPTY_COLLECTION_JSON_SEEDS["object"]
+                return flext_core.c.EMPTY_COLLECTION_JSON_SEEDS["object"]
             if issubclass(resolved, (Sequence, AbstractSet)):
-                return c.EMPTY_COLLECTION_JSON_SEEDS["array"]
+                return flext_core.c.EMPTY_COLLECTION_JSON_SEEDS["array"]
         msg = f"empty default requires a collection contract; got {contract!r}"
         raise TypeError(msg)
 
@@ -267,9 +252,9 @@ class FlextUtilitiesPydantic(
             if adapter is None:
                 resolved_contract = resolve_contract()
                 seed = FlextUtilitiesPydantic._empty_collection_seed(resolved_contract)
-                native_adapter = FlextUtilitiesBase.type_adapter(
+                native_adapter = _utilities.FlextUtilitiesBase.type_adapter(
                     resolved_contract,
-                    config=m.ArbitraryTypesModel.model_config,
+                    config=flext_core.m.ArbitraryTypesModel.model_config,
                 )
                 adapter = native_adapter
             return adapter.validate_json(seed)

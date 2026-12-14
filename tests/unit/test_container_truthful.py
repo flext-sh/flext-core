@@ -16,6 +16,8 @@ import types
 from datetime import UTC, datetime
 from pathlib import Path
 
+import flext_infra
+
 from tests import FlextContainer, c, d, e, m, p, t, tm, u
 
 
@@ -57,7 +59,9 @@ class TestsFlextCoreContainerTruthful:
             _ = container.resource(name, factory)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("name", sorted(c.CONTAINER_RESERVED_NAMES))
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "name", sorted(c.CONTAINER_RESERVED_NAMES)
+    )
     def test_public_writes_reject_reserved_names(
         name: str,
         clean_container: p.Container,
@@ -69,14 +73,20 @@ class TestsFlextCoreContainerTruthful:
             lambda: clean_container.factory(name, factory),
             lambda: clean_container.resource(name, factory),
         ):
-            with u.Tests.raises(e.ValidationError, match="reserved"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                e.ValidationError, match="reserved"
+            ):
                 _ = write()
         tm.ok(clean_container.resolve(name))
         tm.fail(clean_container.has(name))
 
     @staticmethod
-    @c.Tests.MARK.parametrize("second", ["bind", "factory", "resource"])
-    @c.Tests.MARK.parametrize("first", ["bind", "factory", "resource"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "second", ["bind", "factory", "resource"]
+    )
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "first", ["bind", "factory", "resource"]
+    )
     def test_duplicate_is_rejected_across_registration_kinds(
         first: str,
         second: str,
@@ -87,7 +97,9 @@ class TestsFlextCoreContainerTruthful:
             clean_container, first, "shared_name", "first"
         )
 
-        with u.Tests.raises(e.ValidationError, match="shared_name"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.ValidationError, match="shared_name"
+        ):
             TestsFlextCoreContainerTruthful._register(
                 clean_container, second, "shared_name", "second"
             )
@@ -97,7 +109,9 @@ class TestsFlextCoreContainerTruthful:
     @staticmethod
     def test_resource_empty_name_raises(clean_container: p.Container) -> None:
         """An empty resource name raises instead of being ignored."""
-        with u.Tests.raises(e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY
+        ):
             _ = clean_container.resource("", u.Tests.create_factory("value"))
 
     @staticmethod
@@ -123,7 +137,9 @@ class TestsFlextCoreContainerTruthful:
                 container.resolve(c.ServiceName.LOGGER)
             )
             tm.ok(isinstance(logger, p.Logger))
-            with u.Tests.raises(e.ValidationError, match="reserved"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                e.ValidationError, match="reserved"
+            ):
                 _ = container.factory(
                     c.ServiceName.LOGGER,
                     u.Tests.create_factory("value"),
@@ -237,7 +253,9 @@ class TestsFlextCoreContainerTruthful:
         message = c.ERR_RUNTIME_CONTAINER_INVALID_TYPE.format(
             type_name=type(payload).__name__,
         )
-        with u.Tests.raises(TypeError, match=re.escape(message)):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match=re.escape(message)
+        ):
             _ = u.normalize_to_container(payload)
 
     def test_auto_registration_without_imported_caller_raises(
@@ -247,7 +265,9 @@ class TestsFlextCoreContainerTruthful:
         """A caller module absent from ``sys.modules`` is never skipped."""
         caller = self._caller_in(types.ModuleType("tests_unimported_caller"))
 
-        with u.Tests.raises(e.ValidationError, match="caller module"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.ValidationError, match="caller module"
+        ):
             caller()
 
         tm.that(clean_container.names(), empty=True)

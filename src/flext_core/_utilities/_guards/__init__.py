@@ -20,21 +20,13 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextUtilitiesGuardsTypeProtocolSpecs": ".type_protocol_specs",
+    "FlextUtilitiesGuardsTypeProtocolString": ".type_protocol_string",
+}
+__all__ = (
     "FlextUtilitiesGuardsTypeProtocolSpecs",
     "FlextUtilitiesGuardsTypeProtocolString",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextUtilitiesGuardsTypeProtocolSpecs": ".type_protocol_specs",
-        "FlextUtilitiesGuardsTypeProtocolString": ".type_protocol_string",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextUtilitiesGuardsTypeProtocolSpecs",
-        "FlextUtilitiesGuardsTypeProtocolString",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

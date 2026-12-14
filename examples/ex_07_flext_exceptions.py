@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import override
 
-from examples import c, e, m, r
+import examples
 from examples.ex_07_flext_exceptions_helpers import ExamplesFlextExceptionSubclasses
 
 
@@ -20,7 +20,7 @@ def _raise_value_error() -> None:
         ValueError: Always.
 
     """
-    raise ValueError(m.Examples.ErrorMessages.BOOM)
+    raise ValueError(examples.m.Examples.ErrorMessages.BOOM)
 
 
 class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
@@ -29,9 +29,9 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
     @override
     def exercise(self) -> None:
         self.section("imports")
-        self.audit_check("import.e_is_FlextExceptions", e.__name__ == "e")
-        self.audit_check("import.r_ok", r[str].ok("ok").success)
-        self.audit_check("import.constant", c.ErrorCode.UNKNOWN_ERROR)
+        self.audit_check("import.e_is_FlextExceptions", examples.e.__name__ == "e")
+        self.audit_check("import.r_ok", examples.r[str].ok("ok").success)
+        self.audit_check("import.constant", examples.c.ErrorCode.UNKNOWN_ERROR)
         try:
             _raise_value_error()
         except ValueError as exc:
@@ -43,15 +43,14 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
 
     def _exercise_base_error(self) -> None:
         self.section("base_error")
-        base = e.BaseError(
+        base = examples.e.BaseError(
             "base boom",
-            options=m.ExceptionInitOptions(
+            options=examples.m.ExceptionInitOptions(
                 error_code="E_BASE",
-                context=m.ConfigMap(root={"scope": "demo"}),
-                metadata=m.Metadata(attributes={"channel": "example"}),
+                context=examples.m.ConfigMap(root={"scope": "demo"}),
+                metadata=examples.m.Metadata(attributes={"channel": "example"}),
                 correlation_id="corr-base-1",
                 auto_correlation=False,
-                auto_log=False,
             ),
             operation="create",
         )
@@ -59,7 +58,6 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
         self.audit_check("base.message", base.message)
         self.audit_check("base.error_code", base.error_code)
         self.audit_check("base.correlation_id", base.correlation_id or "")
-        self.audit_check("base.auto_log", base.auto_log)
         self.audit_check(
             "base.meta.scope",
             str(base.metadata.attributes.get("scope") or ""),
@@ -70,15 +68,14 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
         )
         self.audit_check(
             "base.meta.operation",
-            str(base.metadata.attributes.get(c.ContextScope.OPERATION) or ""),
+            str(base.metadata.attributes.get(examples.c.ContextScope.OPERATION) or ""),
         )
         self.audit_check("base.error_message", base.error_message)
         self.audit_check("base.has_timestamp", base.timestamp > 0)
-        auto_corr = e.BaseError(
+        auto_corr = examples.e.BaseError(
             "auto corr",
             error_code="E_AUTO",
             auto_correlation=True,
-            auto_log=False,
         )
         self.audit_check(
             "base.auto_corr.prefix",
@@ -89,15 +86,19 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
         self.section("factories_helpers")
         self.audit_check(
             "create_error.ValidationError",
-            type(e.ValidationError("factory validation", field="test")).__name__,
+            type(
+                examples.e.ValidationError("factory validation", field="test")
+            ).__name__,
         )
         self.audit_check(
             "create_error.AttributeError",
             type(
-                e.AttributeAccessError("factory attribute", attribute_name="test"),
+                examples.e.AttributeAccessError(
+                    "factory attribute", attribute_name="test"
+                ),
             ).__name__,
         )
-        created_dynamic = e.ValidationError(
+        created_dynamic = examples.e.ValidationError(
             "dynamic",
             error_code="E_DYNAMIC",
             field="username",
@@ -111,7 +112,7 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
             str(created_dynamic.metadata.attributes.get("caller") or ""),
         )
         self.audit_check("create.correlation_id", created_dynamic.correlation_id or "")
-        instance_created = e.ValidationError(
+        instance_created = examples.e.ValidationError(
             "from __call__",
             error_code="E_CALL",
             field="title",
@@ -122,11 +123,11 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
 
     def _exercise_metrics(self) -> None:
         self.section("metrics")
-        e.clear_metrics()
-        e.record_exception(e.ValidationError)
-        e.record_exception(e.ValidationError)
-        e.record_exception(e.ConfigurationError)
-        metrics = e.resolve_metrics_snapshot()
+        examples.e.clear_metrics()
+        examples.e.record_exception(examples.e.ValidationError)
+        examples.e.record_exception(examples.e.ValidationError)
+        examples.e.record_exception(examples.e.ConfigurationError)
+        metrics = examples.e.resolve_metrics_snapshot()
         self.audit_check("metrics.total_exceptions", metrics.total_exceptions)
         self.audit_check("metrics.has_exception_counts", bool(metrics.exception_counts))
         self.audit_check(
@@ -134,10 +135,10 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
             bool(metrics.exception_counts_summary),
         )
         self.audit_check("metrics.unique_types", metrics.unique_exception_types)
-        e.clear_metrics()
+        examples.e.clear_metrics()
         self.audit_check(
             "metrics.cleared_total",
-            e.resolve_metrics_snapshot().total_exceptions,
+            examples.e.resolve_metrics_snapshot().total_exceptions,
         )
 
 

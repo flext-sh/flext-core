@@ -6,9 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, Self, TypeVar, overload, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, TypeVar, overload, runtime_checkable
 
 from flext_core import t
+
+if TYPE_CHECKING:
+    from typing import Self
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -137,9 +141,9 @@ class FlextProtocolsResult:
 
         def tap(self, func: Callable[[T], None]) -> FlextProtocolsResult.Result[T]: ...
 
-        def tap_error(
+        def tap_error[R](
             self,
-            func: Callable[[str], None],
+            func: Callable[[FlextProtocolsResult.FailureLike], R],
         ) -> FlextProtocolsResult.Result[T]: ...
 
         def filter(

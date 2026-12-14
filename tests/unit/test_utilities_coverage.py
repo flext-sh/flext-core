@@ -14,14 +14,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import c, t, tm, u
+import sys
+
+import flext_infra
+
+from tests import m, p, t, tm, u
 
 
 class TestsFlextCoreUtilitiesCoverage:
     """Behavioral contract of the FlextUtilities conversion and text helpers."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             ("42", 0, 42),
@@ -43,7 +47,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_int(value, default=default), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             ("1.5", 0.0, 1.5),
@@ -62,7 +66,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_float(value, default=default), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             (1, False, True),
@@ -83,7 +87,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_bool(value, default=default) is expected, truth=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             (5, 0, 5),
@@ -92,10 +96,19 @@ class TestsFlextCoreUtilitiesCoverage:
             (4.0, 0, 4),
             (4.5, 1, 1),
             ("10", 0, 10),
+            ("0", 7, 7),
+            ("000", 7, 7),
+            (" 0 ", 7, 7),
+            ("\x1c10\x1c", 7, 10),
+            ("010", 7, 10),
+            ("\u00b2", 7, 7),
+            ("\u0666", 7, 6),
+            ("\u0660", 7, 7),
             ("-10", 0, 0),
             (True, 9, 9),
             (None, 9, 9),
         ],
+        ids=repr,
     )
     def test_to_positive_int_accepts_only_positive_values(
         value: t.JsonPayload | None,
@@ -106,7 +119,32 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_positive_int(value, default=default), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    def test_to_positive_int_uses_default_for_native_digit_limit() -> None:
+        """The public converter honors the default at CPython's digit limit."""
+        consumer = (
+            "import sys\n"
+            "from flext_core import u\n"
+            "value = '1' * (sys.get_int_max_str_digits() + 1)\n"
+            "print(u.to_positive_int(value, default=7))\n"
+        )
+        executed: p.Cli.CommandOutput = tm.ok(
+            u.Cli.run(
+                (
+                    sys.executable,
+                    "-X",
+                    f"int_max_str_digits={sys.int_info.default_max_str_digits}",
+                    "-c",
+                    consumer,
+                ),
+                m.Cli.RunRequest(check=False),
+            ),
+        )
+        tm.ok(u.Cli.process_succeeded(executed.outcome))
+        tm.that(executed.stdout, eq="7\n")
+        tm.that(executed.stderr, empty=True)
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [(None, ""), ("hello", "hello"), (3.0, "3"), (2.5, "2.50"), (10, "10")],
     )
@@ -123,7 +161,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_str(None, default="fallback"), eq="fallback")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [("", None), ("value", "value"), (None, None), (123, None)],
     )
@@ -135,7 +173,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_optional_str(value), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("values", "separator", "case", "expected"),
         [
             (["A", "b"], " ", "lower", "a b"),
@@ -154,7 +192,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.join(values, separator=separator, case=case), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "case", "expected"),
         [
             ("Hi", "upper", "HI"),
@@ -172,7 +210,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.normalize(value, case=case), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "expected"),
         [
             ("My App", "my-app"),
@@ -189,7 +227,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.format_app_id(name), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("text", "expected"),
         [("  hi  ", "hi"), ("value", "value"), ("\ttrimmed\n", "trimmed")],
     )
@@ -201,8 +239,10 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.safe_string(text), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("text", [None, "", "   ", "\t\n"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "text", [None, "", "   ", "\t\n"]
+    )
     def test_safe_string_rejects_empty_input(text: str | None) -> None:
         """safe_string raises ValueError for None, empty, or whitespace input."""
-        with u.Tests.raises(ValueError, match="Text"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="Text"):
             u.safe_string(text)

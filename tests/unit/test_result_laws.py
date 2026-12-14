@@ -10,9 +10,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
 from hypothesis import given, settings, strategies as st
 
-from tests import c, p, r, tm, u
+from tests import p, r, tm
 
 
 class TestsFlextCoreResultLaws:
@@ -48,11 +49,11 @@ class TestsFlextCoreResultLaws:
     def test_unwrap_on_failure_raises_with_error_in_message() -> None:
         """Test unwrap on failure raises with error in message."""
         result: p.Result[int] = r[int].fail("boom")
-        with u.Tests.raises(RuntimeError, match="boom"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
             result.unwrap()
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "default", "expected"),
         [(r[int].ok(7), 99, 7), (r[int].fail("nope"), 99, 99)],
     )
@@ -145,7 +146,7 @@ class TestsFlextCoreResultLaws:
         tm.that(lashed.value, eq=1)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "expected"),
         [(r[int].ok(4), "ok:4"), (r[int].fail("boom"), "err:boom")],
     )
@@ -194,9 +195,9 @@ class TestsFlextCoreResultAlgebra:
     def test_tap_error_runs_effect_only_on_failure() -> None:
         """Test tap error runs effect only on failure."""
         seen: list[str] = []
-        r[int].ok(1).tap_error(seen.append)
+        r[int].ok(1).tap_error(lambda failure: seen.append(failure.error or ""))
         tm.that(seen, eq=[])
-        r[int].fail("boom").tap_error(seen.append)
+        r[int].fail("boom").tap_error(lambda failure: seen.append(failure.error or ""))
         tm.that(seen, eq=["boom"])
 
     # ------------------------------------------------------------------ #

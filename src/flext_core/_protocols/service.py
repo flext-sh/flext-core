@@ -10,16 +10,21 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import c, t
+from flext_core import t
 from flext_core._protocols import (
     FlextProtocolsBase,
     FlextProtocolsPydantic,
     FlextProtocolsSettings,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from contextlib import AbstractContextManager
+
+    from flext_core import c
+
 
 if TYPE_CHECKING:
     from flext_core._protocols import (
@@ -103,6 +108,25 @@ class FlextProtocolsService:
         @property
         def handler(self) -> FlextProtocolsService.ServiceOperationHandler:
             """Original unbound operation, invoked with the provided service."""
+            ...
+
+    @runtime_checkable
+    class ServiceOperationListing(FlextProtocolsBase.ContractModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def name(self) -> str:
+            """Method name that implements the operation."""
+            ...
+
+        @property
+        def public_name(self) -> str:
+            """Transport-facing name of the operation."""
+            ...
+
+        @property
+        def summary(self) -> str:
+            """First docstring line of the operation."""
             ...
 
     # ------------------------------------------------------------------
@@ -209,7 +233,7 @@ class FlextProtocolsService:
             ...
 
     @runtime_checkable
-    class ServiceRuntime(FlextProtocolsPydantic.BaseModel, Protocol):
+    class ServiceRuntime(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -243,7 +267,7 @@ class FlextProtocolsService:
             ...
 
     @runtime_checkable
-    class RuntimeBootstrapOptions(FlextProtocolsPydantic.BaseModel, Protocol):
+    class RuntimeBootstrapOptions(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

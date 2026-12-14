@@ -11,12 +11,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
+import flext_infra
 from typing_extensions import TypeForm
 
-from tests import FlextConfig, FlextStrictYamlConfigSource, c, m, t, tm, u
+from tests import FlextConfig, FlextStrictYamlConfigSource, m, t, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 
 class TestsFlextCoreUtilitiesYaml:
@@ -63,7 +67,7 @@ class TestsFlextCoreUtilitiesYaml:
         tm.that(parsed, eq={"first": ["one", "two"], "second": ["one", "two"]})
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "document",
         [
             "value: !!timestamp 2026-01-01\n",
@@ -74,13 +78,15 @@ class TestsFlextCoreUtilitiesYaml:
     )
     def test_unique_key_load_rejects_non_json_yaml_values(document: str) -> None:
         """Safe YAML's non-JSON constructors cannot escape the typed boundary."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             u.Yaml.unique_key_load(document)
 
     @staticmethod
     def test_unique_key_load_rejects_duplicate_keys_at_depth() -> None:
         """Test unique key load rejects duplicate keys at depth."""
-        with u.Tests.raises(u.Yaml.YAMLError, match="duplicate config key"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            u.Yaml.YAMLError, match="duplicate config key"
+        ):
             u.Yaml.unique_key_load("top:\n  dup: 1\n  dup: 2\n")
 
     @staticmethod
@@ -104,13 +110,15 @@ class TestsFlextCoreUtilitiesYaml:
     ) -> None:
         """Flattening a merge never forgives a duplicated explicit key."""
         document = fixture_tree("yaml_merge_keys") / "duplicate_beside_merge.yaml"
-        with u.Tests.raises(u.Yaml.YAMLError, match="duplicate config key"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            u.Yaml.YAMLError, match="duplicate config key"
+        ):
             u.Yaml.unique_key_load(document.read_text(encoding="utf-8"))
 
     @staticmethod
     def test_unique_key_load_rejects_non_string_keys() -> None:
         """Configuration ingress requires string keys before model validation."""
-        with u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             u.Yaml.YAMLError,
             match="config mapping keys must be strings",
         ):
@@ -119,17 +127,44 @@ class TestsFlextCoreUtilitiesYaml:
     @staticmethod
     def test_unique_key_load_rejects_recursive_aliases() -> None:
         """Retain rejection of YAML graphs outside the JSON tree contract."""
-        with u.Tests.raises(u.Yaml.YAMLError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(u.Yaml.YAMLError):
             u.Yaml.unique_key_load("top: &entry\n  reference: *entry\n")
 
     @staticmethod
     def test_unique_key_load_rejects_malformed_input() -> None:
         """Test unique key load rejects malformed input."""
-        with u.Tests.raises(u.Yaml.YAMLError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(u.Yaml.YAMLError):
             u.Yaml.unique_key_load("top: [unclosed\n")
+
+    @staticmethod
+    def test_file_source_rejects_duplicate_keys_on_every_load(tmp_path: Path) -> None:
+        """A rejected file is never cached: each load fails loudly again."""
+        path = tmp_path / "duplicate.yaml"
+        path.write_text("top:\n  dup: 1\n  dup: 2\n", encoding="utf-8")
+        for _ in range(2):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                u.Yaml.YAMLError, match="duplicate config key"
+            ):
+                FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+
+    @staticmethod
+    def test_file_source_follows_edits_and_isolates_callers(tmp_path: Path) -> None:
+        """Reloads see edited content and never share mutable results."""
+        path = tmp_path / "edited.yaml"
+        path.write_text("top:\n  items: [one]\n", encoding="utf-8")
+        first = FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+        top = first["top"]
+        tm.that(top, is_=dict)
+        if isinstance(top, dict):
+            top["items"] = ["mutated"]
+        again = FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+        tm.that(again, eq={"top": {"items": ["one"]}})
+        path.write_text("top:\n  items: [two]\n", encoding="utf-8")
+        edited = FlextStrictYamlConfigSource(FlextConfig, yaml_file=path)()
+        tm.that(edited, eq={"top": {"items": ["two"]}})
 
     @staticmethod
     def test_unique_key_load_rejects_python_object_tags() -> None:
         """Reject constructors outside the safe YAML protocol."""
-        with u.Tests.raises(u.Yaml.YAMLError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(u.Yaml.YAMLError):
             u.Yaml.unique_key_load("!!python/object/apply:builtins.str [value]\n")

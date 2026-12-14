@@ -11,51 +11,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import os
 import tempfile
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from flext_core import p, r
+import flext_core
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextUtilitiesFiles:
     """Atomic file primitives owned once by flext-core ``u``."""
-
-    @staticmethod
-    def append_atomic(
-        path: Path,
-        data: str,
-        *,
-        encoding: str = "utf-8",
-    ) -> p.ResultView[int]:
-        """Atomically append text to a file through ``O_APPEND``.
-
-        The append flag keeps concurrent writers line-atomic; creation is
-        implicit for a first write. Failures escape as ``r.Fail``.
-
-        Returns:
-            The resulting ``p.ResultView[int]``.
-
-        """
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
-        except OSError as exc:
-            return cast(
-                "p.ResultView[int]",
-                r.fail(f"atomic append open failed: {exc}", exception=exc),
-            )
-        try:
-            written = os.write(descriptor, data.encode(encoding))
-        except OSError as exc:
-            return cast(
-                "p.ResultView[int]",
-                r.fail(f"atomic append write failed: {exc}", exception=exc),
-            )
-        finally:
-            os.close(descriptor)
-        return cast("p.ResultView[int]", r[int].ok(written))
 
     @staticmethod
     def write_atomic(
@@ -85,7 +52,7 @@ class FlextUtilitiesFiles:
         except OSError as exc:
             return cast(
                 "p.ResultView[int]",
-                r.fail(f"atomic write stage failed: {exc}", exception=exc),
+                flext_core.r.fail(f"atomic write stage failed: {exc}", exception=exc),
             )
         try:
             staged.replace(path)
@@ -93,9 +60,9 @@ class FlextUtilitiesFiles:
             staged.unlink(missing_ok=True)
             return cast(
                 "p.ResultView[int]",
-                r.fail(f"atomic write rename failed: {exc}", exception=exc),
+                flext_core.r.fail(f"atomic write rename failed: {exc}", exception=exc),
             )
-        return cast("p.ResultView[int]", r[int].ok(len(payload)))
+        return cast("p.ResultView[int]", flext_core.r[int].ok(len(payload)))
 
 
 __all__: list[str] = ["FlextUtilitiesFiles"]

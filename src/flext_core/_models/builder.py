@@ -7,10 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence, Sequence
-from typing import Self, override
+from typing import TYPE_CHECKING, override
 
-from flext_core import c, t
+import flext_core
+from flext_core import t
 from flext_core._models import FlextModelsBase
+
+if TYPE_CHECKING:
+    from typing import Self
 
 
 class FlextModelsBuilder:
@@ -114,7 +118,8 @@ class FlextModelsBuilder:
         def _build_product(self, state: StateT) -> ProductT:
             """Build one product from state. Subclasses must implement it."""
             msg = (
-                f"{c.ERR_BUILDER_BUILD_PRODUCT_NOT_IMPLEMENTED}: {type(state).__name__}"
+                f"{flext_core.c.ERR_BUILDER_BUILD_PRODUCT_NOT_IMPLEMENTED}: "
+                f"{type(state).__name__}"
             )
             raise NotImplementedError(msg)
 

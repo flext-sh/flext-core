@@ -7,11 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import ClassVar, Literal
+from typing import TYPE_CHECKING
 
 from pydantic import ConfigDict
 
-from flext_core import FlextSettings
+if TYPE_CHECKING:
+    from typing import ClassVar, Literal
 
 
 class FlextConstantsSettings:
@@ -19,10 +20,8 @@ class FlextConstantsSettings:
 
     SHORT_UUID_LENGTH: ClassVar[int] = 8
 
-    ENV_FILE_ENV_VAR: ClassVar[str] = FlextSettings.ENV_FILE_ENV_VAR
-    """Bootstrap env var that overrides the .env path (settings protocol owner)."""
-
-    ENV_FILE_DEFAULT: ClassVar[str] = FlextSettings.ENV_FILE_DEFAULT
+    ENV_FILE_ENV_VAR: ClassVar[str] = "FLEXT_ENV_FILE"
+    """Bootstrap env var that overrides the .env path."""
 
     EXTRA_CONFIG_FORBID: ClassVar[Literal["forbid"]] = "forbid"
     EXTRA_CONFIG_IGNORE: ClassVar[Literal["ignore"]] = "ignore"

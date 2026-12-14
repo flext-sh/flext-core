@@ -29,20 +29,26 @@ from __future__ import annotations
 
 import inspect
 import os
-from importlib.metadata import Distribution, distribution, distributions
+from importlib.metadata import distribution, distributions
 from importlib.resources import files
 from pathlib import Path
 from threading import RLock
-from typing import ClassVar, Self, override
+from typing import TYPE_CHECKING, ClassVar, Self, override
 
-from pydantic import JsonValue, ValidationError
+from pydantic import ValidationError
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
 
-from flext_core import FlextSettings, FlextStrictYamlConfigSource
+import flext_core
+from flext_core._constants import FlextConstantsConfig
+
+if TYPE_CHECKING:
+    from importlib.metadata import Distribution
+
+    from pydantic import JsonValue
 
 
 class FlextConfig(BaseSettings):
@@ -56,7 +62,7 @@ class FlextConfig(BaseSettings):
     # NOTE (multi-agent): exact-file consumers declare their YAML surface here;
     # the empty default preserves deterministic directory auto-discovery.
     CONFIG_FILENAMES: ClassVar[tuple[str, ...]] = ()
-    CONFIG_DIR_NAME: ClassVar[str] = "config"
+    CONFIG_DIR_NAME: ClassVar[str] = FlextConstantsConfig.CONFIG_DIR_NAME
     """Packaged resource directory holding the declaring package's YAML files."""
     DISTRIBUTION_TREES: ClassVar[tuple[str, ...]] = ("config", "templates", "rules")
     """Root data trees every FLEXT distribution ships as wheel extra metadata."""
@@ -183,7 +189,7 @@ class FlextConfig(BaseSettings):
 
         """
         override = os.environ.get(
-            f"{FlextSettings.app_env_prefix(cls._package_namespace())}CONFIG_DIR"
+            f"{flext_core.FlextSettings.app_env_prefix(cls._package_namespace())}CONFIG_DIR"
         )
         if override:
             return Path(override)
@@ -202,7 +208,8 @@ class FlextConfig(BaseSettings):
             The operator's optional preference directory for this package.
 
         """
-        return FlextSettings.platform_config_root() / cls._package_namespace()
+        root = flext_core.FlextSettings.platform_config_root()
+        return root / cls._package_namespace()
 
     @classmethod
     def _yaml_files_in(cls, directory: Path) -> list[Path]:
@@ -315,7 +322,7 @@ class FlextConfig(BaseSettings):
             env_settings,
             # NOTE (multi-agent): one canonical loader rejects duplicate keys
             # before settings construction; consumers never add local parsers.
-            FlextStrictYamlConfigSource(
+            flext_core.FlextStrictYamlConfigSource(
                 settings_cls,
                 yaml_file=cls._config_source_files(),
                 deep_merge=True,
@@ -368,7 +375,27 @@ class FlextConfig(BaseSettings):
                 instance.__setstate__(validated.__getstate__())
 
 
-config: FlextConfig = FlextConfig.fetch_global()
-"""Pre-instantiated frozen config singleton — ``from flext_core import config``."""
+if TYPE_CHECKING:
+    config: FlextConfig
+    """The frozen config singleton, resolved on first access."""
+
+
+def __getattr__(name: str) -> FlextConfig:
+    """Resolve the published config singleton on first access.
+
+    The singleton axiom: nothing is instantiated at import; the module owns
+    the lazy entry and calls ``fetch_global`` when the name is read.
+
+    Returns:
+        The frozen config singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "config":
+        return FlextConfig.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextConfig", "config"]

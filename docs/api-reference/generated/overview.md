@@ -9,7 +9,7 @@
 <!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Package: `flext_core`
-- Version: `0.12.1`
+- Version: `0.12.5`
 - Description: Enterprise Foundation Framework - Modern Python 3.13 + Clean Architecture
 - Doc summary: Flext Core package.
 - Classifiers: Development Status :: 3 - Alpha, Framework :: Pydantic :: 2, Framework ::
@@ -18,14 +18,14 @@
   Topic :: Software Development :: Libraries :: Application Frameworks, Typing :: Typed
 - Project class: `domain`
 - Keywords: `clean-architecture`, `ddd`, `enterprise`, `flext`, `modern`, `solid`
-- Main facades: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
-  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher` (+20 more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextCli`, `FlextConfig`, `FlextConstants`, `FlextContainer`,
-  `FlextContext`, `FlextCore`, `FlextDecoratorsRuntime`, `FlextDispatcher`,
-  `FlextExceptions`, `FlextHandlers` (+32 more)
+- Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`, `FlextCore`, `FlextCli`,
+  `FlextStrictYamlConfigSource`, `FlextConstants`, `FlextContainer` (+17 more)
+- Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
+- Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
+  `PydanticBaseSettingsSource`, `settings`, `FlextCore`, `core`, `FlextCli`,
+  `FlextStrictYamlConfigSource` (+19 more)
 - Exported module shortcuts: `lazy`
-- Generated module pages: `25`
+- Generated module pages: `23`
 
 ## Next Pages
 

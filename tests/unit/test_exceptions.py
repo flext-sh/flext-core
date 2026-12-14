@@ -13,14 +13,16 @@ from __future__ import annotations
 
 from typing import cast
 
-from tests import c, e, m, p, tm, u
+import flext_infra
+
+from tests import c, e, m, p, tm
 
 
 class TestsFlextCoreExceptions:
     """Behavioral contract of the FlextExceptions facade."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "subclass",
         [
             e.ValidationError,
@@ -48,7 +50,7 @@ class TestsFlextCoreExceptions:
         tm.that(subclass, where=Exception.__subclasscheck__)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("error", "expected_domain"),
         [
             (e.ValidationError("bad", field="email"), c.ErrorDomain.VALIDATION),
@@ -88,7 +90,7 @@ class TestsFlextCoreExceptions:
 
         """
         message = "not found"
-        with u.Tests.raises(e.BaseError) as excinfo:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(e.BaseError) as excinfo:
             raise e.NotFoundError(
                 message, resource_type=c.ContextScope.USER, resource_id="u-1"
             )
@@ -111,7 +113,7 @@ class TestsFlextCoreExceptions:
         tm.that(str(error.correlation_id).startswith("exc_"), truth=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("declared", "expected"),
         [("int", int), (str, str), ("dict", dict)],
     )
@@ -142,7 +144,7 @@ class TestsFlextCoreExceptions:
     def test_render_template_fails_fast_on_missing_placeholder() -> None:
         # Assert — a missing placeholder is a loud ValueError, never silent.
         """Test render template fails fast on missing placeholder."""
-        with u.Tests.raises(ValueError, match="missing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="missing"):
             e.render_template("Hi {missing}")
 
     @staticmethod
@@ -207,11 +209,13 @@ class TestsFlextCoreExceptions:
         )
         tm.that(
             cast("dict[str, object]", result.error_data)["timeout_seconds"],
-            eq=u.Tests.approx(30.0),
+            eq=flext_infra.FlextInfraTestRunner.nodes.approx(30.0),
         )
 
     @staticmethod
-    @c.Tests.MARK.parametrize("violation", [e.MroViolationError, e.SmellViolationError])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "violation", [e.MroViolationError, e.SmellViolationError]
+    )
     def test_enforcement_violations_are_raisable_exception_types(
         violation: type[Exception],
     ) -> None:
@@ -219,5 +223,5 @@ class TestsFlextCoreExceptions:
         """Test enforcement violations are raisable exception types."""
         tm.that(violation, where=Exception.__subclasscheck__)
         message = "enforcement breach"
-        with u.Tests.raises(violation):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(violation):
             raise violation(message)

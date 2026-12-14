@@ -10,6 +10,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 from tests import c, t, tm, u
 
 
@@ -36,23 +38,25 @@ class TestsFlextCoreTypingsNew:
     @staticmethod
     def test_primitives_adapter_rejects_collection() -> None:
         """primitives_adapter rejects a non-primitive collection."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             u.primitives_adapter().validate_python([1])
 
     @staticmethod
-    @c.Tests.MARK.parametrize(("valid", "invalid"), [(7, "7"), (0, 1.5)])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("valid", "invalid"), [(7, "7"), (0, 1.5)]
+    )
     def test_int_adapter_is_strict(valid: int, invalid: t.Scalar) -> None:
         """int_adapter accepts real ints and rejects coercible non-ints."""
         tm.that(u.int_adapter().validate_python(valid), eq=valid)
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             u.int_adapter().validate_python(invalid)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("bad", [5, b"bytes"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("bad", [5, b"bytes"])
     def test_str_adapter_rejects_non_str(bad: t.Scalar) -> None:
         """str_adapter is strict: non-string inputs are rejected."""
         tm.that(u.str_adapter().validate_python("hi"), eq="hi")
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             u.str_adapter().validate_python(bad)
 
     @staticmethod
@@ -78,18 +82,20 @@ class TestsFlextCoreTypingsNew:
         tm.that(u.json_list_adapter().validate_python(data), eq=data)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(("valid", "invalid"), [(1, 0), (8080, 70000)])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("valid", "invalid"), [(1, 0), (8080, 70000)]
+    )
     def test_port_number_adapter_enforces_range(valid: int, invalid: int) -> None:
         """port_number_adapter accepts in-range ports and rejects out-of-range."""
         tm.that(u.port_number_adapter().validate_python(valid), eq=valid)
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             u.port_number_adapter().validate_python(invalid)
 
     @staticmethod
     def test_hostname_str_adapter_rejects_empty() -> None:
         """hostname_str_adapter accepts a hostname and rejects the empty string."""
         tm.that(u.hostname_str_adapter().validate_python("localhost"), eq="localhost")
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             u.hostname_str_adapter().validate_python("")
 
     @staticmethod
@@ -106,7 +112,7 @@ class TestsFlextCoreTypingsNew:
         adapter = u.str_sequence_adapter()
         tm.that(adapter.validate_python(["a", "b"]), eq=["a", "b"])
         tm.ok(adapter is u.str_sequence_adapter())
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             adapter.validate_python(["a", 1])
 
     @staticmethod
@@ -115,9 +121,9 @@ class TestsFlextCoreTypingsNew:
         adapter = u.strict_str_tuple_adapter()
         tm.that(adapter.validate_python(("\n", "\r\n")), eq=("\n", "\r\n"))
         tm.ok(adapter is u.strict_str_tuple_adapter())
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             adapter.validate_python(["\n"])
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             adapter.validate_python(("\n", 1))
 
     @staticmethod

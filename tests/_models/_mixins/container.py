@@ -6,11 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
 from flext_core import m
 from tests import t
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 
 class TestsFlextModelsContainer:

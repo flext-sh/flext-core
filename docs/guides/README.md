@@ -18,6 +18,7 @@ sourced from code and docstrings.
 - [Engine](engine.md)
 - [Error handling](error-handling.md)
 - [Getting started](getting-started.md)
+- [Lazy adapter pattern](lazy-adapter-pattern.md)
 - [Logging](logging.md)
 - [Make commands](make-commands.md)
 - [Migration to v0.13.0](migration-to-v0.13.0.md)

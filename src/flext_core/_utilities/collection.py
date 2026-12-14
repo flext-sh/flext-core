@@ -11,14 +11,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, MutableSequence, Sequence
+from collections.abc import Mapping, MutableSequence, Sequence
 from functools import partial
+from typing import TYPE_CHECKING
 
-from flext_core import c, p, r
+import flext_core
 from flext_core._utilities import (
     FlextUtilitiesCollectionIter,
     FlextUtilitiesCollectionMerge,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from flext_core import p
 
 
 class FlextUtilitiesCollection(
@@ -56,14 +62,20 @@ class FlextUtilitiesCollection(
         if isinstance(items, Mapping):
             for v in items.values():
                 if predicate(v):
-                    return r[TItem].ok(v)
-            return r[TItem].fail(c.ERR_COLLECTION_NO_MATCHING_ITEM_FOUND)
-        if isinstance(items, c.SEQUENCE_PAIR_TYPES):
+                    return flext_core.r[TItem].ok(v)
+            return flext_core.r[TItem].fail(
+                flext_core.c.ERR_COLLECTION_NO_MATCHING_ITEM_FOUND
+            )
+        if isinstance(items, flext_core.c.SEQUENCE_PAIR_TYPES):
             for item in items:
                 if predicate(item):
-                    return r[TItem].ok(item)
-            return r[TItem].fail(c.ERR_COLLECTION_NO_MATCHING_ITEM_FOUND)
-        return r[TItem].fail(c.ERR_COLLECTION_NO_MATCHING_ITEM_FOUND)
+                    return flext_core.r[TItem].ok(item)
+            return flext_core.r[TItem].fail(
+                flext_core.c.ERR_COLLECTION_NO_MATCHING_ITEM_FOUND
+            )
+        return flext_core.r[TItem].fail(
+            flext_core.c.ERR_COLLECTION_NO_MATCHING_ITEM_FOUND
+        )
 
     @staticmethod
     def process[TItem, TMapped](
@@ -85,10 +97,12 @@ class FlextUtilitiesCollection(
         for item in items:
             if predicate is not None and not predicate(item):
                 continue
-            process_result = r[TMapped].create_from_callable(partial(processor, item))
+            process_result = flext_core.r[TMapped].create_from_callable(
+                partial(processor, item)
+            )
             if process_result.failure:
-                return r[Sequence[TMapped]].fail(
-                    c.ERR_COLLECTION_PROCESSING_FAILED_FOR_ITEM.format(
+                return flext_core.r[Sequence[TMapped]].fail(
+                    flext_core.c.ERR_COLLECTION_PROCESSING_FAILED_FOR_ITEM.format(
                         item=item,
                         error=process_result.error,
                     ),
@@ -96,7 +110,7 @@ class FlextUtilitiesCollection(
                     exception=process_result.exception,
                 )
             results.append(process_result.unwrap())
-        return r[Sequence[TMapped]].ok(results)
+        return flext_core.r[Sequence[TMapped]].ok(results)
 
 
 __all__: list[str] = ["FlextUtilitiesCollection"]

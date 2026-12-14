@@ -27,9 +27,10 @@ class FlextModelsService:
     class ServiceRuntime(FlextModelsBase.ArbitraryTypesModel):
         """Shared runtime state for services and infrastructure collaborators.
 
-        Every collaborator is a validated port: construction rejects a value that
-        does not satisfy its protocol, so a runtime can never carry a fake
-        settings, context, container or dispatcher.
+        Construction applies each port's runtime instance contract. For
+        runtime-checkable Protocols this checks the required members; static
+        compatibility and the actual public call establish signature and
+        behavioral guarantees separately.
         """
 
         model_config: ClassVar[FlextModelsPydantic.ConfigDict] = (
@@ -163,6 +164,19 @@ class FlextModelsService:
             description=(
                 "Original unbound operation, invoked with the provided service."
             ),
+        )
+
+    class ServiceOperationListing(FlextModelsBase.ContractModel):
+        """Name and summary of one operation declared by the loaded service."""
+
+        name: str = FlextModelsPydantic.Field(
+            description="Method name that implements the operation.",
+        )
+        public_name: str = FlextModelsPydantic.Field(
+            description="Transport-facing name of the operation.",
+        )
+        summary: str = FlextModelsPydantic.Field(
+            description="First docstring line of the operation.",
         )
 
 

@@ -14,11 +14,8 @@ from __future__ import annotations
 
 from typing import cast
 
-from flext_core import c, p, r, t
-from flext_core._utilities import (
-    FlextUtilitiesGuardsTypeCore,
-    FlextUtilitiesGuardsTypeModel,
-)
+import flext_core
+from flext_core import _utilities, p, t
 
 
 class FlextUtilitiesDispatcherExecute:
@@ -27,47 +24,51 @@ class FlextUtilitiesDispatcherExecute:
     @staticmethod
     def _adapt_dispatcher_output(
         raw_output: t.JsonPayload | p.Result[t.JsonPayload] | None,
-        dispatch_result: type[r[t.JsonPayload]],
+        dispatch_result: type[flext_core.r[t.JsonPayload]],
     ) -> p.Result[t.JsonPayload]:
         result: p.Result[t.JsonPayload]
         if raw_output is None:
             result = dispatch_result.fail_op(
                 "validate handler return payload",
-                c.ERR_HANDLER_RETURNED_NONE,
+                flext_core.c.ERR_HANDLER_RETURNED_NONE,
             )
         elif isinstance(raw_output, p.Result):
             if raw_output.failure:
                 result = dispatch_result.from_failure(raw_output)
             else:
                 output_value = raw_output.value
-                if FlextUtilitiesGuardsTypeCore.container_value(output_value):
+                if _utilities.FlextUtilitiesGuardsTypeCore.container_value(
+                    output_value
+                ):
                     payload: t.JsonPayload = output_value
                     result = dispatch_result.ok(payload)
-                elif FlextUtilitiesGuardsTypeModel.pydantic_model(output_value):
+                elif _utilities.FlextUtilitiesGuardsTypeModel.pydantic_model(
+                    output_value
+                ):
                     model_payload: t.JsonPayload = output_value
                     result = dispatch_result.ok(model_payload)
                 else:
                     result = dispatch_result.fail_op(
                         "validate handler success payload",
-                        c.ERR_HANDLER_RETURNED_NON_CONTAINER_SUCCESS_RESULT,
+                        flext_core.c.ERR_HANDLER_RETURNED_NON_CONTAINER_SUCCESS_RESULT,
                     )
-        elif FlextUtilitiesGuardsTypeCore.container_value(
+        elif _utilities.FlextUtilitiesGuardsTypeCore.container_value(
             raw_output
-        ) or FlextUtilitiesGuardsTypeModel.pydantic_model(raw_output):
+        ) or _utilities.FlextUtilitiesGuardsTypeModel.pydantic_model(raw_output):
             result = dispatch_result.ok(raw_output)
         else:
             result = dispatch_result.fail_op(
                 "validate handler return payload",
-                c.ERR_HANDLER_RETURNED_NON_CONTAINER_VALUE,
+                flext_core.c.ERR_HANDLER_RETURNED_NON_CONTAINER_VALUE,
             )
         return result
 
     @staticmethod
     def _normalize_dispatcher_output(
         raw_candidate: t.JsonPayload | p.ResultView[t.JsonPayload] | None,
-        dispatch_result: type[r[t.JsonPayload]],
+        dispatch_result: type[flext_core.r[t.JsonPayload]],
     ) -> t.JsonPayload | p.Result[t.JsonPayload] | None:
-        if isinstance(raw_candidate, r):
+        if isinstance(raw_candidate, flext_core.r):
             return cast("p.Result[t.JsonPayload]", raw_candidate)
         if raw_candidate is None:
             return None
@@ -76,19 +77,19 @@ class FlextUtilitiesDispatcherExecute:
                 raw_candidate,
                 dispatch_result,
             )
-        if FlextUtilitiesGuardsTypeCore.container_value(
+        if _utilities.FlextUtilitiesGuardsTypeCore.container_value(
             raw_candidate
-        ) or FlextUtilitiesGuardsTypeModel.pydantic_model(raw_candidate):
+        ) or _utilities.FlextUtilitiesGuardsTypeModel.pydantic_model(raw_candidate):
             return raw_candidate
         return dispatch_result.fail_op(
             "validate handler return payload",
-            c.ERR_HANDLER_RETURNED_NON_CONTAINER_VALUE,
+            flext_core.c.ERR_HANDLER_RETURNED_NON_CONTAINER_VALUE,
         )
 
     @staticmethod
     def _from_result_view(
         view: p.ResultView[t.JsonPayload],
-        dispatch_result: type[r[t.JsonPayload]],
+        dispatch_result: type[flext_core.r[t.JsonPayload]],
     ) -> t.JsonPayload | p.Result[t.JsonPayload]:
         """Adapt one ResultView outcome into the dispatcher result type.
 
@@ -99,13 +100,13 @@ class FlextUtilitiesDispatcherExecute:
         if view.failure:
             return dispatch_result.from_failure(view)
         success_value = view.value
-        if FlextUtilitiesGuardsTypeCore.container_value(
+        if _utilities.FlextUtilitiesGuardsTypeCore.container_value(
             success_value
-        ) or FlextUtilitiesGuardsTypeModel.pydantic_model(success_value):
+        ) or _utilities.FlextUtilitiesGuardsTypeModel.pydantic_model(success_value):
             return dispatch_result.ok(success_value)
         return dispatch_result.fail_op(
             "normalize handler result view",
-            c.ERR_HANDLER_RETURNED_NON_CONTAINER_SUCCESS_RESULT,
+            flext_core.c.ERR_HANDLER_RETURNED_NON_CONTAINER_SUCCESS_RESULT,
         )
 
     @staticmethod
@@ -113,8 +114,6 @@ class FlextUtilitiesDispatcherExecute:
         *,
         resolved_handler: p.RoutedHandlerCallable,
         message: p.Routable,
-        route_name: str,
-        logger: p.Logger,
     ) -> p.Result[t.JsonPayload]:
         """Execute ``resolved_handler(message)`` and adapt the outcome.
 
@@ -129,7 +128,7 @@ class FlextUtilitiesDispatcherExecute:
             The resulting ``p.Result[t.JsonPayload]``.
 
         """
-        dispatch_result = r[t.JsonPayload]
+        dispatch_result = flext_core.r[t.JsonPayload]
         try:
             raw_candidate = resolved_handler(message)
             raw_output = FlextUtilitiesDispatcherExecute._normalize_dispatcher_output(
@@ -150,11 +149,6 @@ class FlextUtilitiesDispatcherExecute:
             LookupError,
             ArithmeticError,
         ) as exc:
-            logger.exception(
-                c.LOG_HANDLER_EXECUTION_FAILED,
-                exception=exc,
-                route=route_name,
-            )
             return dispatch_result.fail_op("execute resolved handler", exc)
 
 

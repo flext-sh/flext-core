@@ -29,7 +29,24 @@ if TYPE_CHECKING:
     from examples._models.person import ExamplesFlextModelsPerson
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "ExamplesFlextModelsErrors": ".errors",
+    "ExamplesFlextModelsEx00": ".ex00",
+    "ExamplesFlextModelsEx01": ".ex01",
+    "ExamplesFlextModelsEx02": ".ex02",
+    "ExamplesFlextModelsEx03": ".ex03",
+    "ExamplesFlextModelsEx04": ".ex04",
+    "ExamplesFlextModelsEx05": ".ex05",
+    "ExamplesFlextModelsEx07": ".ex07",
+    "ExamplesFlextModelsEx08": ".ex08",
+    "ExamplesFlextModelsEx10": ".ex10",
+    "ExamplesFlextModelsEx11": ".ex11",
+    "ExamplesFlextModelsEx12": ".ex12",
+    "ExamplesFlextModelsEx14": ".ex14",
+    "ExamplesFlextModelsHandle": ".handle",
+    "ExamplesFlextModelsPerson": ".person",
+}
+__all__ = (
     "ExamplesFlextModelsErrors",
     "ExamplesFlextModelsEx00",
     "ExamplesFlextModelsEx01",
@@ -47,42 +64,4 @@ __all__: tuple[str, ...] = (
     "ExamplesFlextModelsPerson",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "ExamplesFlextModelsErrors": ".errors",
-        "ExamplesFlextModelsEx00": ".ex00",
-        "ExamplesFlextModelsEx01": ".ex01",
-        "ExamplesFlextModelsEx02": ".ex02",
-        "ExamplesFlextModelsEx03": ".ex03",
-        "ExamplesFlextModelsEx04": ".ex04",
-        "ExamplesFlextModelsEx05": ".ex05",
-        "ExamplesFlextModelsEx07": ".ex07",
-        "ExamplesFlextModelsEx08": ".ex08",
-        "ExamplesFlextModelsEx10": ".ex10",
-        "ExamplesFlextModelsEx11": ".ex11",
-        "ExamplesFlextModelsEx12": ".ex12",
-        "ExamplesFlextModelsEx14": ".ex14",
-        "ExamplesFlextModelsHandle": ".handle",
-        "ExamplesFlextModelsPerson": ".person",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "ExamplesFlextModelsErrors",
-        "ExamplesFlextModelsEx00",
-        "ExamplesFlextModelsEx01",
-        "ExamplesFlextModelsEx02",
-        "ExamplesFlextModelsEx03",
-        "ExamplesFlextModelsEx04",
-        "ExamplesFlextModelsEx05",
-        "ExamplesFlextModelsEx07",
-        "ExamplesFlextModelsEx08",
-        "ExamplesFlextModelsEx10",
-        "ExamplesFlextModelsEx11",
-        "ExamplesFlextModelsEx12",
-        "ExamplesFlextModelsEx14",
-        "ExamplesFlextModelsHandle",
-        "ExamplesFlextModelsPerson",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

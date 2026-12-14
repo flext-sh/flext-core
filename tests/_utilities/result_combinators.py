@@ -6,8 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import r
-from tests import p
+from typing import TYPE_CHECKING
+
+import flext_core
+
+if TYPE_CHECKING:
+    from tests import p
 
 
 class TestsFlextUtilitiesResultCombinators:
@@ -41,7 +45,7 @@ class TestsFlextUtilitiesResultCombinators:
             The successful incremented result.
 
         """
-        return r[int].ok(value + 1)
+        return flext_core.r[int].ok(value + 1)
 
     @staticmethod
     def shout(error: str) -> str:

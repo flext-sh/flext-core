@@ -9,13 +9,22 @@ from __future__ import annotations
 import logging
 from collections.abc import MutableSequence
 from functools import partial
+from typing import TYPE_CHECKING
 
-import structlog
-from structlog.typing import Processor
+import flext_core
+from flext_core import t
+from flext_core._utilities import _logging
+from flext_core._utilities._logging import (
+    FlextUtilitiesLoggingProcessors,
+    FlextUtilitiesLoggingStream,
+)
 
-from flext_core import c, p, t
-from flext_core._utilities._logging.processors import FlextUtilitiesLoggingProcessors
-from flext_core._utilities._logging.stream import FlextUtilitiesLoggingStream
+if TYPE_CHECKING:
+    from flext_core import p
+
+
+if TYPE_CHECKING:
+    from structlog.typing import Processor
 
 
 class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
@@ -33,6 +42,7 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
             ValueError: If factories conflict or sink failures are not propagated.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         if options.handlers and options.logger_factory is not None:
             msg = "Select native handlers or a logger factory, not both"
             raise ValueError(msg)
@@ -59,7 +69,9 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
         manager = logging.Manager(root)
 
         def factory(*names: str) -> p.OutputLogger:
-            return manager.getLogger(names[0] if names else c.LOGGER_NAME_FLEXT_CORE)
+            return manager.getLogger(
+                names[0] if names else flext_core.c.LOGGER_NAME_FLEXT_CORE
+            )
 
         return factory
 
@@ -78,6 +90,7 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
             The configured native handler.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         handler = FlextUtilitiesLoggingStream.StreamHandler(stream)
         handler.include_callsite = not console_renderer
         processors: MutableSequence[Processor] = [

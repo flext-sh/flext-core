@@ -6,51 +6,35 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core.flextlazy_attribute import FlextLazyAttribute
+from collections.abc import Mapping, MutableMapping, Sequence
+from typing import Any
+
 from flext_core.flextlazy_exports import FlextLazyExports
-from flext_core.flextlazy_member import FlextLazyMember
 
 
-class FlextLazy(FlextLazyExports):
-    """Public lazy export facade."""
+def install_lazy_exports(
+    module_name: str,
+    module_globals: MutableMapping[str, Any],
+    lazy_imports: Mapping[str, str | tuple[str, str]],
+    *,
+    public_exports: Sequence[str] | None = None,
+) -> tuple[Any, Any]:
+    """Install PEP 562 hooks without resolving any declared export.
+
+    Returns:
+        The installed attribute lookup and directory hooks.
+
+    """
+    return lazy.install(
+        module_name,
+        module_globals,
+        lazy_imports,
+        public_exports=public_exports,
+    )
 
 
-lazy = FlextLazy()
-"""Shared ``FlextLazy`` singleton used by package-level lazy exports."""
-build_lazy_import_map = lazy.build_map
-"""Convenience alias for building flat lazy import maps."""
-lazy_getattr = lazy.get
-"""Resolve a requested package export through its declared lazy import map."""
-lazy_member = lazy.member
-"""Convenience alias for declaring one lazy member descriptor."""
-resolve_lazy_members = lazy.resolve_members
-"""Convenience alias for resolving lazy member names."""
-cleanup_submodule_namespace = lazy.cleanup
-"""Remove submodule bindings that shadow declared package exports."""
-normalize_lazy_imports = lazy.normalize_map
-"""Normalize declared lazy imports into the canonical import-map model."""
-merge_lazy_imports = lazy.merge
-"""Combine lazy import maps through the shared lazy-export owner."""
-install_lazy_exports = lazy.install
-"""Convenience alias for installing lazy exports into a module."""
-defer_lazy_instances = lazy.defer_instances
-"""Publish configuration roots as stand-ins built on first attribute read."""
-defer_lazy_bases = lazy.defer_bases
-"""Deprecated: stand-in bases are resolved at run time; regenerate callers."""
+lazy = FlextLazyExports()
+"""Shared lazy owner used by package-level exports: the single runtime owner."""
 
-__all__ = (
-    "FlextLazy",
-    "FlextLazyAttribute",
-    "FlextLazyMember",
-    "build_lazy_import_map",
-    "cleanup_submodule_namespace",
-    "defer_lazy_bases",
-    "defer_lazy_instances",
-    "install_lazy_exports",
-    "lazy",
-    "lazy_getattr",
-    "lazy_member",
-    "merge_lazy_imports",
-    "normalize_lazy_imports",
-    "resolve_lazy_members",
-)
+
+__all__ = ("install_lazy_exports", "lazy")

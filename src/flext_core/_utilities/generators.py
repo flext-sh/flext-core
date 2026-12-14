@@ -13,11 +13,19 @@ from __future__ import annotations
 import secrets
 import string
 import uuid
-from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime, tzinfo
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from flext_core import FlextSettings, c, m, p, t
+import flext_core
+from flext_core import c, t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from datetime import tzinfo
+
+    from flext_core import p
 
 
 class FlextUtilitiesGenerators:
@@ -134,7 +142,7 @@ class FlextUtilitiesGenerators:
             The resulting ``str``.
 
         """
-        resolved_options = options or m.GenerateOptions()
+        resolved_options = options or flext_core.m.GenerateOptions()
         _prefix_resolved, actual_prefix = FlextUtilitiesGenerators._determine_prefix(
             kind,
             resolved_options.prefix,
@@ -233,7 +241,7 @@ class FlextUtilitiesGenerators:
         return datetime.now(UTC).replace(microsecond=0).isoformat()
 
     @staticmethod
-    def resolve_timezone(name: str) -> tzinfo:
+    def _resolve_timezone(name: str) -> tzinfo:
         """Resolve an IANA timezone name to a tzinfo (``UTC`` maps to ``datetime.UTC``).
 
         Returns:
@@ -250,8 +258,8 @@ class FlextUtilitiesGenerators:
             The resulting ``tzinfo``.
 
         """
-        return FlextUtilitiesGenerators.resolve_timezone(
-            FlextSettings.fetch_global().timezone,
+        return FlextUtilitiesGenerators._resolve_timezone(
+            flext_core.FlextSettings.fetch_global().timezone,
         )
 
     @staticmethod
@@ -296,19 +304,6 @@ class FlextUtilitiesGenerators:
             timestamp,
             FlextUtilitiesGenerators.configured_timezone(),
         )
-
-    @staticmethod
-    def from_iso(value: str) -> datetime:
-        """Parse an ISO-8601 string, assuming the configured timezone when naive.
-
-        Returns:
-            The resulting ``datetime``.
-
-        """
-        parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None:
-            return parsed.replace(tzinfo=FlextUtilitiesGenerators.configured_timezone())
-        return parsed
 
 
 __all__: list[str] = ["FlextUtilitiesGenerators"]

@@ -10,10 +10,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence, Sequence
+from collections.abc import MutableSequence, Sequence
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
-from flext_core._utilities import FlextUtilitiesGuardsTypeCore
+import flext_core
+from flext_core import _utilities, t
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextUtilitiesDomain:
@@ -35,97 +43,6 @@ class FlextUtilitiesDomain:
         return type(obj_a) is type(obj_b)
 
     @staticmethod
-    def _iterable_members_equal(
-        obj_a: t.JsonPayload | p.HasModelDump,
-        obj_b: t.JsonPayload | p.HasModelDump,
-    ) -> bool | None:
-        """Compare two iterable payloads member-wise.
-
-        Returns:
-            The comparison outcome, or ``None`` when neither payload is a
-            plain iterable.
-
-        """
-        obj_a_iterable = hasattr(obj_a, "__iter__") and not hasattr(
-            obj_a,
-            "model_dump",
-        )
-        obj_b_iterable = hasattr(obj_b, "__iter__") and not hasattr(
-            obj_b,
-            "model_dump",
-        )
-        if not (obj_a_iterable or obj_b_iterable):
-            return None
-        if isinstance(obj_a, Mapping) and isinstance(obj_b, Mapping):
-            return dict(obj_a.items()) == dict(obj_b.items())
-        if isinstance(obj_a, Sequence) and isinstance(obj_b, Sequence):
-            return tuple(obj_a) == tuple(obj_b)
-        return False
-
-    @staticmethod
-    def _plain_objects_equal(
-        obj_a: t.JsonPayload | p.HasModelDump,
-        obj_b: t.JsonPayload | p.HasModelDump,
-    ) -> bool:
-        """Compare plain objects by ``__dict__``, falling back to ``repr``.
-
-        Returns:
-            The resulting ``bool``.
-
-        """
-        try:
-            dict_a = vars(obj_a)
-        except c.EXC_ATTR_TYPE:
-            dict_a = None
-        try:
-            dict_b = vars(obj_b)
-        except c.EXC_ATTR_TYPE:
-            dict_b = None
-        return (
-            dict_a == dict_b
-            if dict_a is not None and dict_b is not None
-            else repr(obj_a) == repr(obj_b)
-        )
-
-    @staticmethod
-    def compare_value_objects_by_value(
-        obj_a: t.JsonPayload | p.HasModelDump,
-        obj_b: t.JsonPayload | p.HasModelDump,
-    ) -> bool:
-        """Compare two value objects by all attributes (value, not identity).
-
-        Returns True if same type and all attributes equal.
-
-        Returns:
-            The resulting ``bool``.
-
-        """
-        result: bool
-        if isinstance(obj_a, c.SCALAR_TYPES):
-            result = obj_a == obj_b if isinstance(obj_b, c.SCALAR_TYPES) else False
-        else:
-            result = False
-            if not FlextUtilitiesGuardsTypeCore.scalar(obj_b):
-                iterable_result = FlextUtilitiesDomain._iterable_members_equal(
-                    obj_a,
-                    obj_b,
-                )
-                if iterable_result is not None:
-                    result = iterable_result
-                elif FlextUtilitiesDomain.same_type(obj_b, obj_a):
-                    if isinstance(obj_a, m.EnforcedModel) and isinstance(
-                        obj_b,
-                        m.EnforcedModel,
-                    ):
-                        result = obj_a.model_dump() == obj_b.model_dump()
-                    else:
-                        result = FlextUtilitiesDomain._plain_objects_equal(
-                            obj_a,
-                            obj_b,
-                        )
-        return result
-
-    @staticmethod
     def hash_value_object_by_value(
         obj: t.JsonPayload | p.HasModelDump,
     ) -> int:
@@ -135,16 +52,18 @@ class FlextUtilitiesDomain:
             The resulting ``int``.
 
         """
-        if FlextUtilitiesGuardsTypeCore.scalar(obj):
+        if _utilities.FlextUtilitiesGuardsTypeCore.scalar(obj):
             return hash(obj)
-        if isinstance(obj, m.EnforcedModel):
+        if isinstance(obj, flext_core.m.FrozenValueModel):
+            return hash(obj)
+        if isinstance(obj, flext_core.m.EnforcedModel):
             data = obj.model_dump()
             return hash(tuple(sorted((k, str(v)) for k, v in data.items())))
         if hasattr(obj, "__iter__"):
             return hash(repr(obj))
         try:
             obj_dict = vars(obj)
-        except c.EXC_ATTR_TYPE:
+        except flext_core.c.EXC_ATTR_TYPE:
             obj_dict = None
         if obj_dict is None:
             return hash(repr(obj))
@@ -153,7 +72,7 @@ class FlextUtilitiesDomain:
                 k,
                 v
                 if isinstance(v, (str, int, float, bool, type(None)))
-                else FlextUtilitiesGuardsTypeCore.type_name(v),
+                else _utilities.FlextUtilitiesGuardsTypeCore.type_name(v),
             )
             for k, v in sorted(obj_dict.items())
         ]
@@ -161,7 +80,7 @@ class FlextUtilitiesDomain:
 
     @staticmethod
     def add_domain_event(
-        entity: p.HasDomainEvents[m.DomainEvent],
+        entity: p.HasDomainEvents[flext_core.m.DomainEvent],
         event_type: str,
         data: p.ConfigMap | Mapping[str, t.JsonPayload | None] | None = None,
         aggregate_id: str | None = None,
@@ -177,12 +96,12 @@ class FlextUtilitiesDomain:
 
         """
         if data is None:
-            normalized_data = m.ConfigMap(root={})
-        elif isinstance(data, m.ConfigMap):
+            normalized_data = flext_core.m.ConfigMap(root={})
+        elif isinstance(data, flext_core.m.ConfigMap):
             normalized_data = data
         else:
-            normalized_data = m.ConfigMap.model_validate(data)
-        entry = m.DomainEvent(
+            normalized_data = flext_core.m.ConfigMap.model_validate(data)
+        entry = flext_core.m.DomainEvent(
             event_type=event_type,
             aggregate_id=aggregate_id if aggregate_id is not None else entity.unique_id,
             data=normalized_data,

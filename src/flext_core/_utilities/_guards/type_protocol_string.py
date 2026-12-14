@@ -6,10 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from typing import cast
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, cast
 
-from flext_core import p
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from flext_core import p
 
 
 class FlextUtilitiesGuardsTypeProtocolString:

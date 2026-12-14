@@ -6,16 +6,21 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from types import ModuleType
+from typing import TYPE_CHECKING
 
-from tests import c, lazy, merge_lazy_imports, normalize_lazy_imports, tm, u
+import flext_infra
+
+from tests import lazy, tm
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 
 class TestsFlextCoreLazyRelativePackages:
     """Resolve real standard-library modules through the public lazy mapping API."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("package", "relative", "absolute"),
         [
             ("xml.etree", "..dom", "xml.dom"),
@@ -30,7 +35,7 @@ class TestsFlextCoreLazyRelativePackages:
         absolute: str,
     ) -> None:
         """Both sibling and current-package paths identify importable modules."""
-        normalized = normalize_lazy_imports(package, {"module": relative})
+        normalized = lazy.normalize_map(package, {"module": relative})
         target = normalized["module"]
         tm.that(target, is_=str)
         if isinstance(target, str):
@@ -44,7 +49,7 @@ class TestsFlextCoreLazyRelativePackages:
     @staticmethod
     def test_symbol_target_resolves_parent_package() -> None:
         """A symbol mapping preserves its attribute while resolving its module."""
-        normalized = normalize_lazy_imports("xml.etree", {"Node": ("..dom", "Node")})
+        normalized = lazy.normalize_map("xml.etree", {"Node": ("..dom", "Node")})
         target = normalized["Node"]
         tm.that(target, is_=tuple)
         module_name, attribute = target[0], target[1]
@@ -55,33 +60,5 @@ class TestsFlextCoreLazyRelativePackages:
     @staticmethod
     def test_relative_path_cannot_escape_the_top_level_package() -> None:
         """An invalid parent traversal fails instead of manufacturing a module name."""
-        with u.Tests.raises(ImportError):
-            normalize_lazy_imports("xml", {"module": "..dom"})
-
-    @staticmethod
-    @c.Tests.MARK.parametrize(
-        ("package", "relative"),
-        [
-            ("xml.etree", "..dom"),
-            ("xml.dom", ".minidom"),
-            ("xml.dom", "."),
-            ("xml.dom", ".."),
-        ],
-    )
-    def test_merge_loads_relative_child_packages(
-        package: str,
-        relative: str,
-    ) -> None:
-        """Real child packages without lazy maps preserve the local exports."""
-        merged = merge_lazy_imports(
-            (relative,),
-            {"Node": ("xml.dom", "Node")},
-            module_name=package,
-        )
-        tm.that(merged, eq={"Node": ("xml.dom", "Node")})
-
-    @staticmethod
-    def test_merge_child_cannot_escape_the_top_level_package() -> None:
-        """Child discovery rejects traversal beyond the containing package."""
-        with u.Tests.raises(ImportError):
-            merge_lazy_imports(("..dom",), {}, module_name="xml")
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ImportError):
+            lazy.normalize_map("xml", {"module": "..dom"})

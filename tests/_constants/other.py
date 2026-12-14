@@ -6,10 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_core import FlextConstants
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar
 
 
 class TestsFlextConstantsOther:
@@ -54,40 +57,6 @@ class TestsFlextConstantsOther:
             "examples.ex_11_flext_service",
             "ex_11_flext_service.py",
         ),
-    )
-
-    LAZY_BENCHMARK_REAL_SYMBOLS: ClassVar[Sequence[str]] = (
-        "FlextConstants",
-        "FlextContainer",
-        "FlextContext",
-        "FlextModels",
-        "FlextProtocols",
-        "FlextService",
-        "FlextSettings",
-        "FlextUtilities",
-        "c",
-        "m",
-        "p",
-        "r",
-        "t",
-        "u",
-    )
-    LAZY_BENCHMARK_EXTRA_INSTALL_MAPS: ClassVar[tuple[dict[str, str], ...]] = (
-        {
-            "_types": ".typings:FlextTypes",
-            "_models": ".models:FlextModels",
-            "_utils": ".utilities:FlextUtilities",
-        },
-        {
-            "_svc": ".service:FlextService",
-            "_container": ".container:FlextContainer",
-            "_context": ".context:FlextContext",
-        },
-        {
-            "_const": ".constants:FlextConstants",
-            "_proto": ".protocols:FlextProtocols",
-            "_result": ".result:r",
-        },
     )
 
     CORE_PACKAGE_NAME: ClassVar[str] = "flext-core"

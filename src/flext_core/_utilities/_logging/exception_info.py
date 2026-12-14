@@ -7,9 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
+import traceback
 from types import TracebackType
+from typing import TYPE_CHECKING
 
-from flext_core import p, t
+if TYPE_CHECKING:
+    from flext_core import p, t
 
 
 class FlextUtilitiesLoggingExceptionInfo:
@@ -72,13 +75,14 @@ class FlextUtilitiesLoggingExceptionInfo:
 
     @staticmethod
     def _format_exception(exc_info: t.LoggingExceptionInfo) -> str:
-        """Render native exception information without expanding its traceback.
+        """Render native causes and notes without expanding traceback frames.
 
         Returns:
-            The exception type and message.
+            Native exception text without the formatter's final newline.
 
         """
-        return f"{exc_info[0].__name__}: {exc_info[1]}"
+        formatted = traceback.format_exception(*exc_info, limit=0)
+        return "".join(formatted).removesuffix("\n")
 
 
 __all__: list[str] = ["FlextUtilitiesLoggingExceptionInfo"]

@@ -12,8 +12,9 @@ import threading
 from concurrent.futures import Future, wait
 from typing import override
 
-from flext_core import c, m, p, t
-from flext_core._utilities._logging.stream import FlextUtilitiesLoggingStream
+import flext_core
+from flext_core import p, t
+from flext_core._utilities._logging import FlextUtilitiesLoggingStream
 
 
 class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
@@ -24,7 +25,9 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
         super().__init__(stream)
         self._failure: BaseException | None = None
         self._admission = threading.Condition()
-        self.queue: queue.Queue[p.AsyncLogJob] = queue.Queue(maxsize=c.MAX_ITEMS)
+        self.queue: queue.Queue[p.AsyncLogJob] = queue.Queue(
+            maxsize=flext_core.c.MAX_ITEMS
+        )
         self.stop_event = threading.Event()
         self.thread = threading.Thread(
             target=self._worker,
@@ -58,7 +61,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
 
         """
         completion = self._admit(None)
-        if not wait((completion,), timeout=c.LOG_SHUTDOWN_JOIN_SECONDS).done:
+        if not wait((completion,), timeout=flext_core.c.LOG_SHUTDOWN_JOIN_SECONDS).done:
             msg = "Async log writer did not finish before shutdown timeout"
             raise TimeoutError(msg)
         _ = completion.result()
@@ -76,7 +79,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
             self.stop_event.set()
             self._admission.notify_all()
         if self.thread.is_alive():
-            self.thread.join(timeout=c.LOG_SHUTDOWN_JOIN_SECONDS)
+            self.thread.join(timeout=flext_core.c.LOG_SHUTDOWN_JOIN_SECONDS)
         if self.thread.is_alive():
             msg = "Async log writer did not finish before shutdown timeout"
             raise TimeoutError(msg)
@@ -114,7 +117,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
                 msg = "I/O operation on stopped async log writer"
                 raise ValueError(msg)
             while self.queue.full():
-                if not c.ASYNC_BLOCK_ON_FULL:
+                if not flext_core.c.ASYNC_BLOCK_ON_FULL:
                     raise queue.Full
                 self._admission.wait()
                 self._raise_failure()
@@ -122,7 +125,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
                 if self.stop_event.is_set():
                     msg = "I/O operation on stopped async log writer"
                     raise ValueError(msg)
-            job = m.AsyncLogJob(text=text, completion=completion)
+            job = flext_core.m.AsyncLogJob(text=text, completion=completion)
             self.queue.put_nowait(job)
         return completion
 
@@ -136,7 +139,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
         while True:
             try:
                 job = self.queue.get(
-                    timeout=c.LOG_WORKER_POLL_SECONDS,
+                    timeout=flext_core.c.LOG_WORKER_POLL_SECONDS,
                 )
             except queue.Empty:
                 with self._admission:

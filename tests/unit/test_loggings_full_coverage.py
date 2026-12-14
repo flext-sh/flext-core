@@ -7,12 +7,20 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import io
-from collections.abc import Sequence
 from contextlib import redirect_stderr
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, NoReturn
+from typing import TYPE_CHECKING
 
-from tests import c, p, t, tm, u
+import flext_infra
+
+from tests import c, p, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar, NoReturn
+
+    from tests import t
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,8 +44,10 @@ class TestsFlextLoggings:
 
     # Exercise all standard severities, including trace, then restore the policy.
     pytestmark: ClassVar[list[t.Tests.MarkDecorator]] = [
-        c.Tests.MARK.usefixtures("restore_logging"),
-        c.Tests.MARK.parametrize("logging_trace", [True]),
+        flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging"),
+        flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+            "logging_trace", [True]
+        ),
     ]
 
     @classmethod
@@ -62,7 +72,7 @@ class TestsFlextLoggings:
             tm.that(output, eq="")
         return result
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def logger() -> p.Logger:
         """Provide ``logger``.
@@ -110,13 +120,13 @@ class TestsFlextLoggings:
     def test_unbind_missing_key_fails_loud(logger: p.Logger) -> None:
         """Test unbind missing key fails loud."""
         bound = logger.bind(a=c.ParserBooleanToken.ONE)
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             bound.unbind("missing")
 
     @staticmethod
     def test_unbind_without_safe_raises_on_missing_key(logger: p.Logger) -> None:
         """Test unbind without safe raises on missing key."""
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             logger.unbind("missing")
 
     def test_unbind_with_safe_ignores_missing_key(self, logger: p.Logger) -> None:
@@ -175,7 +185,9 @@ class TestsFlextLoggings:
         _ = self._assert_log_output(emit, contains="operation_under_test success")
         tm.that(result, eq=2)
 
-    @c.Tests.MARK.parametrize(("level", "expect_output"), LOG_LEVELS)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("level", "expect_output"), LOG_LEVELS
+    )
     def test_every_log_level_returns_success_result_with_value_true(
         self,
         logger: p.Logger,
@@ -192,7 +204,9 @@ class TestsFlextLoggings:
         tm.ok(result)
         tm.ok(result.value)
 
-    @c.Tests.MARK.parametrize(("level", "expect_output"), LOG_LEVELS)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("level", "expect_output"), LOG_LEVELS
+    )
     def test_every_log_level_accepts_structured_kwargs_and_returns_success(
         self,
         logger: p.Logger,
@@ -314,5 +328,39 @@ class TestsFlextLoggings:
         tm.ok(result)
         tm.ok(marker in output)
         tm.ok("tests/unit/test_loggings_full_coverage.py" in output)
-        for internal_path in c.LOGGING_INTERNAL_PATH_FRAGMENTS:
-            tm.fail(internal_path in output)
+        for module in c.LOGGING_EMITTER_MODULES:
+            tm.fail(module.replace(".", "/") in output)
+
+    @staticmethod
+    def test_typed_level_entrypoints_emit_severity_and_carry_the_stack() -> None:
+        """Law 8: info/error/fatal emit severity and exceptions carry the stack."""
+        for method, expected in (
+            ("info", "INFO"),
+            ("error", "ERROR"),
+            ("fatal", "CRITICAL"),
+        ):
+            stream = io.StringIO()
+            with redirect_stderr(stream):
+                result = getattr(u, method)(f"law8 {method} probe")
+            tm.ok(result)
+            tm.ok(expected in stream.getvalue().upper())
+        stream = io.StringIO()
+        with redirect_stderr(stream):
+            try:
+                TestsFlextLoggings._raise_trace_probe()
+            except ValueError:
+                u.warning("recovered by rule")
+        output = stream.getvalue()
+        tm.ok("ValueError" in output)
+        tm.ok("law8 trace probe" in output)
+
+    @staticmethod
+    def _raise_trace_probe() -> None:
+        """Raise the probe exception outside any try block.
+
+        Raises:
+            ValueError: The probe exception carrying the stack marker.
+
+        """
+        message = "law8 trace probe"
+        raise ValueError(message)

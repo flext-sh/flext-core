@@ -11,8 +11,8 @@ import uuid
 from collections.abc import Mapping, MutableMapping
 from typing import ClassVar, cast, override
 
-from flext_core import c, m, p, t
-from flext_core._exceptions import FlextExceptionsHelpers
+import flext_core
+from flext_core import _exceptions, c, p, t
 
 
 class FlextExceptionsBase:
@@ -32,7 +32,7 @@ class FlextExceptionsBase:
                 The resulting ``m.Metadata``.
 
             """
-            metadata_model = FlextExceptionsHelpers.safe_metadata(metadata)
+            metadata_model = _exceptions.FlextExceptionsHelpers.safe_metadata(metadata)
             source = (
                 metadata_model.model_dump(mode="json")
                 if metadata_model is not None
@@ -42,7 +42,7 @@ class FlextExceptionsBase:
                 dict(metadata_model.attributes) if metadata_model is not None else {}
             )
             merged_attrs.update(merged_kwargs)
-            return m.Metadata.model_validate({
+            return flext_core.m.Metadata.model_validate({
                 **source,
                 c.FIELD_ATTRIBUTES: merged_attrs,
             })
@@ -52,7 +52,6 @@ class FlextExceptionsBase:
         correlation_id: str | None
         metadata: p.Metadata
         timestamp: float
-        auto_log: bool
         args: tuple[str, ...]
 
         _error_domains: ClassVar[Mapping[str, c.ErrorDomain]] = {
@@ -114,7 +113,9 @@ class FlextExceptionsBase:
                 if source_value is None:
                     continue
                 final_kwargs_dict.update(
-                    FlextExceptionsHelpers.build_context_map(source_value, {})
+                    _exceptions.FlextExceptionsHelpers.build_context_map(
+                        source_value, {}
+                    )
                 )
             self.correlation_id = (
                 f"exc_{uuid.uuid4().hex[:8]}"
@@ -126,7 +127,6 @@ class FlextExceptionsBase:
                 final_kwargs_dict,
             )
             self.timestamp = time.time()
-            self.auto_log = options.auto_log
 
         @override
         def __str__(self) -> str:
@@ -163,12 +163,14 @@ class FlextExceptionsBase:
             """
             resolved_message = message % format_args if format_args else message
             opts = (
-                cast("m.ExceptionInitOptions", options) if options is not None else None
+                cast("flext_core.m.ExceptionInitOptions", options)
+                if options is not None
+                else None
             )
             if opts is None:
                 # Keyword-form construction: the tested public contract accepts
                 # the ExceptionInitOptions fields as direct keywords (e.g.
-                # ``BaseError("m", error_code="E_BASE", auto_log=False)``).
+                # ``BaseError("m", error_code="E_BASE", auto_correlation=True)``).
                 # Extract exactly the remaining option keys from the kwargs so
                 # they feed the typed options instead of falling into the
                 # generic extra bucket; ``metadata`` is a named parameter.
@@ -182,14 +184,13 @@ class FlextExceptionsBase:
                         "context",
                         c.ContextKey.CORRELATION_ID,
                         "auto_correlation",
-                        "auto_log",
                         "merged_kwargs",
                     )
                     if key in extra_kwargs
                 }
                 if metadata is not None:
                     option_kwargs["metadata"] = metadata
-                opts = m.ExceptionInitOptions.model_validate(option_kwargs)
+                opts = flext_core.m.ExceptionInitOptions.model_validate(option_kwargs)
             elif metadata is not None:
                 opts = opts.model_copy(update={"metadata": metadata})
             declaredparams_cls = self.__class__.params_cls
@@ -255,7 +256,9 @@ class FlextExceptionsBase:
 
             """
             return dict(
-                FlextExceptionsHelpers.build_context_map(merged_kwargs, extra_kwargs)
+                _exceptions.FlextExceptionsHelpers.build_context_map(
+                    merged_kwargs, extra_kwargs
+                )
             )
 
         @staticmethod
@@ -272,7 +275,7 @@ class FlextExceptionsBase:
                 The resulting ``tuple``.
 
             """
-            remaining_extra = FlextExceptionsHelpers.build_context_map(
+            remaining_extra = _exceptions.FlextExceptionsHelpers.build_context_map(
                 combined_extra, {}
             )
             preserved_metadata = remaining_extra.pop(c.FIELD_METADATA, None)
@@ -280,7 +283,7 @@ class FlextExceptionsBase:
                 c.ContextKey.CORRELATION_ID,
                 None,
             )
-            correlation_id_str = FlextExceptionsHelpers.safe_optional_str(
+            correlation_id_str = _exceptions.FlextExceptionsHelpers.safe_optional_str(
                 correlation_id_raw,
             )
             return remaining_extra, preserved_metadata, correlation_id_str
@@ -298,13 +301,13 @@ class FlextExceptionsBase:
                 The resulting ``t.JsonDict``.
 
             """
-            param_values = FlextExceptionsHelpers.build_param_map(
+            param_values = _exceptions.FlextExceptionsHelpers.build_param_map(
                 context,
                 remaining_extra,
                 keys=declared_param_keys,
             )
             param_values.update(
-                FlextExceptionsHelpers.build_param_map(
+                _exceptions.FlextExceptionsHelpers.build_param_map(
                     None, resolved_named, keys=declared_param_keys
                 )
             )
@@ -320,7 +323,7 @@ class FlextExceptionsBase:
             """Attach declared field values and help text to the context map."""
             resolved_fields = declaredparams_cls.__pydantic_fields__
             ctx.update(
-                FlextExceptionsHelpers.build_param_map(
+                _exceptions.FlextExceptionsHelpers.build_param_map(
                     resolved, {}, keys=declared_param_keys
                 )
             )
@@ -360,7 +363,7 @@ class FlextExceptionsBase:
                 if params is not None
                 else declaredparams_cls.model_validate(param_values)
             )
-            ctx = FlextExceptionsHelpers.build_context_map(
+            ctx = _exceptions.FlextExceptionsHelpers.build_context_map(
                 context,
                 remaining_extra,
                 excluded_keys=type(self).excluded_context_keys,
@@ -386,7 +389,7 @@ class FlextExceptionsBase:
                 The resulting ``m.ExceptionInitOptions``.
 
             """
-            return cast("m.ExceptionInitOptions", options).model_copy(
+            return cast("flext_core.m.ExceptionInitOptions", options).model_copy(
                 update={
                     "context": ctx or None,
                     "metadata": (

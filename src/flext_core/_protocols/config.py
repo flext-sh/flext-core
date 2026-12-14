@@ -21,8 +21,11 @@ if TYPE_CHECKING:
 
 from typing import Protocol, runtime_checkable
 
-from flext_core import t
 from flext_core._protocols import FlextProtocolsBase
+
+if TYPE_CHECKING:
+    from flext_core import t
+
 
 if TYPE_CHECKING:
     from pathlib import Path

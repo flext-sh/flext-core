@@ -21,7 +21,17 @@ if TYPE_CHECKING:
     from flext_core._typings.services import FlextTypesServices
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTypesAnnotateds": ".annotateds",
+    "FlextTypesCore": ".core",
+    "FlextTypesLazy": ".lazy",
+    "FlextTypesPydantic": ".pydantic",
+    "FlextTypesServices": ".services",
+    "FlextTypingBase": ".base",
+    "FlextTypingConfig": ".config",
+    "JsonValue": ".pydantic",
+}
+__all__ = (
     "FlextTypesAnnotateds",
     "FlextTypesCore",
     "FlextTypesLazy",
@@ -32,27 +42,4 @@ __all__: tuple[str, ...] = (
     "JsonValue",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTypesAnnotateds": ".annotateds",
-        "FlextTypesCore": ".core",
-        "FlextTypesLazy": ".lazy",
-        "FlextTypesPydantic": ".pydantic",
-        "FlextTypesServices": ".services",
-        "FlextTypingBase": ".base",
-        "FlextTypingConfig": ".config",
-        "JsonValue": ".pydantic",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTypesAnnotateds",
-        "FlextTypesCore",
-        "FlextTypesLazy",
-        "FlextTypesPydantic",
-        "FlextTypesServices",
-        "FlextTypingBase",
-        "FlextTypingConfig",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

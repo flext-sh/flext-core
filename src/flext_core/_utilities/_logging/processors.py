@@ -8,28 +8,25 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import MutableSequence, Sequence
+from collections.abc import MutableSequence
 from functools import partial
+from typing import TYPE_CHECKING
 
-import structlog
-from structlog.processors import (
-    CallsiteParameterAdder,
-    ExceptionRenderer,
-    JSONRenderer,
-    StackInfoRenderer,
-    TimeStamper,
-)
-from structlog.stdlib import PositionalArgumentsFormatter, add_log_level
-from structlog.tracebacks import ExceptionDictTransformer
-from structlog.typing import Processor
-
-from flext_core import c, m, p
-from flext_core._utilities import FlextUtilitiesMetadata
-from flext_core._utilities._logging.exception_info import (
+import flext_core
+from flext_core import _utilities, p
+from flext_core._utilities import _logging
+from flext_core._utilities._logging import (
     FlextUtilitiesLoggingExceptionInfo,
+    FlextUtilitiesLoggingLevels,
+    FlextUtilitiesLoggingStream,
 )
-from flext_core._utilities._logging.levels import FlextUtilitiesLoggingLevels
-from flext_core._utilities._logging.stream import FlextUtilitiesLoggingStream
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+
+if TYPE_CHECKING:
+    from structlog.typing import Processor
 
 
 class FlextUtilitiesLoggingProcessors(
@@ -39,7 +36,7 @@ class FlextUtilitiesLoggingProcessors(
     """Own the shared event pipeline and its presentation-only stages."""
 
     @staticmethod
-    def level_based_context_filter(
+    def _level_based_context_filter(
         _logger: p.OutputLogger | None,
         method_name: str,
         event_dict: p.LoggingEvent,
@@ -83,6 +80,7 @@ class FlextUtilitiesLoggingProcessors(
             A presentation-only copy of the sanitized event.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         _ = logger, method_name
         selected = runtime_settings or cls.logging_settings()
         hidden = (
@@ -115,23 +113,24 @@ class FlextUtilitiesLoggingProcessors(
         # remain ordinary structured context, shared with JSON and observers.
         if isinstance(event.get("exception"), list):
             event["stack_trace"] = event.pop("exception")
-        record = m.LoggingRecord.model_validate({
-            "message": str(event[c.HandlerType.EVENT]),
+        record = flext_core.m.LoggingRecord.model_validate({
+            "message": str(event[flext_core.c.HandlerType.EVENT]),
             "level": str(event["level"]),
             "context": dict(event),
         })
         sanitized: p.LoggingEvent = dict(
-            FlextUtilitiesMetadata.redact_metadata(
+            _utilities.FlextUtilitiesMetadata.redact_metadata(
                 record.context,
                 keys=tuple(
-                    c.SENSITIVE_ERROR_DATA_KEYS | frozenset(options.redacted_keys)
+                    flext_core.c.SENSITIVE_ERROR_DATA_KEYS
+                    | frozenset(options.redacted_keys)
                 ),
                 values=options.redacted_values,
                 replacement="[REDACTED]",
             )
         )
-        record = m.LoggingRecord.model_validate({
-            "message": sanitized[c.HandlerType.EVENT],
+        record = flext_core.m.LoggingRecord.model_validate({
+            "message": sanitized[flext_core.c.HandlerType.EVENT],
             "level": sanitized["level"],
             "context": sanitized,
             "exception": original_exception,
@@ -156,19 +155,20 @@ class FlextUtilitiesLoggingProcessors(
             The ordered native processors.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         processors: MutableSequence[Processor] = [
             structlog.contextvars.merge_contextvars,
-            add_log_level,
+            structlog.stdlib.add_log_level,
             cls.drop_below_threshold
             if runtime_settings is None
             else partial(
                 cls.drop_below_threshold,
                 threshold=cls.level_number(runtime_settings.log_level),
             ),
-            PositionalArgumentsFormatter(),
-            cls.level_based_context_filter,
-            TimeStamper(fmt="iso"),
-            StackInfoRenderer(),
+            structlog.stdlib.PositionalArgumentsFormatter(),
+            cls._level_based_context_filter,
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.processors.StackInfoRenderer(),
             cls._exception_metadata,
         ]
         if any((
@@ -185,17 +185,16 @@ class FlextUtilitiesLoggingProcessors(
         )):
             processors.insert(
                 -2,
-                CallsiteParameterAdder(
-                    additional_ignores=[
-                        "flext_core._utilities._logging.bound_logger",
-                        "flext_core._utilities.logging",
-                    ]
+                structlog.processors.CallsiteParameterAdder(
+                    additional_ignores=list(flext_core.c.LOGGING_EMITTER_MODULES)
                 ),
             )
         processors.extend(options.processing_stages)
         processors.extend((
-            ExceptionRenderer(
-                ExceptionDictTransformer(show_locals=False, max_frames=sys.maxsize)
+            structlog.processors.ExceptionRenderer(
+                structlog.tracebacks.ExceptionDictTransformer(
+                    show_locals=False, max_frames=sys.maxsize
+                )
                 if trace
                 else cls._format_exception
             ),
@@ -209,7 +208,7 @@ class FlextUtilitiesLoggingProcessors(
             )
             processors.append(structlog.dev.ConsoleRenderer(colors=sys.stderr.isatty()))
         else:
-            processors.append(JSONRenderer())
+            processors.append(structlog.processors.JSONRenderer())
         return processors
 
 

@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from examples import c, m
+import examples
+from examples import m
 from flext_core import FlextSettings
 
 
@@ -14,7 +15,7 @@ class ExamplesFlextSettings(FlextSettings):
     """Application settings model for settings examples."""
 
     api_timeout: float = m.Field(
-        default_factory=lambda: c.DEFAULT_TIMEOUT_SECONDS,
+        default_factory=lambda: examples.c.DEFAULT_TIMEOUT_SECONDS,
         gt=0,
     )
 

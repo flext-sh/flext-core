@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 from tests import FlextContainer, c, e, m, p, t, tm, u
 
 
@@ -40,7 +42,7 @@ class TestsFlextCoreContainerRegistration:
         tm.that(FlextContainer(), is_=p.Container)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "scenario",
         m.Tests.ContainerScenarios.SERVICE_SCENARIOS,
         ids=lambda s: s.name,
@@ -75,7 +77,9 @@ class TestsFlextCoreContainerRegistration:
     @staticmethod
     def test_bind_empty_name_raises(clean_container: p.Container) -> None:
         """An empty service name raises and registers nothing."""
-        with u.Tests.raises(e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY
+        ):
             _ = clean_container.bind("", "service")
 
         tm.that(clean_container.names(), empty=True)
@@ -89,7 +93,7 @@ class TestsFlextCoreContainerRegistration:
         )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "return_value",
         ["created_string", 42],
         ids=["string", "int"],
@@ -122,7 +126,9 @@ class TestsFlextCoreContainerRegistration:
     @staticmethod
     def test_factory_empty_name_raises(clean_container: p.Container) -> None:
         """An empty factory name raises and registers nothing."""
-        with u.Tests.raises(e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY
+        ):
             clean_container.factory("", u.Tests.create_factory("value"))
 
         tm.that(clean_container.names(), empty=True)
@@ -150,3 +156,27 @@ class TestsFlextCoreContainerRegistration:
             clean_container.drop("never_registered"),
             expected_error="never_registered",
         )
+
+    @staticmethod
+    def test_factory_and_resource_build_nothing_at_registration(
+        clean_container: p.Container,
+    ) -> None:
+        """Registering a factory or resource never calls it; each resolve builds."""
+        calls: list[str] = []
+
+        def build() -> str:
+            calls.append("built")
+            return "value"
+
+        clean_container.factory("lazy_factory", build)
+        clean_container.resource("lazy_resource", build)
+        tm.that(calls, empty=True, msg="registration must not instantiate")
+
+        u.Tests.assert_success(
+            clean_container.resolve("lazy_factory"), expected_value="value"
+        )
+        tm.that(calls, eq=["built"])
+        u.Tests.assert_success(
+            clean_container.resolve("lazy_resource"), expected_value="value"
+        )
+        tm.that(calls, eq=["built", "built"])

@@ -10,9 +10,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
 import pytest
 
-from tests import FlextResult, c, e, m, p, r, tm, u
+from tests import FlextResult, e, m, p, r, tm, u
 
 
 class TestsFlextCoreResultFactoryDip:
@@ -61,7 +62,9 @@ class TestsFlextCoreResultFactoryDip:
     @staticmethod
     def test_from_failure_rejects_successful_source() -> None:
         """Test from failure rejects successful source."""
-        with u.Tests.raises(ValueError, match="successful result"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="successful result"
+        ):
             _ = r[int].from_failure(r[int].ok(1))
 
     @staticmethod
@@ -123,7 +126,7 @@ class TestsFlextCoreResultFactoryDip:
         tm.ok(isinstance(final, FlextResult))
 
     @staticmethod
-    @c.Tests.MARK.parametrize("failed", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("failed", [False, True])
     def test_empty_flow_preserves_original_identity(*, failed: bool) -> None:
         """A zero-step flow neither reconstructs state nor invokes a callback."""
         source: p.Result[int] = r[int].fail("stopped") if failed else r[int].ok(3)

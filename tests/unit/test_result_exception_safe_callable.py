@@ -12,7 +12,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import TestsFlextUtilities, c, p, r, tm, u
+import flext_infra
+
+from tests import TestsFlextUtilities, p, r, tm
 
 
 class TestsFlextCoreResultExceptionSafeCallable(
@@ -115,7 +117,7 @@ class TestsFlextCoreResultExceptionSafeCallable(
             return a / b
 
         failed = divide(10, 0)
-        with u.Tests.raises(ZeroDivisionError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ZeroDivisionError) as raised:
             failed.unwrap()
         tm.ok(raised.value is failed.exception)
 
@@ -145,7 +147,7 @@ class TestsFlextCoreResultExceptionSafeCallable(
         tm.that(result.exception, is_=TypeError)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "exception_type",
         [OSError, IndexError],
         ids=("os-error", "lookup-index-error"),

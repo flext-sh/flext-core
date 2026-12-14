@@ -29,13 +29,13 @@ from collections.abc import Mapping, Sequence
 
 from typing import Any
 
-import pytest
+import flext_infra
 from tests import p, test_framework, tm
 
 from flext_core import r, p, u
 
 
-@pytest.mark.skip(reason="Template placeholder - replace TEMPLATE with actual module")
+@flext_infra.FlextInfraTestRunner.nodes.mark.skip(reason="Template placeholder - replace TEMPLATE with actual module")
 class TestTEMPLATECategory:
     """Test TEMPLATE functionality with real operations.
 
@@ -46,7 +46,7 @@ class TestTEMPLATECategory:
     - Zero circular dependencies
     """
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "test_data",
         [
             {"description": "basic_operation", "input": "test", "expected": "TEST"},
@@ -105,7 +105,7 @@ class TestTEMPLATECategory:
             "TEMPLATE operation exceeded performance requirements",
         )
 
-    @pytest.mark.integration
+    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
     def test_template_integration_with_other_modules(self) -> None:
         """Test TEMPLATE integration with other flext-core modules."""
         # Create real entity through facade

@@ -13,8 +13,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast, override
 
-from flext_core import FlextContext, c, m, p, r, t
-from flext_core._handlers import FlextHandlersCqrsBase, FlextHandlersPipeline
+import flext_core
+from flext_core import _handlers, c, p, t
+from flext_core._handlers import FlextHandlersPipeline
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -34,7 +35,7 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
             settings: Optional handler configuration model.
 
         """
-        FlextHandlersCqrsBase[MessageT_contra, ResultT].__init__(
+        _handlers.FlextHandlersCqrsBase[MessageT_contra, ResultT].__init__(
             self, settings=settings
         )
 
@@ -90,12 +91,13 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
                 """
                 try:
                     result = self._handler_fn(message)
-                    if isinstance(result, r):
+                    if isinstance(result, flext_core.r):
                         return cast("p.Result[t.Scalar]", result)
-                    return r[t.Scalar].ok(result)
+                    return flext_core.r[t.Scalar].ok(result)
                 except c.EXC_BROAD_RUNTIME as exc:
-                    self.logger.debug("Callable handler execution failed", exc_info=exc)
-                    return r[t.Scalar].fail_op("execute callable handler", exc)
+                    return flext_core.r[t.Scalar].fail_op(
+                        "execute callable handler", exc
+                    )
 
         if handler_config is not None:
             return CallableHandler(handler_fn=handler_callable, settings=handler_config)
@@ -103,7 +105,7 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
         resolved_name: str = handler_name or str(
             getattr(handler_callable, "__name__", "unknown_handler"),
         )
-        settings = m.HandlerConfig(
+        settings = flext_core.m.HandlerConfig(
             handler_id=f"callable_{id(handler_callable)}",
             handler_name=resolved_name,
             handler_type=resolved_type,
@@ -123,8 +125,8 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
         if not self._auto_context_scope:
             return self.handle(message)
         operation_name = f"{self.__class__.__qualname__}.handle"
-        with FlextContext.new_correlation():
-            FlextContext.apply_operation_name(operation_name)
+        with flext_core.FlextContext.new_correlation():
+            flext_core.FlextContext.apply_operation_name(operation_name)
             return self.handle(message)
 
 

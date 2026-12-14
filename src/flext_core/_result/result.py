@@ -16,26 +16,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from abc import ABC
-from typing import override
+from typing import TYPE_CHECKING, override
 
-from flext_core import p
-from flext_core._result import (
-    FlextResultBehavior,
-    FlextResultComposition,
-    FlextResultConstruction,
-    FlextResultTransforms,
-    FlextResultUnwrap,
-)
+from flext_core._result import FlextResultUnwrap
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
-class FlextResultComposed[T](
-    FlextResultUnwrap[T],
-    FlextResultComposition[T],
-    FlextResultTransforms[T],
-    FlextResultConstruction[T],
-    FlextResultBehavior[T],
-    ABC,
-):
+class FlextResultComposed[T](FlextResultUnwrap[T], ABC):
     """Monadic railway container uniting all result capabilities.
 
     Integrates unwrap helpers, sequence combinators, functional transforms,

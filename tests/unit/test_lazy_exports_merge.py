@@ -1,11 +1,9 @@
-"""Behavior contract for flext_core.lazy merge/cache/build-map helpers.
+"""Behavior contract for flext_core.lazy normalization and resolution helpers.
 
 All assertions target the OBSERVABLE PUBLIC surface of the lazy helpers:
-- ``merge_lazy_imports`` / ``normalize_lazy_imports`` return values.
+- ``lazy.normalize_map`` return values.
 - The PEP 562 ``__getattr__`` that ``install_lazy_exports`` publishes into
   module globals (the caller-visible attribute-resolution contract).
-- ``lazy.build_map`` ordering and alias contract.
-- ``lazy.cache_stats`` public ``computed_field`` and ``lazy.reset`` invariant.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -14,50 +12,27 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
-from types import ModuleType
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-from tests import (
-    c,
-    install_lazy_exports,
-    lazy,
-    merge_lazy_imports,
-    normalize_lazy_imports,
-    t,
-    tm,
-    u,
-)
+import flext_infra
+
+from tests import install_lazy_exports, lazy, m, t, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-def _register_alpha_child(child_package_name: str, alpha_module_name: str) -> None:
-    """Register a child package and its alpha module carrying a relative lazy map."""
-    child_package = ModuleType(child_package_name)
-    child_package.__dict__["_LAZY_IMPORTS"] = {"Alpha": (".alpha", "Alpha")}
-    alpha_module = ModuleType(alpha_module_name)
-
-    class Alpha:
-        pass
-
-    alpha_module.__dict__["Alpha"] = Alpha
-    sys.modules[child_package_name] = child_package
-    sys.modules[alpha_module_name] = alpha_module
-
-
 class TestsFlextCoreLazyExportsMerge:
-    """Behavior contract for merge/cache/normalize/build-map helpers."""
+    """Behavior contract for normalization and resolution."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_literal", "accepted"),
         [
             ("{'Alpha': 'pkg.alpha'}", True),
             ("{'Alpha': ('pkg.alpha', 'Alpha')}", True),
-            ("{'Alpha': ['pkg.alpha', 'Alpha']}", True),
-            ("None", False),
+            ("{'Alpha': ['pkg.alpha', 'Alpha']}", False),
+            ("None", True),
             ("{'Alpha': ('pkg.alpha',)}", False),
             ("{'Alpha': ('pkg.alpha', 'Alpha', 'extra')}", False),
             ("{'Alpha': 123}", False),
@@ -72,16 +47,18 @@ class TestsFlextCoreLazyExportsMerge:
     ) -> None:
         """The entry contract accepts strings/pairs and rejects malformed maps."""
         script = (
-            "from flext_core import normalize_lazy_imports\n"
+            "from flext_core import lazy\n"
             "try:\n"
-            f"    normalized = normalize_lazy_imports('pkg', {raw_literal})\n"
-            "except ValueError as exc:\n"
-            "    print('rejected', type(exc).__name__ == 'ValidationError')\n"
+            f"    normalized = lazy.normalize_map('pkg', {raw_literal})\n"
+            "except TypeError as exc:\n"
+            "    print('rejected', type(exc).__name__ == 'TypeError')\n"
             "else:\n"
-            "    print('accepted', normalized['Alpha'] in "
+            "    print('accepted', not normalized or normalized['Alpha'] in "
             "('pkg.alpha', ('pkg.alpha', 'Alpha')))\n"
         )
-        result = u.Cli.run_raw([sys.executable, "-c", script], cwd=tmp_path)
+        result = u.Cli.run(
+            [sys.executable, "-c", script], m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
         tm.that(result.success, truth=True, msg=result.error)
         tm.that(result.value.outcome.raw_return_code, eq=0, msg=result.value.stderr)
         tm.that(
@@ -91,87 +68,36 @@ class TestsFlextCoreLazyExportsMerge:
         tm.that(result.value.stderr, eq="")
 
     @staticmethod
-    def test_merge_normalizes_child_relative_targets_to_absolute_paths() -> None:
-        """Test merge normalizes child relative targets to absolute paths."""
-        child_package_name = "test_lazy_pkg_merge.child"
-        alpha_module_name = f"{child_package_name}.alpha"
-
-        _register_alpha_child(child_package_name, alpha_module_name)
-        try:
-            merged = merge_lazy_imports((child_package_name,), {})
-
-            tm.that(merged["Alpha"], eq=(alpha_module_name, "Alpha"))
-        finally:
-            sys.modules.pop(child_package_name, None)
-            sys.modules.pop(alpha_module_name, None)
+    def test_relative_entry_without_module_name_raises_value_error() -> None:
+        """A relative entry with no parent module is an invalid request."""
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="relative lazy-import paths"
+        ):
+            lazy.normalize_map("", {"Alpha": (".alpha", "Alpha")})
 
     @staticmethod
-    def test_merge_normalizes_relative_child_package_paths_against_parent() -> None:
-        """Test merge normalizes relative child package paths against parent."""
-        parent_package_name = "test_lazy_pkg_parent"
-        child_package_name = f"{parent_package_name}.child"
-        alpha_module_name = f"{child_package_name}.alpha"
-
-        _register_alpha_child(child_package_name, alpha_module_name)
-        try:
-            merged = merge_lazy_imports(
-                (".child",),
-                {},
-                module_name=parent_package_name,
-            )
-
-            tm.that(merged["Alpha"], eq=(alpha_module_name, "Alpha"))
-        finally:
-            sys.modules.pop(child_package_name, None)
-            sys.modules.pop(alpha_module_name, None)
-
-    @staticmethod
-    def test_merge_keeps_local_map_when_child_has_no_lazy_imports() -> None:
-        """Non-lazy child packages contribute no lazy entries."""
-        parent_package_name = "test_lazy_pkg_without_child_map"
-        child_package_name = f"{parent_package_name}.child"
-        child_package = ModuleType(child_package_name)
-        sys.modules[child_package_name] = child_package
-        try:
-            merged = merge_lazy_imports(
-                (".child",),
-                {"Local": (f"{parent_package_name}.local", "Local")},
-                module_name=parent_package_name,
-            )
-
-            tm.that(merged, eq={"Local": (f"{parent_package_name}.local", "Local")})
-        finally:
-            sys.modules.pop(child_package_name, None)
-
-    @staticmethod
-    def test_merge_relative_child_path_without_module_name_raises_value_error() -> None:
-        """A relative child path with no parent module is an invalid request."""
-        with u.Tests.raises(ValueError, match="relative lazy-import paths"):
-            merge_lazy_imports((".child",), {})
-
-    @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("module_path", "raw", "expected"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": (".alpha", "Alpha")},
                 {"Alpha": ("pkg.parent.alpha", "Alpha")},
                 id="relative-pair-resolves-against-module",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": ("other.pkg.mod", "Alpha")},
                 {"Alpha": ("other.pkg.mod", "Alpha")},
                 id="absolute-pair-unchanged",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": ".alpha"},
                 {"Alpha": "pkg.parent.alpha"},
                 id="relative-string-resolves-against-module",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": "other.pkg.mod"},
                 {"Alpha": "other.pkg.mod"},
@@ -185,101 +111,17 @@ class TestsFlextCoreLazyExportsMerge:
         expected: t.LazyImportMap,
     ) -> None:
         """Relative targets bind to the module; absolute targets pass through."""
-        tm.that(normalize_lazy_imports(module_path, raw), eq=expected)
+        tm.that(lazy.normalize_map(module_path, raw), eq=expected)
 
     @staticmethod
-    def test_installed_getattr_resolves_submodule_and_caches_it() -> None:
-        """The published ``__getattr__`` returns the live submodule object."""
-        package_name = "test_lazy_pkg_state"
-        module_name = f"{package_name}.module"
-        child_module = ModuleType(module_name)
-
-        lazy.reset()
-        sys.modules[package_name] = ModuleType(package_name)
-        sys.modules[module_name] = child_module
-        try:
-            module_globals: t.ModuleGlobals = {}
-            install_lazy_exports(
-                package_name,
-                module_globals,
-                {"module": module_name},
-            )
-
-            getattr_fn = cast("Callable[[str], object]", module_globals["__getattr__"])
-            tm.that(callable(getattr_fn), truth=True)
-
-            def resolves_child(value: object) -> bool:
-                return value is child_module
-
-            tm.that(getattr_fn("module"), where=resolves_child)
-            tm.that(lazy.cache_stats["module_cache"], gte=1)
-        finally:
-            sys.modules.pop(package_name, None)
-            sys.modules.pop(module_name, None)
-
-    @staticmethod
-    def test_reset_clears_all_cache_stats_to_zero() -> None:
-        """After a resolution + reset, every diagnostic counter returns to zero."""
-        package_name = "test_lazy_pkg_reset"
-        module_name = f"{package_name}.module"
-
-        lazy.reset()
-        sys.modules[package_name] = ModuleType(package_name)
-        sys.modules[module_name] = ModuleType(module_name)
-        try:
-            module_globals: t.ModuleGlobals = {}
-            # second install pass for merge verification
-            install_lazy_exports(
-                package_name,
-                module_globals,
-                {"module": module_name},
-            )
-            getattr_fn = cast("Callable[[str], object]", module_globals["__getattr__"])
-            tm.that(callable(getattr_fn), truth=True)
-            getattr_fn("module")
-            tm.that(lazy.cache_stats["module_cache"], gte=1)
-
-            lazy.reset()
-
-            tm.that(
-                lazy.cache_stats,
-                eq={
-                    "module_cache": 0,
-                    "child_lazy_cache": 0,
-                    "child_merge_cache": 0,
-                    "normalized_map_cache": 0,
-                    "install_cache": 0,
-                },
-            )
-        finally:
-            sys.modules.pop(package_name, None)
-            sys.modules.pop(module_name, None)
-
-    @staticmethod
-    def test_build_map_returns_keys_in_alphabetic_order_by_default() -> None:
-        """Test build map returns keys in alphabetic order by default."""
-        mapping = lazy.build_map({"pkg.mod": ("zeta", "alpha")})
-
-        tm.that(list(mapping), eq=["alpha", "zeta"])
-
-    @staticmethod
-    def test_build_map_preserves_insertion_order_when_sort_keys_disabled() -> None:
-        """Test build map preserves insertion order when sort keys disabled."""
-        mapping = lazy.build_map(
-            {"pkg.mod": ("zeta", "alpha")},
-            alias_groups={"pkg.alias": (("beta", "Thing"),)},
-            sort_keys=False,
+    def test_missing_export_never_substitutes_the_submodule() -> None:
+        """A submodule with the requested name cannot replace a missing binding."""
+        namespace: t.ModuleGlobals = {}
+        resolve, _ = install_lazy_exports(
+            "consumer", namespace, {"collections": "collections"}
         )
-
-        tm.that(list(mapping), eq=["zeta", "alpha", "beta"])
-        tm.that(mapping["beta"], eq=("pkg.alias", "Thing"))
-
-    @staticmethod
-    def test_build_map_merges_module_groups_and_alias_groups() -> None:
-        """Module groups map names to the module; alias groups map to (module, attr)."""
-        mapping = lazy.build_map(
-            {"pkg.mod": ("alpha",)},
-            alias_groups={"pkg.alias": (("beta", "Thing"),)},
-        )
-
-        tm.that(mapping, eq={"alpha": "pkg.mod", "beta": ("pkg.alias", "Thing")})
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AttributeError, match="collections"
+        ):
+            resolve("collections")
+        tm.fail("collections" in namespace)

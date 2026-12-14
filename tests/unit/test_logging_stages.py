@@ -23,17 +23,18 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 import structlog
 from pydantic import ValidationError
 
-from tests import FlextContainer, FlextSettings, c, m, p, t, tm, u
+from tests import FlextContainer, FlextSettings, c, m, p, r, t, tm, u
 
 if TYPE_CHECKING:
     from typing import Never
 
 
-pytestmark = c.Tests.MARK.usefixtures("restore_logging")
+pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
 
 
 class TestsFlextLoggingStages:
@@ -160,7 +161,7 @@ class TestsFlextLoggingStages:
             "    structlog.get_logger().info('closed stream')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -187,7 +188,9 @@ class TestsFlextLoggingStages:
             "async_logging=False, console_renderer=False, log_level=logging.INFO))\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer, *events)),
+            u.Cli.run(
+                (sys.executable, "-c", consumer, *events), m.Cli.RunRequest(check=False)
+            ),
         )
         tm.ok(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -199,6 +202,7 @@ class TestsFlextLoggingStages:
         tm.that(executed.stdout, empty=True)
 
     @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_failed_async_sink_rethrows_the_same_public_exception() -> None:
         """Subsequent public writes preserve the first native stream exception."""
         consumer = (
@@ -226,7 +230,7 @@ class TestsFlextLoggingStages:
             "tm.reject('closed native stream did not fail')\n"
         )
         executed: p.Cli.CommandOutput = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", consumer))
+            u.Cli.run((sys.executable, "-c", consumer), m.Cli.RunRequest(check=False))
         )
         tm.fail(u.Cli.process_succeeded(executed.outcome))
         tm.fail(executed.outcome.timed_out)
@@ -282,7 +286,9 @@ class TestsFlextLoggingStages:
         tm.that(observed[1]["exception_type"], eq="ValueError")
         tm.ok('"stage_order": ["first", "second"]' in stream.getvalue())
 
-    @c.Tests.MARK.parametrize("entrypoint", ["info", "exception", "trace"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "entrypoint", ["info", "exception", "trace"]
+    )
     @staticmethod
     def test_first_stage_failure_escapes_unchanged(entrypoint: str) -> None:
         """Failure stops the chain and preserves the original exception."""
@@ -325,7 +331,9 @@ class TestsFlextLoggingStages:
                 emit = logger.trace
             case _:
                 emit = logger.info
-        with u.Tests.raises(ValueError, match="typed stage failed") as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="typed stage failed"
+        ) as caught:
             _ = emit("stage failure")
 
         tm.ok(caught.value is failure)
@@ -370,10 +378,12 @@ class TestsFlextLoggingStages:
     @staticmethod
     def test_invalid_registration_is_rejected() -> None:
         """The options boundary rejects a noncallable stage."""
-        with u.Tests.raises(ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValidationError):
             _ = m.StructlogOptions.model_validate({"processing_stages": [1]})
 
-    @c.Tests.MARK.parametrize("saved_tuple", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "saved_tuple", [False, True]
+    )
     def test_native_exception_admission_keeps_ordinary_fields_json(
         self, *, saved_tuple: bool
     ) -> None:
@@ -435,7 +445,7 @@ class TestsFlextLoggingStages:
         )
         original = ValueError("not an ordinary JSON value")
         saved: t.LoggingExceptionInfo = type(original), original, None
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             _ = u.fetch_logger("native.exception.field").info(
                 "invalid JSON field", payload=saved
             )
@@ -457,7 +467,7 @@ class TestsFlextLoggingStages:
         u.configure_structlog(settings=options)
         logger = u.create_module_logger("tests.logging.stages.invalid")
 
-        with u.Tests.raises(TypeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
             _ = logger.info("invalid stage signature")
 
         tm.that(stream.getvalue(), eq="")
@@ -500,7 +510,9 @@ class TestsFlextLoggingStages:
         tm.ok("replacement chain" in stream.getvalue())
 
     @staticmethod
-    @c.Tests.MARK.parametrize("initial_async", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "initial_async", [True, False]
+    )
     def test_explicit_synchronous_factory_replaces_previous_factory(
         *, initial_async: bool
     ) -> None:
@@ -722,13 +734,16 @@ class TestsFlextLoggingNativeEmission:
         tm.that(rendered[c.HandlerType.EVENT], eq="after replacement")
 
     @staticmethod
-    def test_error_trace_retains_native_chains_without_locals_or_secrets() -> None:
-        """ERROR plus trace expands the original cause using native processors."""
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("trace", [False, True])
+    def test_error_trace_retains_native_chains_without_locals_or_secrets(
+        *, trace: bool
+    ) -> None:
+        """Native detail retains causes and notes while trace expands frames."""
         stream = io.StringIO()
         observed: list[p.LoggingRecord] = []
         sensitive_value = "selected-sensitive-input"
         selected = u.resolve_logging_settings(
-            log_level=c.LogLevel.ERROR, trace=True, debug=False
+            log_level=c.LogLevel.ERROR, trace=trace, debug=False
         )
         u.configure_structlog(
             runtime_settings=selected,
@@ -740,15 +755,19 @@ class TestsFlextLoggingNativeEmission:
             ),
         )
         cause = ValueError(f"invalid credential {sensitive_value}")
+        cause.add_note("cause diagnostic")
         original = RuntimeError("operation failed")
+        original.add_note("boundary diagnostic\n\n")
         try:
             try:
                 raise cause
             except ValueError:
                 raise original from cause
         except RuntimeError as error:
-            tm.ok(u.failure("causal error", exception=error))
+            original_traceback = error.__traceback__
+            tm.ok(u.error(r[bool].fail("causal error", exception=error)))
         tm.ok(u.debug("filtered detail"))
+        tm.that(len(observed), eq=1)
         record = observed[0]
         tm.ok(record.exception is original)
         tm.that(
@@ -760,10 +779,23 @@ class TestsFlextLoggingNativeEmission:
         )
         tm.that(record.context["exception_type"], eq=type(original).__name__)
         tm.that(record.context["exception_message"], eq=str(original))
-        tm.that(stream.getvalue(), has="stack_trace", lacks=sensitive_value)
+        tm.that(stream.getvalue(), lacks=sensitive_value)
         tm.that(stream.getvalue(), has="ValueError", lacks='"locals"')
         tm.that(stream.getvalue(), lacks="filtered detail")
+        for note in ("cause diagnostic", "boundary diagnostic"):
+            tm.that(stream.getvalue().count(note), eq=1)
+        if trace:
+            tm.that(stream.getvalue(), has="stack_trace")
+        else:
+            rendered = u.Cli.json_as_mapping(tm.ok(u.Cli.json_loads(stream.getvalue())))
+            detail = rendered["exception"]
+            tm.that(detail, lacks=["Traceback", '  File "'])
+            tm.ok(
+                isinstance(detail, str) and detail.endswith("boundary diagnostic\n\n")
+            )
+            tm.that(rendered, lacks="stack_trace")
         tm.ok(original.__cause__ is cause)
+        tm.ok(original.__traceback__ is original_traceback)
 
     @staticmethod
     def test_business_exception_survives_selected_observer_failure() -> None:
@@ -791,9 +823,9 @@ class TestsFlextLoggingNativeEmission:
                 except ValueError:
                     raise original from cause
             except RuntimeError as error:
-                _ = u.failure("operation failed", exception=error)
+                _ = u.error(r[bool].fail("operation failed", exception=error))
 
-        with u.Tests.raises(RuntimeError) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as caught:
             log_business_failure()
         tm.ok(caught.value is original)
         tm.ok(original.__cause__ is cause)
@@ -820,7 +852,7 @@ class TestsFlextLoggingNativeEmission:
         try:
             raise original
         except ExceptionGroup as error:
-            tm.ok(u.failure("group failed", exception=error))
+            tm.ok(u.error(r[bool].fail("group failed", exception=error)))
         tm.ok(observed[0].exception is original)
         tm.that(stream.getvalue(), has="ExceptionGroup")
         tm.that(stream.getvalue(), has="ValueError")
@@ -839,7 +871,9 @@ class TestsFlextLoggingNativeEmission:
             )
         )
         stream.close()
-        with u.Tests.raises(ValueError, match="closed file") as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="closed file"
+        ) as caught:
             _ = u.log("native sink failure")
         tm.ok(caught.value.__traceback__ is not None)
 
@@ -892,7 +926,9 @@ class TestsFlextLoggingNativeEmission:
                 )
             )
             stream.close()
-            with u.Tests.raises(type(original)) as caught:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                type(original)
+            ) as caught:
                 _ = u.fetch_logger("saved.native.exception").error(
                     "failed operation", exc_info=saved
                 )
@@ -950,9 +986,11 @@ class TestsFlextLoggingNativeEmission:
         """Validation rejects selected incomplete composition before effects."""
         original = u.logging_settings()
         stream = io.StringIO()
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             _ = u.resolve_logging_settings(logging_profile="unbound-presentation")
-        with u.Tests.raises(TypeError, match="ProcessorFormatter"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="ProcessorFormatter"
+        ):
             u.configure_structlog(
                 settings=m.StructlogOptions(handlers=(logging.StreamHandler(stream),))
             )
@@ -995,9 +1033,9 @@ class TestsFlextLoggingNativeEmission:
         tm.ok(logger.info("rows %s", rows))
         event = u.Cli.json_as_mapping(tm.ok(u.Cli.json_loads(stream.getvalue())))
         tm.that(event[c.HandlerType.EVENT], eq=f"rows {rows}")
-        with u.Tests.raises(TypeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
             logger.info("invalid numeric %d", rows)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ConfigMap.model_validate({"rows": rows})
 
     @staticmethod
@@ -1008,13 +1046,19 @@ class TestsFlextLoggingNativeEmission:
         u.configure_structlog(settings=m.StructlogOptions(async_logging=True))
         logger = u.create_module_logger("tests.logging.async.failure")
         with redirect_stderr(stream):
-            with u.Tests.raises(ValueError, match="closed file") as first:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                ValueError, match="closed file"
+            ) as first:
                 _ = logger.info("first closed output")
-            with u.Tests.raises(ValueError, match="closed file") as second:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                ValueError, match="closed file"
+            ) as second:
                 _ = logger.info("second closed output")
         tm.ok(second.value is first.value)
         tm.ok(first.value.__traceback__ is not None)
-        with u.Tests.raises(ValueError, match="closed file") as teardown:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="closed file"
+        ) as teardown:
             u.configure_structlog(settings=m.StructlogOptions(async_logging=False))
         tm.ok(teardown.value is first.value)
 
@@ -1068,7 +1112,9 @@ class TestsFlextLoggingNativeEmission:
                     raise TimeoutError(msg)
                 chunks = [os.read(read_fd, capacity)]
                 tm.ok(b"blocked pipe output" in chunks[0])
-                with u.Tests.raises(TimeoutError, match="shutdown timeout") as stopped:
+                with flext_infra.FlextInfraTestRunner.nodes.raises(
+                    TimeoutError, match="shutdown timeout"
+                ) as stopped:
                     u.configure_structlog(
                         settings=m.StructlogOptions(async_logging=False)
                     )
@@ -1095,8 +1141,10 @@ class TestsFlextLoggingNativeEmission:
         finally:
             os.close(read_fd)
 
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("scenario", ["stream_failure", "blocked_pipe"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "scenario", ["stream_failure", "blocked_pipe"]
+    )
     def test_async_public_failure_and_shutdown(self, scenario: str) -> None:
         """Original failures and bounded shutdown cross public boundaries.
 

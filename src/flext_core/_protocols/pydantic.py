@@ -14,7 +14,10 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Literal, Protocol, Self, overload, runtime_checkable
 
 import pydantic
-from pydantic_core import PydanticUndefinedType
+
+if TYPE_CHECKING:
+    from pydantic_core import PydanticUndefinedType
+
 
 if TYPE_CHECKING:
     from flext_core import t
@@ -149,16 +152,20 @@ class FlextProtocolsPydantic:
         def frozen(self) -> bool | None: ...
 
     @runtime_checkable
-    class ModelType(ModuleOwned, Protocol):
-        """Native class metadata; instance operations remain on Model."""
-
-        __name__: str
-        __qualname__: str
+    class ModelFields(Protocol):
+        """Class field metadata without model configuration requirements."""
 
         @property
         def model_fields(self) -> Mapping[str, FlextProtocolsPydantic.ModelField]:
             """Read the class-level field descriptor without requiring storage."""
             ...
+
+    @runtime_checkable
+    class ModelType(ModuleOwned, ModelFields, Protocol):
+        """Native class metadata; instance operations remain on Model."""
+
+        __name__: str
+        __qualname__: str
 
         @property
         def model_config(self) -> t.ConfigDict:
@@ -231,10 +238,6 @@ class FlextProtocolsPydantic:
             default_factory: None = ...,
             init: Literal[False] = ...,
         ) -> FlextProtocolsPydantic.UnsetPrivateAttribute: ...
-
-    @runtime_checkable
-    class BaseSettings(BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
 
     @runtime_checkable
     class RootModel[RootValueT](BaseModel, Protocol):

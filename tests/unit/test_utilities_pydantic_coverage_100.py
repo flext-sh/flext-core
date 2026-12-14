@@ -9,9 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, ClassVar
 
+import flext_infra
 from typing_extensions import TypeForm
 
-from tests import c, m, t, tm, u
+from tests import m, t, tm, u
 
 
 class TestsFlextUtilitiesPydantic:
@@ -54,7 +55,21 @@ class TestsFlextUtilitiesPydantic:
         optional: str | None = m.Field(default=None)
 
     @staticmethod
-    def test_field_defaults_preserve_native_types_and_validation() -> None:
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("invalid_data", "expected_errors"),
+        [
+            (
+                {"label": "", "attempts": -1},
+                (("label", "string_too_short"), ("attempts", "greater_than_equal")),
+            ),
+            ({"label": ""}, (("label", "string_too_short"),)),
+            ({"attempts": -1}, (("attempts", "greater_than_equal"),)),
+        ],
+    )
+    def test_field_defaults_preserve_native_types_and_validation(
+        invalid_data: t.JsonMapping,
+        expected_errors: tuple[tuple[str, str], ...],
+    ) -> None:
         """Default overloads preserve identity, defaults and schema constraints."""
         model = TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate({})
         label: str = model.label
@@ -63,11 +78,14 @@ class TestsFlextUtilitiesPydantic:
         tm.that(label, eq="native")
         tm.that(attempts, eq=3)
         tm.ok(optional is None)
-        with u.Tests.raises(m.ValidationError):
-            TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate({
-                "label": "",
-                "attempts": -1,
-            })
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+            TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate(
+                invalid_data,
+            )
+        tm.that(
+            tuple((error["loc"][0], error["type"]) for error in raised.value.errors()),
+            eq=expected_errors,
+        )
 
     @staticmethod
     def test_required_fields_preserve_annotations_and_validation() -> None:
@@ -80,7 +98,7 @@ class TestsFlextUtilitiesPydantic:
         utility_label: str = model.utility_label
         tm.that(model_label == "model", truth=True)
         tm.that(utility_label == "utility", truth=True)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._RequiredFieldContract.model_validate({})
 
     @staticmethod
@@ -103,7 +121,7 @@ class TestsFlextUtilitiesPydantic:
             == first,
             truth=True,
         )
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._FieldFactoryContract.model_validate({})
 
     class _AnnotatedFactoryContract(m.BaseModel):
@@ -152,12 +170,14 @@ class TestsFlextUtilitiesPydantic:
         ]
 
     @staticmethod
-    @c.Tests.MARK.parametrize("missing_name", ["model_values", "utility_values"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "missing_name", ["model_values", "utility_values"]
+    )
     def test_required_collections_reject_missing_values(missing_name: str) -> None:
         """Required fields reject omission and retain the supplied values."""
         partial: t.JsonDict = {"model_values": {}, "utility_values": {}}
         del partial[missing_name]
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._RequiredCollectionContract.model_validate(
                 partial,
             )
@@ -240,7 +260,7 @@ class TestsFlextUtilitiesPydantic:
             return self._reader is input
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_name", "expected_name"),
         [
             ("  ada lovelace ", "Ada Lovelace"),
@@ -320,7 +340,7 @@ class TestsFlextUtilitiesPydantic:
             return doubled
 
         tm.that(double_positive(4), eq=8)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             double_positive(-1)
 
     @staticmethod
@@ -336,7 +356,7 @@ class TestsFlextUtilitiesPydantic:
 
         checksum: int = positive_checksum(value="  value  ")
         tm.that(checksum == sum(ord(character) for character in "value"), truth=True)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             positive_checksum(value="  ")
 
     @staticmethod
