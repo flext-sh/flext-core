@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import FlextContext
+import flext_core
 
 
 class ExamplesFlextContext:
@@ -20,7 +20,7 @@ class ExamplesFlextContext:
             RuntimeError: If context set failed; or if context get failed.
 
         """
-        ctx = FlextContext()
+        ctx = flext_core.FlextContext()
         if not ctx.set("example", "context").success:
             msg = "context set failed"
             raise RuntimeError(msg)

@@ -6,13 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
-from examples import c, p, r, u
+import examples
+import flext_core
 from examples.ex_08_container_lifecycle import ExamplesFlextContainerLifecycle
-from flext_core import FlextContainer
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from examples import p
 
 
 class ExamplesFlextContainer(ExamplesFlextContainerLifecycle):
@@ -31,7 +35,7 @@ class ExamplesFlextContainer(ExamplesFlextContainerLifecycle):
         """Exercise fluent registration and configuration APIs."""
         self.section("fluent_and_settings")
         fluent = {
-            c.ContextKey.SERVICE_NAME: f"svc.{self.rand_str(6)}",
+            examples.c.ContextKey.SERVICE_NAME: f"svc.{self.rand_str(6)}",
             "factory_name": f"svc.{self.rand_str(6)}",
             "resource_name": f"svc.{self.rand_str(6)}",
             "service_value": self.rand_str(10),
@@ -55,7 +59,7 @@ class ExamplesFlextContainer(ExamplesFlextContainerLifecycle):
         """
         max_factories = self.rand_int(1, 1000)
         with_service_result = container.bind(
-            fluent[c.ContextKey.SERVICE_NAME],
+            fluent[examples.c.ContextKey.SERVICE_NAME],
             fluent["service_value"],
         )
         with_factory_result = container.factory(
@@ -111,9 +115,11 @@ class ExamplesFlextContainer(ExamplesFlextContainerLifecycle):
         self.audit_check(
             "with_service.get.value_matches",
             (
-                container.resolve(fluent[c.ContextKey.SERVICE_NAME], type_cls=str).value
+                container.resolve(
+                    fluent[examples.c.ContextKey.SERVICE_NAME], type_cls=str
+                ).value
                 if container.resolve(
-                    fluent[c.ContextKey.SERVICE_NAME], type_cls=str
+                    fluent[examples.c.ContextKey.SERVICE_NAME], type_cls=str
                 ).success
                 else ""
             )
@@ -146,23 +152,27 @@ class ExamplesFlextContainer(ExamplesFlextContainerLifecycle):
 
         """
         self.section("singleton_and_creation")
-        FlextContainer.reset_for_testing()
-        root = FlextContainer.shared()
+        flext_core.FlextContainer.reset_for_testing()
+        root = flext_core.FlextContainer.shared()
         self.audit_check("fetch_global.type", type(root).__name__)
         self.audit_check("fetch_global.context.type", type(root.context).__name__)
         self.audit_check("fetch_global.settings.type", type(root.settings).__name__)
-        self.audit_check("fetch_global.same_instance", root is FlextContainer.shared())
-        created_false = FlextContainer.shared(auto_register_factories=False)
-        created_true = FlextContainer.shared(auto_register_factories=True)
+        self.audit_check(
+            "fetch_global.same_instance", root is flext_core.FlextContainer.shared()
+        )
+        created_false = flext_core.FlextContainer.shared(auto_register_factories=False)
+        created_true = flext_core.FlextContainer.shared(auto_register_factories=True)
         self.audit_check("create.false.same_instance", created_false is root)
         self.audit_check("create.true.same_instance", created_true is root)
         random_ok_val = self.rand_int(1, 1000)
         self.audit_check(
             "result.ok.roundtrip",
-            r[int].ok(random_ok_val).value == random_ok_val,
+            examples.r[int].ok(random_ok_val).value == random_ok_val,
         )
-        self.audit_check("runtime.normalize.bool", u.normalize_to_container(value=True))
-        self.audit_check("constants.default_max_services", c.DEFAULT_SIZE)
+        self.audit_check(
+            "runtime.normalize.bool", examples.u.normalize_to_container(value=True)
+        )
+        self.audit_check("constants.default_max_services", examples.c.DEFAULT_SIZE)
         return root
 
 

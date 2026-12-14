@@ -6,11 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import c, m, p, t
+from typing import TYPE_CHECKING
+
+import flext_core
 from flext_core._utilities._guards import (
     FlextUtilitiesGuardsTypeProtocolSpecs,
     FlextUtilitiesGuardsTypeProtocolString,
 )
+
+if TYPE_CHECKING:
+    from flext_core import p, t
 
 
 class FlextUtilitiesGuardsTypeProtocol(
@@ -47,13 +52,13 @@ class FlextUtilitiesGuardsTypeProtocol(
                     value,
                     type_name,
                 )
-            elif type_name in c.STRING_METHOD_MAP:
+            elif type_name in flext_core.c.STRING_METHOD_MAP:
                 matched = not (
                     type_name
                     in {"string_non_empty", "dict_non_empty", "list_non_empty"}
                     and isinstance(
                         value,
-                        (m.BaseModel, m.RootModel),
+                        (flext_core.m.BaseModel, flext_core.m.RootModel),
                     )
                 ) and FlextUtilitiesGuardsTypeProtocol._run_string_type_check(
                     type_name,

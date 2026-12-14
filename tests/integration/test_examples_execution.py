@@ -18,14 +18,18 @@ import re
 import sys
 from pathlib import Path
 
+import flext_infra
+
 from tests import c, m, p, tm, u
 
 
 class TestsFlextExamplesExecution:
     """Assert the observable execution contract of every public example script."""
 
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("module_name", c.Tests.NON_GOLDEN_EXAMPLE_MODULES)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "module_name", c.Tests.NON_GOLDEN_EXAMPLE_MODULES
+    )
     def test_non_golden_example_module_executes(self, module_name: str) -> None:
         """The module executes its class entry without a free-function shim."""
         output = self._run_example_module(module_name, self._repo_root())
@@ -74,8 +78,8 @@ class TestsFlextExamplesExecution:
         """
         return Path(__file__).resolve().parents[c.Tests.REPO_ROOT_PARENT_DEPTH]
 
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("example_name", "module_name", "script_name"),
         c.Tests.PUBLIC_EXAMPLES,
     )

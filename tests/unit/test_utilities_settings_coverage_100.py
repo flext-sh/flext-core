@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import flext_infra
 from pydantic import ValidationError
 
 from tests import FlextContainer, FlextSettings, c, m, tm, u
@@ -30,7 +31,7 @@ class TestsFlextCoreUtilitiesSettings:
         FlextContainer.reset_for_testing()
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("debug", "requested", "log_level_explicit", "expected"),
         [
             (True, c.LogLevel.WARNING, True, c.LogLevel.WARNING),
@@ -48,11 +49,9 @@ class TestsFlextCoreUtilitiesSettings:
         expected: c.LogLevel,
     ) -> None:
         """Explicit severity wins debug; only a non-explicit one yields to debug."""
-        resolved = u.resolve_effective_log_level(
-            debug=debug,
-            log_level=requested,
-            log_level_explicit=log_level_explicit,
-        )
+        resolved = u.resolve_logging_settings(
+            debug=debug, log_level=requested if log_level_explicit else None
+        ).log_level
 
         tm.that(resolved, eq=expected)
 
@@ -61,7 +60,7 @@ class TestsFlextCoreUtilitiesSettings:
         tmp_path: Path,
     ) -> None:
         """Test env override and process environment are observable."""
-        env_file = tmp_path / c.ENV_FILE_DEFAULT
+        env_file = tmp_path / ".env"
         env_file.write_text("FLEXT_APP_NAME=test-app\n", encoding="utf-8")
         probe_env_var = "FLEXT_TEST_BOOTSTRAP_MODE"
         with u.Tests.env_vars_context(
@@ -70,12 +69,9 @@ class TestsFlextCoreUtilitiesSettings:
             snapshot = m.Tests.BootstrapSnapshot(
                 env_file=FlextSettings.resolve_env_file(),
                 process_environment=u.resolve_process_environment(),
-                log_level=str(
-                    u.resolve_effective_log_level(
-                        debug=False,
-                        log_level=c.LogLevel.ERROR,
-                    ),
-                ),
+                log_level=u.resolve_logging_settings(
+                    debug=False, log_level=c.LogLevel.ERROR
+                ).log_level,
             )
 
         tm.that(snapshot.env_file, eq=str(env_file.resolve()))
@@ -119,7 +115,7 @@ class TestsFlextCoreUtilitiesSettings:
         sentinel = "sentinel-bool-violation-secret"
         with (
             u.Tests.env_vars_context(env_vars={"FLEXT_DEBUG": sentinel}),
-            u.Tests.raises(ValidationError) as caught,
+            flext_infra.FlextInfraTestRunner.nodes.raises(ValidationError) as caught,
         ):
             FlextSettings()
 

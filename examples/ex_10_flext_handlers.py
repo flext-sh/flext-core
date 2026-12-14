@@ -6,7 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from examples import p, r
+from typing import TYPE_CHECKING
+
+import examples
+
+if TYPE_CHECKING:
+    from examples import p
 
 
 def run() -> p.Result[str]:
@@ -16,7 +21,7 @@ def run() -> p.Result[str]:
         A successful handler-like response.
 
     """
-    return r[str].ok("handler-example")
+    return examples.r[str].ok("handler-example")
 
 
 class ExamplesFlextHandlers:

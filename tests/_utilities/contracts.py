@@ -6,11 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import u
+import flext_core
 from tests import c, tm
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar
 
 
 class TestsFlextUtilitiesContracts:
@@ -32,12 +35,12 @@ class TestsFlextUtilitiesContracts:
         @staticmethod
         def assert_safe_string_valid(raw: str, expected: str) -> None:
             """Assert safe string normalization for valid input."""
-            tm.that(u.safe_string(raw), eq=expected)
+            tm.that(flext_core.u.safe_string(raw), eq=expected)
 
         @staticmethod
         def assert_format_app_id(raw: str, expected: str) -> None:
             """Assert app id formatting behavior."""
-            tm.that(u.format_app_id(raw), eq=expected)
+            tm.that(flext_core.u.format_app_id(raw), eq=expected)
 
     @staticmethod
     def assert_safe_string_valid(raw: str, expected: str) -> None:
@@ -50,7 +53,7 @@ class TestsFlextUtilitiesContracts:
     @staticmethod
     def assert_format_app_id(raw: str, expected: str) -> None:
         """Assert app id formatting behavior."""
-        tm.that(u.format_app_id(raw), eq=expected)
+        tm.that(flext_core.u.format_app_id(raw), eq=expected)
 
 
 __all__: list[str] = ["TestsFlextUtilitiesContracts"]

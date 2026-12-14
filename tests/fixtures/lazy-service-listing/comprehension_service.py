@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class ComprehensionService(s[bool]):
@@ -19,7 +20,7 @@ class ComprehensionService(s[bool]):
     @h.query()
     def run(self) -> p.Result[bool]:
         """Run the operation."""
-        return r[bool].ok(value=sum(self.squares) > 0)
+        return flext_core.r[bool].ok(value=sum(self.squares) > 0)
 
 
 __all__: list[str] = ["ComprehensionService"]

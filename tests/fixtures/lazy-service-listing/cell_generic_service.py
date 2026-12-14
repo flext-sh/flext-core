@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class CellGenericService[T](s[T]):
@@ -15,7 +16,7 @@ class CellGenericService[T](s[T]):
     @h.query()
     def cell_op(self) -> p.Result[bool]:
         """Run the cell operation."""
-        return r[bool].ok(value=T.__name__ == "T")
+        return flext_core.r[bool].ok(value=T.__name__ == "T")
 
 
 __all__: list[str] = ["CellGenericService"]

@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import c, r, tm, u
+import flext_infra
+
+from tests import r, tm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,7 +24,9 @@ class TestsFlextResultOperations:
     # --- creation + terminal state --------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize("value", ["success", "", "multi word value"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "value", ["success", "", "multi word value"]
+    )
     def test_ok_reports_success_and_exposes_value(value: str) -> None:
         """r.ok is success, carries the value, and has no error."""
         result: p.Result[str] = r[str].ok(value)
@@ -35,7 +39,9 @@ class TestsFlextResultOperations:
         tm.that(result.error, none=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("message", ["boom", "error message", "not found"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "message", ["boom", "error message", "not found"]
+    )
     def test_fail_reports_failure_and_preserves_error(message: str) -> None:
         """r.fail is failure, preserves the error message, and has no value."""
         result: p.Result[str] = r[str].fail(message)
@@ -46,20 +52,22 @@ class TestsFlextResultOperations:
         tm.that(result.error, eq=message)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("message", ["boom", "denied"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "message", ["boom", "denied"]
+    )
     def test_value_and_unwrap_raise_on_failure(message: str) -> None:
         """Accessing value or unwrap on a failure raises with the error message."""
         result: p.Result[str] = r[str].fail(message)
 
-        with u.Tests.raises(RuntimeError, match=message):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match=message):
             _ = result.value
-        with u.Tests.raises(RuntimeError, match=message):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match=message):
             result.unwrap()
 
     # --- unwrap_or / | default ------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "default", "expected"),
         [
             (r[str].ok("value"), "default", "value"),
@@ -176,7 +184,7 @@ class TestsFlextResultOperations:
     # --- boolean protocol ------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "expected"),
         [(r[str].ok("value"), True), (r[str].fail("error"), False)],
         ids=["success-truthy", "failure-falsy"],

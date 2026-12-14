@@ -10,7 +10,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import m, p, tm, u
+from typing import TYPE_CHECKING
+
+from tests import m, tm, u
+
+if TYPE_CHECKING:
+    from tests import p
 
 
 class TestsFlextContainerLifecycle:

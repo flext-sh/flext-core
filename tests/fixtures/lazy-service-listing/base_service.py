@@ -6,8 +6,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r
-from flext_core.service import FlextService
+import flext_core
+from flext_core import h, p
+from flext_core import FlextService
 
 
 class BaseListingService(FlextService):
@@ -21,7 +22,7 @@ class BaseListingService(FlextService):
             The resulting ``p.Result[bool]``.
 
         """
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["BaseListingService"]

@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 from tests import c, lazy, tm, u
 
 if TYPE_CHECKING:
@@ -57,7 +59,9 @@ class BorrowerService(FlextService[bool]):
             )
         )
         with tm.scope(python_paths=[str(tmp_path)]):
-            with u.Tests.raises(TypeError, match=expected):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                TypeError, match=expected
+            ):
                 u.service_operations(lazy.load(module_path).BorrowerService)
             owner = lazy.load(module_path).OwnerService
             tm.that([o.name for o in u.service_operations(owner)], eq=["run"])

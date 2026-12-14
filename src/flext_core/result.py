@@ -2,8 +2,9 @@
 
 Publishes the concrete ``FlextResult`` facade and its canonical shorthand alias
 ``r``. Encapsulates either a typed success payload or a structured failure
-carrying causal exception metadata, error codes, and contextual data, preventing
-unhandled exceptions across platform boundaries.
+carrying causal exception metadata, error codes, and contextual data.
+Individual combinators and terminal unwrapping define whether exceptions are
+captured or propagated.
 
 Composes the internal ``_result`` hierarchy through C3 method resolution order,
 unifying construction, transformation, composition, and unwrapping capabilities.
@@ -25,13 +26,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Never, override
 
-from flext_core import p, t
 from flext_core._result import FlextResultComposed
 
 if TYPE_CHECKING:
     # The facades are annotations only; importing them at runtime re-enters the
     # package initializer while it is still publishing its lazy exports.
-    pass
+    from flext_core import p, t
 
 
 class FlextResult[T](FlextResultComposed[T]):

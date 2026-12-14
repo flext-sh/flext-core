@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class GenericService[T](s[T]):
@@ -15,7 +16,7 @@ class GenericService[T](s[T]):
     @h.query()
     def generic_op(self) -> p.Result[bool]:
         """Run the generic operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["GenericService"]

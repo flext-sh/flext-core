@@ -6,11 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping, Sequence
-from typing import Self
+from collections.abc import MutableMapping, Sequence
+from typing import TYPE_CHECKING
 
-from flext_core import c, e, m, p, r, t, u
-from flext_core._utilities import FlextUtilitiesPydantic
+import flext_core
+from flext_core import _utilities, m, p, t, u
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import Self
 
 
 class FlextContext(
@@ -41,7 +45,7 @@ class FlextContext(
 
         """
         if cls._container_state.container is None:
-            raise RuntimeError(c.ERR_RUNTIME_CONTAINER_NOT_INITIALIZED)
+            raise RuntimeError(flext_core.c.ERR_RUNTIME_CONTAINER_NOT_INITIALIZED)
         return cls._container_state.container
 
     @classmethod
@@ -76,9 +80,9 @@ class FlextContext(
         """
         try:
             _ = FlextContext.resolve_container().bind(service_name, service)
-        except e.ValidationError as exc:
-            return r[bool].fail_op("register service", exc)
-        return r[bool].ok(value=True)
+        except flext_core.e.ValidationError as exc:
+            return flext_core.r[bool].fail_op("register service", exc)
+        return flext_core.r[bool].ok(value=True)
 
     def set(self, key: str, value: t.JsonPayload) -> p.Result[bool]:
         """Store a value in this context's scope.
@@ -88,16 +92,16 @@ class FlextContext(
 
         """
         self.data.root[key] = value
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     def get(self, key: str) -> p.Result[t.JsonPayload]:
         """Return a stored value or an explicit missing/null failure."""
         if key not in self.data.root:
-            return r[t.JsonPayload].fail(f"Key '{key}' not found in context")
+            return flext_core.r[t.JsonPayload].fail(f"Key '{key}' not found in context")
         value = self.data.root[key]
         if value is None:
-            return r[t.JsonPayload].fail(f"Key '{key}' has no value")
-        return r[t.JsonPayload].ok(value)
+            return flext_core.r[t.JsonPayload].fail(f"Key '{key}' has no value")
+        return flext_core.r[t.JsonPayload].ok(value)
 
     def has(self, key: str) -> bool:
         """Whether the scope contains the key, including null-valued entries.
@@ -123,17 +127,21 @@ class FlextContext(
     def resolve_metadata(self, key: str) -> p.Result[t.JsonPayload]:
         """Return a metadata attribute or an explicit missing/null failure."""
         if key not in self.metadata.attributes:
-            return r[t.JsonPayload].fail(f"Metadata key '{key}' not found")
+            return flext_core.r[t.JsonPayload].fail(f"Metadata key '{key}' not found")
         value = self.metadata.attributes[key]
         if value is None:
-            return r[t.JsonPayload].fail(f"Metadata key '{key}' has no value")
-        return r[t.JsonPayload].ok(value)
+            return flext_core.r[t.JsonPayload].fail(
+                f"Metadata key '{key}' has no value"
+            )
+        return flext_core.r[t.JsonPayload].ok(value)
 
     def apply_metadata(self, key: str, value: t.JsonValue) -> None:
         """Replace metadata with a snapshot containing the supplied attribute."""
         attributes: MutableMapping[str, t.JsonValue] = dict(self.metadata.attributes)
         attributes[key] = value
-        snapshot = FlextUtilitiesPydantic.normalize_to_json_mapping(attributes)
+        snapshot = _utilities.FlextUtilitiesPydantic.normalize_to_json_mapping(
+            attributes
+        )
         self.metadata = self.metadata.model_copy(update={"attributes": snapshot})
 
     def remove(self, key: str) -> None:

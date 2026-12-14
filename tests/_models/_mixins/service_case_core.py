@@ -11,7 +11,8 @@ from typing import Annotated, ClassVar, override
 
 from typing_extensions import TypeForm
 
-from flext_core import m, r, s, u
+import flext_core
+from flext_core import m, s, u
 from tests import p, t
 
 
@@ -31,7 +32,7 @@ class TestsFlextModelsServiceCaseCore:
         def execute(
             self,
         ) -> p.Result[TestsFlextModelsServiceCaseCore.ServiceUserData]:
-            return r[TestsFlextModelsServiceCaseCore.ServiceUserData].ok(
+            return flext_core.r[TestsFlextModelsServiceCaseCore.ServiceUserData].ok(
                 TestsFlextModelsServiceCaseCore.ServiceUserData(
                     user_id=1,
                     name="test_user",

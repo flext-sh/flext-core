@@ -10,6 +10,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 from tests import TestsFlextUtilities, c, p, r, t, tm
 
 
@@ -19,7 +21,7 @@ class TestsFlextCoreResultExceptionTraverseValidation(
     """Tests for ``FlextCoreResultExceptionTraverseValidation``."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "raised",
         [ValueError("item error"), TypeError("bad type"), KeyError("missing")],
     )
@@ -206,7 +208,7 @@ class TestsFlextCoreResultExceptionTraverseValidation(
         tm.ok(result.exception is exc)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [(True, True), (False, False), (42, 42)],
     )

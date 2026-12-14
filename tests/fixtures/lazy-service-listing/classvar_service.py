@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -19,7 +20,7 @@ DEFAULT = 3
 def _shared(self: object) -> p.Result[bool]:
     """Run the shared operation."""
     del self
-    return r[bool].ok(value=True)
+    return flext_core.r[bool].ok(value=True)
 
 
 class ClassVarAliasService(s[bool]):
@@ -28,7 +29,7 @@ class ClassVarAliasService(s[bool]):
     @h.query()
     def run(self) -> p.Result[bool]:
         """Run the operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     again: ClassVar[Callable[..., p.Result[bool]]] = run
 
@@ -41,7 +42,7 @@ class ClassVarModuleService(s[bool]):
     @h.query()
     def plain(self) -> p.Result[bool]:
         """Run plainly."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 class FieldDefaultService(s[bool]):
@@ -52,7 +53,7 @@ class FieldDefaultService(s[bool]):
     @h.query()
     def plain(self) -> p.Result[bool]:
         """Run plainly."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = [
