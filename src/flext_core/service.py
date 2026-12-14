@@ -16,7 +16,9 @@ Service contract (ADR-019):
 - The project's ``api.py`` is the single composition root: it constructs each
   service with its adapters. A service never reads a global to find a
   collaborator; settings reach it through the runtime its base declares.
-- A failure leaves as ``p.Result`` carrying its cause; ``unwrap()`` chains it.
+- A failure leaves as ``p.Result`` carrying its exception and metadata.
+  ``unwrap()`` re-raises that exception with available result context in a
+  JSON exception note. Without a carried exception, it raises ``RuntimeError``.
 
 Singleton kernel (mirrors `FlextSettings`):
 
