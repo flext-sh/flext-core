@@ -12,7 +12,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import FlextContainer, FlextContext, c, d, m, t, tm, u
+from typing import TYPE_CHECKING
+
+from tests import FlextContainer, FlextContext, c, d, m, tm, u
+
+if TYPE_CHECKING:
+    from tests import t
 
 
 class TestsFlextCoreDecoratorsInjectionLogging:

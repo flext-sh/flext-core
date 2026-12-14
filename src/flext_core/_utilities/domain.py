@@ -11,9 +11,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
+import flext_core
+from flext_core import m, t
 from flext_core._utilities import FlextUtilitiesGuardsTypeCore
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextUtilitiesDomain:
@@ -75,11 +80,11 @@ class FlextUtilitiesDomain:
         """
         try:
             dict_a = vars(obj_a)
-        except c.EXC_ATTR_TYPE:
+        except flext_core.c.EXC_ATTR_TYPE:
             dict_a = None
         try:
             dict_b = vars(obj_b)
-        except c.EXC_ATTR_TYPE:
+        except flext_core.c.EXC_ATTR_TYPE:
             dict_b = None
         return (
             dict_a == dict_b
@@ -101,8 +106,12 @@ class FlextUtilitiesDomain:
 
         """
         result: bool
-        if isinstance(obj_a, c.SCALAR_TYPES):
-            result = obj_a == obj_b if isinstance(obj_b, c.SCALAR_TYPES) else False
+        if isinstance(obj_a, flext_core.c.SCALAR_TYPES):
+            result = (
+                obj_a == obj_b
+                if isinstance(obj_b, flext_core.c.SCALAR_TYPES)
+                else False
+            )
         else:
             result = False
             if not FlextUtilitiesGuardsTypeCore.scalar(obj_b):
@@ -146,7 +155,7 @@ class FlextUtilitiesDomain:
             return hash(repr(obj))
         try:
             obj_dict = vars(obj)
-        except c.EXC_ATTR_TYPE:
+        except flext_core.c.EXC_ATTR_TYPE:
             obj_dict = None
         if obj_dict is None:
             return hash(repr(obj))

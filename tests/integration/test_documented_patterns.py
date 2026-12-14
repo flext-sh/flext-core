@@ -12,9 +12,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import NoReturn
+from typing import TYPE_CHECKING
 
 from tests import c, d, e, m, p, r, tm, u
+
+if TYPE_CHECKING:
+    from typing import NoReturn
 
 
 class TestsFlextCoreDocumentedPatterns:

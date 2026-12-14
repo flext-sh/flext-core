@@ -27,7 +27,6 @@ from tests import (
     c,
     e,
     install_lazy_exports,
-    lazy,
     p,
     r,
     t,
@@ -52,9 +51,8 @@ class TestsFlextCorePublicApiContract:
     @staticmethod
     def test_root_lazy_helpers_publish_a_consumer_export() -> None:
         """Generated consumers can compose lazy exports from the foundation root."""
-        build_map = lazy.build_map
         install = install_lazy_exports
-        imports = build_map({"collections": ("Counter",)})
+        imports = {"Counter": "collections"}
         namespace: t.ModuleGlobals = {"__name__": "flext_core_consumer"}
         install(
             "flext_core_consumer",

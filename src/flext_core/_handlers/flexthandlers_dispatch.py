@@ -13,7 +13,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import c, m
+import flext_core
+from flext_core import m
 from flext_core._handlers import FlextHandlersSettings
 
 if TYPE_CHECKING:
@@ -53,7 +54,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             (options or m.DecoratorConfig()).model_copy(
                 update={
                     "command": command,
-                    "handler_type": c.HandlerType.COMMAND,
+                    "handler_type": flext_core.c.HandlerType.COMMAND,
                 }
             )
         )
@@ -87,7 +88,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             (options or m.DecoratorConfig()).model_copy(
                 update={
                     "command": command,
-                    "handler_type": c.HandlerType.QUERY,
+                    "handler_type": flext_core.c.HandlerType.QUERY,
                 }
             )
         )
@@ -110,7 +111,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
 
         """
         if declaration.timeout is not None or declaration.middleware:
-            raise ValueError(c.ERR_HANDLER_POLICY_UNSUPPORTED)
+            raise ValueError(flext_core.c.ERR_HANDLER_POLICY_UNSUPPORTED)
 
         def decorator(func: Callable[PHandler, TResult]) -> Callable[PHandler, TResult]:
             """Apply handler configuration metadata to the function.
@@ -124,9 +125,9 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
                 ValueError: If the callable already declares handler metadata.
 
             """
-            if hasattr(func, c.HANDLER_ATTR):
-                raise ValueError(c.ERR_HANDLER_METADATA_DUPLICATE)
-            setattr(func, c.HANDLER_ATTR, declaration)
+            if hasattr(func, flext_core.c.HANDLER_ATTR):
+                raise ValueError(flext_core.c.ERR_HANDLER_METADATA_DUPLICATE)
+            setattr(func, flext_core.c.HANDLER_ATTR, declaration)
             return func
 
         return decorator

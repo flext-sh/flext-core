@@ -7,9 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
+import flext_core
+from flext_core import m, t
 from flext_core._utilities import FlextUtilitiesPydantic
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextExceptionsTemplate:
@@ -74,7 +79,9 @@ class FlextExceptionsTemplate:
         except KeyError as exc:
             missing_key = str(exc).strip("'")
             raise ValueError(
-                c.ERR_TEMPLATE_MISSING_VALUE.format(key=missing_key, template=template),
+                flext_core.c.ERR_TEMPLATE_MISSING_VALUE.format(
+                    key=missing_key, template=template
+                ),
             ) from exc
 
     @staticmethod

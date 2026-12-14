@@ -13,13 +13,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import GenericAlias, NoneType, UnionType
 from typing import (
     TYPE_CHECKING,
     Annotated,
-    Never,
     TypeAliasType,
     TypedDict,
     TypeVar,
@@ -30,12 +29,17 @@ from typing import (
 
 import pydantic
 import pydantic_core
-import pydantic_settings
 import typing_extensions
 from pydantic import JsonValue, json_schema as pydantic_json_schema
 from pydantic_core import core_schema
 
-from flext_core import c
+import flext_core
+from flext_core._constants import FlextConstantsValidation
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import Never
+
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -50,9 +54,11 @@ class FlextTypesPydantic:
 
     # String constraints
     type ConfigDict = pydantic.ConfigDict
-    type SettingsConfigDict = pydantic_settings.SettingsConfigDict
-    type PydanticBaseSettings = pydantic_settings.BaseSettings
-    type PydanticBaseSettingsSource = pydantic_settings.PydanticBaseSettingsSource
+    type SettingsConfigDict = flext_core.FlextSettingsConfig.SettingsConfigDict
+    type PydanticBaseSettings = flext_core.FlextSettingsConfig.BaseSettings
+    type PydanticBaseSettingsSource = (
+        flext_core.FlextSettingsConfig.PydanticBaseSettingsSource
+    )
     type ComputedFieldInfo = pydantic.fields.ComputedFieldInfo
     type FieldInfo = pydantic.fields.FieldInfo
     type StrictStr = pydantic.StrictStr
@@ -204,7 +210,7 @@ class FlextTypesPydantic:
     class DocumentInputContext[MetadataT](TypedDict):
         """Typed source selection and separately validated operational metadata."""
 
-        kind: c.ValidationInputKind
+        kind: FlextConstantsValidation.ValidationInputKind
         metadata: MetadataT
 
     @staticmethod
@@ -269,7 +275,8 @@ class FlextTypesPydantic:
             return (
                 decoder.validate_python(value, strict=True)
                 if isinstance(context, Mapping)
-                and context.get("kind") is c.ValidationInputKind.DOCUMENT
+                and context.get("kind")
+                is FlextConstantsValidation.ValidationInputKind.DOCUMENT
                 else value
             )
 

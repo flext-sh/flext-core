@@ -106,10 +106,6 @@ class TestsFlextCoreLazyNoPrediscovery:
             tm.fail(hasattr(lazy, name), msg=name)
         for spec in TestsFlextCoreLazyNoPrediscovery.REMOVED_SPECS:
             tm.that(importlib.util.find_spec(spec), none=True, msg=spec)
-        tm.that(dict(lazy.discovery_stats), has="standins")
-        tm.that(lazy.discovery_stats["standins"], eq=0)
-        for name in ("decode_calls", "decode_calls_outside_miss", "code_cache"):
-            tm.fail(name in lazy.discovery_stats, msg=name)
 
     @staticmethod
     def test_runtime_modules_read_no_code_objects() -> None:
@@ -124,32 +120,27 @@ class TestsFlextCoreLazyNoPrediscovery:
                 tm.fail(name in namespace, msg=f"{module_name}.{name}")
 
     @staticmethod
-    def test_install_ignores_the_retired_deferred_members_parameter() -> None:
-        """The stand-in selector is accepted and ignored during the cutover."""
+    def test_install_rejects_the_retired_deferred_members_parameter() -> None:
+        """An obsolete caller must fail before publishing any bindings."""
         package_globals: t.ModuleGlobals = {}
         install = cast("Callable[..., object]", install_lazy_exports)
-        install(
-            "lazy_no_deferred",
-            package_globals,
-            {"Part": ("json", "JSONDecoder")},
-            deferred_members=("Part",),
-        )
-        tm.that(callable(package_globals["__getattr__"]), truth=True)
-        tm.that("Part" in package_globals, eq=False)
+        with u.Tests.raises(TypeError, match="deferred_members"):
+            install("lazy_no_deferred", package_globals, {}, deferred_members=("Part",))
+        tm.that(package_globals, eq={})
 
     def test_install_imports_nothing_beyond_itself(self, tmp_path: Path) -> None:
         """Facade install leaves every part unimported and every counter unchanged."""
         package = self._package(tmp_path, "install")
         part_a, part_b = f"{package}.part_a", f"{package}.part_b"
         with tm.scope(python_paths=[str(tmp_path)]):
-            before = dict(lazy.discovery_stats)
+            before = set(lazy.module_cache)
             package_globals: t.ModuleGlobals = {}
             install_lazy_exports(
                 f"{package}_consumer",
                 package_globals,
                 {"PartA": (part_a, "PartA"), "PartB": (part_b, "PartB")},
             )
-            tm.that(dict(lazy.discovery_stats), eq=before)
+            tm.that(set(lazy.module_cache), eq=before)
             tm.fail(part_a in sys.modules)
             tm.fail(part_b in sys.modules)
 
@@ -176,15 +167,13 @@ class TestsFlextCoreLazyNoPrediscovery:
                 package_globals,
                 {"PartA": (part_a, "PartA"), "PartB": (part_b, "PartB")},
             )
-            before = dict(lazy.discovery_stats)
+            before = set(lazy.module_cache)
             read.clear()
             resolved = hooks[0]("PartB")
             tm.that(resolved, attr_eq={"BETA": "beta"})
-            tm.that(
-                lazy.discovery_stats["parts_imported"] - before["parts_imported"],
-                eq=1,
-            )
-            tm.that(lazy.discovery_stats["standins"], eq=0)
+            tm.that(set(lazy.module_cache) - before, eq={part_b})
+            tm.ok(lazy.module_cache[part_b] is sys.modules[part_b])
+
             # The owning package root is imported by Python for any dotted
             # submodule; no other part is read.
             tm.that([name for name in read if name != package], eq=[part_b])

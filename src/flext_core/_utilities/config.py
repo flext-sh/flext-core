@@ -14,18 +14,19 @@ from __future__ import annotations
 import re
 import tomllib
 from collections.abc import Mapping, MutableSequence
-from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 import yaml
 from pydantic import ValidationError
 
-from flext_core import FlextStrictYamlConfigSource, c, p, r, t
-from flext_core._utilities import (
-    FlextUtilitiesGuardsTypeCore,
-    FlextUtilitiesReliability,
-    FlextUtilitiesTypingAdapterJson,
-)
+import flext_core
+from flext_core import _utilities, t
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from typing import ClassVar
+
+    from flext_core import p
 
 
 class FlextUtilitiesConfig:
@@ -49,7 +50,7 @@ class FlextUtilitiesConfig:
                 The resulting ``t.JsonValue``.
 
             """
-            adapter = FlextUtilitiesTypingAdapterJson.json_value_adapter()
+            adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_value_adapter()
             return adapter.validate_python(yaml.safe_load(stream))
 
         @staticmethod
@@ -87,7 +88,7 @@ class FlextUtilitiesConfig:
                 The resulting ``t.JsonValue``.
 
             """
-            adapter = FlextUtilitiesTypingAdapterJson.json_value_adapter()
+            adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_value_adapter()
             with path.open(encoding="utf-8") as fh:
                 return adapter.validate_python(yaml.safe_load(fh))
 
@@ -99,7 +100,7 @@ class FlextUtilitiesConfig:
                 The parsed JSON value.
 
             """
-            return FlextStrictYamlConfigSource.unique_key_load(stream)
+            return flext_core.FlextStrictYamlConfigSource.unique_key_load(stream)
 
         @staticmethod
         def unique_key_load_all(
@@ -114,9 +115,11 @@ class FlextUtilitiesConfig:
                 Every document in stream order, or the first parse failure.
 
             """
-            result = r[tuple[t.JsonValue, ...]]
+            result = flext_core.r[tuple[t.JsonValue, ...]]
             try:
-                return result.ok(FlextStrictYamlConfigSource.unique_key_load_all(text))
+                return result.ok(
+                    flext_core.FlextStrictYamlConfigSource.unique_key_load_all(text)
+                )
             except yaml.YAMLError as exc:
                 return result.fail(f"YAML parse error: {exc}", exception=exc)
             except ValidationError as exc:
@@ -133,31 +136,31 @@ class FlextUtilitiesConfig:
 
             """
             if not path.is_file():
-                return r[t.JsonMapping].fail(
+                return flext_core.r[t.JsonMapping].fail(
                     f"YAML file not found: {path}",
                 )
             try:
                 loaded = FlextUtilitiesConfig.Yaml.safe_load_file(path)
             except yaml.YAMLError as exc:
-                return r[t.JsonMapping].fail(
+                return flext_core.r[t.JsonMapping].fail(
                     f"YAML parse error: {exc}",
                     exception=exc,
                 )
             except OSError as exc:
-                return r[t.JsonMapping].fail(
+                return flext_core.r[t.JsonMapping].fail(
                     f"YAML read error: {exc}",
                     exception=exc,
                 )
             except ValidationError as exc:
-                return r[t.JsonMapping].fail(
+                return flext_core.r[t.JsonMapping].fail(
                     f"YAML value is not JSON-compatible: {path}: {exc}",
                     exception=exc,
                 )
             if not isinstance(loaded, Mapping):
-                return r[t.JsonMapping].fail(
+                return flext_core.r[t.JsonMapping].fail(
                     f"YAML top level is not a mapping: {path}",
                 )
-            return r[t.JsonMapping].ok(loaded)
+            return flext_core.r[t.JsonMapping].ok(loaded)
 
         @staticmethod
         def yaml_dump(
@@ -182,9 +185,11 @@ class FlextUtilitiesConfig:
                 )
                 with path.open("w", encoding="utf-8") as fh:
                     fh.write(validated)
-                return r[bool].ok(value=True)
+                return flext_core.r[bool].ok(value=True)
             except OSError as exc:
-                return r[bool].fail(f"YAML write error: {exc}", exception=exc)
+                return flext_core.r[bool].fail(
+                    f"YAML write error: {exc}", exception=exc
+                )
 
     _EXPAND_PATTERN: ClassVar[t.RegexPattern] = re.compile(
         r"\$\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?::-(?P<default>[^{}]*))?\}",
@@ -217,7 +222,7 @@ class FlextUtilitiesConfig:
         def _expand_match(match: t.RegexMatch) -> str:
             return FlextUtilitiesConfig._expand_one(match, env)
 
-        for _ in range(c.CONFIG_EXPAND_MAX_PASSES):
+        for _ in range(flext_core.c.CONFIG_EXPAND_MAX_PASSES):
             expanded = FlextUtilitiesConfig._EXPAND_PATTERN.sub(_expand_match, current)
             if expanded == current:
                 return expanded
@@ -236,24 +241,24 @@ class FlextUtilitiesConfig:
 
         """
         if not path.is_file():
-            return r[t.JsonMapping].fail(
-                f"{c.ERR_CONFIG_READ_FAILED}: {path}",
+            return flext_core.r[t.JsonMapping].fail(
+                f"{flext_core.c.ERR_CONFIG_READ_FAILED}: {path}",
             )
-        parsed = FlextUtilitiesReliability.try_(
+        parsed = _utilities.FlextUtilitiesReliability.try_(
             lambda: tomllib.loads(
-                path.read_text(encoding=c.CONFIG_DEFAULT_ENCODING),
+                path.read_text(encoding=flext_core.c.CONFIG_DEFAULT_ENCODING),
             ),
             catch=(OSError, tomllib.TOMLDecodeError),
             op_name="config_load",
         )
         if parsed.failure:
-            return r[t.JsonMapping].from_failure(parsed)
+            return flext_core.r[t.JsonMapping].from_failure(parsed)
         payload = parsed.value
-        if not FlextUtilitiesGuardsTypeCore.mapping(payload):
-            return r[t.JsonMapping].fail(
-                f"{c.ERR_CONFIG_NOT_MAPPING}: {path}",
+        if not _utilities.FlextUtilitiesGuardsTypeCore.mapping(payload):
+            return flext_core.r[t.JsonMapping].fail(
+                f"{flext_core.c.ERR_CONFIG_NOT_MAPPING}: {path}",
             )
-        return r[t.JsonMapping].ok(payload)
+        return flext_core.r[t.JsonMapping].ok(payload)
 
     @staticmethod
     def config_merge(
@@ -266,7 +271,7 @@ class FlextUtilitiesConfig:
             The merged mapping.
 
         """
-        return FlextStrictYamlConfigSource.merge_values(
+        return flext_core.FlextStrictYamlConfigSource.merge_values(
             base, override, concatenate_lists=False
         )
 

@@ -11,10 +11,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING, Literal, Protocol, Self, overload, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, overload, runtime_checkable
 
 import pydantic
-from pydantic_core import PydanticUndefinedType
+
+if TYPE_CHECKING:
+    from typing import Self
+
+    from pydantic_core import PydanticUndefinedType
+
 
 if TYPE_CHECKING:
     from flext_core import t

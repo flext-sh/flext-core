@@ -11,7 +11,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import TestsFlextFlextServiceLifecycleCases, c, p, tm, u
+from typing import TYPE_CHECKING
+
+from tests import TestsFlextFlextServiceLifecycleCases, c, tm, u
+
+if TYPE_CHECKING:
+    from tests import p
+
 
 _FETCH_CALL_COUNT = 2
 

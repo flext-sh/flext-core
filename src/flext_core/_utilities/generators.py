@@ -13,11 +13,19 @@ from __future__ import annotations
 import secrets
 import string
 import uuid
-from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime, tzinfo
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from flext_core import FlextSettings, c, m, p, t
+import flext_core
+from flext_core import c, t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from datetime import tzinfo
+
+    from flext_core import p
 
 
 class FlextUtilitiesGenerators:
@@ -134,7 +142,7 @@ class FlextUtilitiesGenerators:
             The resulting ``str``.
 
         """
-        resolved_options = options or m.GenerateOptions()
+        resolved_options = options or flext_core.m.GenerateOptions()
         _prefix_resolved, actual_prefix = FlextUtilitiesGenerators._determine_prefix(
             kind,
             resolved_options.prefix,
@@ -251,7 +259,7 @@ class FlextUtilitiesGenerators:
 
         """
         return FlextUtilitiesGenerators.resolve_timezone(
-            FlextSettings.fetch_global().timezone,
+            flext_core.FlextSettings.fetch_global().timezone,
         )
 
     @staticmethod

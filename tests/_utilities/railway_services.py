@@ -6,13 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated, override
+from typing import TYPE_CHECKING, Annotated, override
 
 from flext_tests import r
 
 from flext_core import s
-from tests import c, m, p, t
-from tests._models import TestsFlextModelsMixins
+from tests import c, m, p
+
+if TYPE_CHECKING:
+    from tests import t
 
 
 class TestsFlextUtilitiesRailwayServices:
@@ -55,10 +57,8 @@ class TestsFlextUtilitiesRailwayServices:
 
     @staticmethod
     def value_lt_100(data: t.JsonMapping) -> bool:
-        target: TestsFlextModelsMixins.TestsFlextModelsMixins.TargetModel = (
-            TestsFlextModelsMixins.TestsFlextModelsMixins.TargetModel.model_validate(
-                data,
-            )
+        target: m.Tests.TargetModel = m.Tests.TargetModel.model_validate(
+            data,
         )
         upper_bound = 100
         return target.value < upper_bound

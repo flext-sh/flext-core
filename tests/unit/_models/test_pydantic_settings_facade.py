@@ -114,5 +114,5 @@ class TestsFlextCorePydanticSettingsFacade:
         tm.that(result.value.stderr, eq="")
         tm.that(
             result.value.stdout,
-            eq="False False\nTrue True FlextSettingsConfig\n",
+            eq="False False\n1 False False False\nTrue True FlextSettingsConfig\n",
         )

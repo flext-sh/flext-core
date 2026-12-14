@@ -7,12 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import io
-from collections.abc import Sequence
 from contextlib import redirect_stderr
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, NoReturn
+from typing import TYPE_CHECKING
 
-from tests import c, p, t, tm, u
+from tests import c, p, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar, NoReturn
+
+    from tests import t
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable

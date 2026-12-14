@@ -11,13 +11,16 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from importlib.metadata import Distribution, DistributionFinder
-from pathlib import Path
 from types import ModuleType
-from typing import override
+from typing import TYPE_CHECKING, override
 
 from tests import m, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 
 class TestsFlextCoreUtilitiesProjectMetadata:

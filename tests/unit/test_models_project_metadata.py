@@ -14,10 +14,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableMapping
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from tests import c, m, p, t, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextModelsProjectMetadata:

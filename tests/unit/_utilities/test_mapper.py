@@ -12,9 +12,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import operator
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from tests import c, m, t, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class TestsFlextCoreMapper:

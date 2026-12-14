@@ -13,9 +13,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from functools import cache
 from types import MappingProxyType
-from typing import TYPE_CHECKING, TypeIs
+from typing import TYPE_CHECKING
 
-from flext_core import c, p
+import flext_core
+from flext_core import p
+
+if TYPE_CHECKING:
+    from typing import TypeIs
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,11 +33,11 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
         cls,
     ) -> Mapping[str, Callable[[p.ProtocolGuardInput], bool]]:
         return MappingProxyType({
-            c.Directory.CONFIG.value: lambda v: isinstance(
+            flext_core.c.Directory.CONFIG.value: lambda v: isinstance(
                 v,
                 p.Settings,
             ),
-            c.FIELD_CONTEXT: lambda v: isinstance(v, p.Context),
+            flext_core.c.FIELD_CONTEXT: lambda v: isinstance(v, p.Context),
             "container": lambda v: isinstance(v, p.Container),
             "command_bus": lambda v: (
                 hasattr(v, "dispatch")
@@ -50,8 +55,8 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
     @cache
     def _get_protocol_type_map(cls) -> Mapping[type, str]:
         return MappingProxyType({
-            p.Settings: c.Directory.CONFIG.value,
-            p.Context: c.FIELD_CONTEXT,
+            p.Settings: flext_core.c.Directory.CONFIG.value,
+            p.Context: flext_core.c.FIELD_CONTEXT,
             p.Container: "container",
             p.Dispatcher: "command_bus",
             p.Handler: "handler",
@@ -88,12 +93,12 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
 
     @classmethod
     def _check_protocol(cls, value: p.ProtocolGuardInput, name: str) -> bool:
-        if name == c.FIELD_CONTEXT:
+        if name == flext_core.c.FIELD_CONTEXT:
             return cls.context(value)
         matched = False
         try:
             matched = cls._get_protocol_specs()[name](value)
-        except c.EXC_ATTR_RUNTIME_TYPE:
+        except flext_core.c.EXC_ATTR_RUNTIME_TYPE:
             matched = False
         return matched
 

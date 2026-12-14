@@ -7,11 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from typing import TYPE_CHECKING, TypeIs
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel as PydanticBaseModel
 
-from flext_core import p, t
+if TYPE_CHECKING:
+    from typing import TypeIs
+
+    from flext_core import p, t
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable

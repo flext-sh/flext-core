@@ -20,9 +20,13 @@ from __future__ import annotations
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
 
 from tests import FlextStrictYamlConfigSource, c, lazy, tm, u
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
 
 _SUBCLASS_SOURCE = '''
 from __future__ import annotations
@@ -84,7 +88,7 @@ def isolate_import_state() -> Iterator[None]:
         del sys.modules[name]
     # The lazy loader caches every module it imports: drop the synthetic ones
     # with the import state so a reused package name loads its new content.
-    lazy.reset()
+    lazy.module_cache.clear()
 
 
 class TestPackagedConfigWithUserPreferences:

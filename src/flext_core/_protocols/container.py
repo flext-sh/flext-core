@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Protocol, Self, overload, override, runtime_checkable
 
 from flext_core import t
@@ -21,6 +21,10 @@ from flext_core._protocols import (
     FlextProtocolsService,
     FlextProtocolsSettings,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, MutableMapping
+
 
 if TYPE_CHECKING:
     from datetime import datetime

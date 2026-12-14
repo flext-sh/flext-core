@@ -11,8 +11,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from typing import override
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, override
 
 from tests import (
     FlextContainer,
@@ -27,6 +27,10 @@ from tests import (
     tm,
     u,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 
 _OBSERVED_VALUE = 5
 

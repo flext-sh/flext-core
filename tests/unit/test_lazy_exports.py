@@ -44,7 +44,7 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
         Each ``tuple[str, type]``.
 
     """
-    lazy.reset()
+    lazy.module_cache.clear()
     module_name = "test_lazy_pkg.alpha"
     child = ModuleType(module_name)
 
@@ -72,7 +72,7 @@ def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
         The package name to import.
 
     """
-    lazy.reset()
+    lazy.module_cache.clear()
     package_name = "test_lazy_shadow_pkg"
     package_dir = tmp_path / package_name
     package_dir.mkdir()
@@ -97,7 +97,7 @@ def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
             if name == package_name or name.startswith(f"{package_name}.")
         ]:
             sys.modules.pop(name)
-        lazy.reset()
+        lazy.module_cache.clear()
 
 
 class TestsFlextCoreLazyExports:
@@ -406,7 +406,7 @@ class TestsFlextCoreLazyExports:
         # Arrange — a bare-string entry names a module whose same-named attr is used;
         # resolution must succeed without any '<pkg>.alias' child module existing.
         """Test installed getattr resolves bare string module entry."""
-        lazy.reset()
+        lazy.module_cache.clear()
         target_name = "test_lazy_alias_target"
         target = ModuleType(target_name)
         target.__dict__["alias"] = "resolved"
@@ -585,7 +585,7 @@ class TestsFlextCoreLazyExportCaching:
             Each ``str``.
 
         """
-        lazy.reset()
+        lazy.module_cache.clear()
         package_name = "flext_lazy_rebinding_pkg"
         package_dir = tmp_path / package_name
         package_dir.mkdir()
@@ -615,7 +615,7 @@ class TestsFlextCoreLazyExportCaching:
                 if name == package_name or name.startswith(f"{package_name}.")
             ]:
                 sys.modules.pop(name)
-            lazy.reset()
+            lazy.module_cache.clear()
 
     @staticmethod
     def test_get_serves_but_never_caches_symbol_of_initializing_module(
@@ -670,20 +670,6 @@ class TestsFlextCoreLazyExportCaching:
             lazy.get("Missing", {}, module_globals, "test_pkg")
 
     @staticmethod
-    def test_build_map_produces_flat_sorted_import_map() -> None:
-        # Act
-        """Test build map produces flat sorted import map."""
-        result = lazy.build_map(
-            {"pkg.mod": ("Beta", "Alpha")},
-            alias_groups={"pkg.aliases": (("Zeta", "ZetaImpl"),)},
-        )
-
-        # Assert — module-group names map to the module; alias-groups keep target+attr
-        tm.that(list(result), eq=["Alpha", "Beta", "Zeta"])
-        tm.that(result["Alpha"], eq="pkg.mod")
-        tm.that(result["Zeta"], eq=("pkg.aliases", "ZetaImpl"))
-
-    @staticmethod
     def test_normalize_map_resolves_relative_paths_against_module() -> None:
         # Act
         """Test normalize map resolves relative paths against module."""
@@ -695,27 +681,3 @@ class TestsFlextCoreLazyExportCaching:
         # Assert
         tm.that(normalized["Rel"], eq=("pkg.sub.child", "Rel"))
         tm.that(normalized["Abs"], eq="other.mod")
-
-    @staticmethod
-    def test_reset_clears_caches_observed_via_cache_stats(
-        registered_alpha_module: tuple[str, type],
-    ) -> None:
-        # Arrange — perform an install to populate caches
-        """Test reset clears caches observed via cache stats."""
-        module_name, _ = registered_alpha_module
-        module_globals: t.ModuleGlobals = {}
-        install_lazy_exports(
-            "test_lazy_pkg",
-            module_globals,
-            {"Alpha": (module_name, "Alpha")},
-        )
-        getattr_fn = cast("Callable[[str], object]", module_globals["__getattr__"])
-        tm.that(callable(getattr_fn), truth=True)
-        getattr_fn("Alpha")
-        tm.that(any(size > 0 for size in lazy.cache_stats.values()), truth=True)
-
-        # Act
-        lazy.reset()
-
-        # Assert — all caches empty after reset
-        tm.that(all(size == 0 for size in lazy.cache_stats.values()), truth=True)

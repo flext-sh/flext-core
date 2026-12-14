@@ -6,12 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping, MutableSequence, Sequence
-from typing import TYPE_CHECKING, Annotated, ClassVar, override
+from collections.abc import MutableMapping, MutableSequence
+from typing import TYPE_CHECKING, Annotated, override
 
 from typing_extensions import TypeForm
 
 from tests import c, m, p, r, s, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar
+
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -61,7 +61,7 @@ class TestsFlextCoreUtilitiesSettings:
         tmp_path: Path,
     ) -> None:
         """Test env override and process environment are observable."""
-        env_file = tmp_path / c.ENV_FILE_DEFAULT
+        env_file = tmp_path / ".env"
         env_file.write_text("FLEXT_APP_NAME=test-app\n", encoding="utf-8")
         probe_env_var = "FLEXT_TEST_BOOTSTRAP_MODE"
         with u.Tests.env_vars_context(

@@ -6,10 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
-from examples._models.errors import ExamplesFlextModelsErrors
-from flext_core import c, m, p, r, t
+import flext_core
+from examples import _models
+from flext_core import c, m, t
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class ExamplesFlextModelsEx00:
@@ -32,9 +36,9 @@ class ExamplesFlextModelsEx00:
 
             """
             if self.status == c.Status.ACTIVE:
-                return r[bool].fail("Already active")
+                return flext_core.r[bool].fail("Already active")
             self.status = c.Status.ACTIVE
-            return r[bool].ok(value=True)
+            return flext_core.r[bool].ok(value=True)
 
     class UserInput(m.Value):
         """Raw user input model."""
@@ -57,12 +61,12 @@ class ExamplesFlextModelsEx00:
             """
             if not isinstance(value, str):
                 raise TypeError(
-                    ExamplesFlextModelsErrors.ErrorMessages.EXPECTED_TEXT_INPUT
+                    _models.ExamplesFlextModelsErrors.ErrorMessages.EXPECTED_TEXT_INPUT
                 )
             normalized = value.strip()
             if not normalized:
                 raise ValueError(
-                    ExamplesFlextModelsErrors.ErrorMessages.TEXT_INPUT_CANNOT_BE_EMPTY
+                    _models.ExamplesFlextModelsErrors.ErrorMessages.TEXT_INPUT_CANNOT_BE_EMPTY
                 )
             return normalized
 

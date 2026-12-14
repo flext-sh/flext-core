@@ -11,11 +11,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from tests import c, m, t, tm, u
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def _is_same(expected: object) -> Callable[[object], bool]:

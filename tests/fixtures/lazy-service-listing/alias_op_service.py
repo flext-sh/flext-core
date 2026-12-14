@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class AliasOpService(s[bool]):
@@ -27,7 +28,7 @@ class AliasOpService(s[bool]):
     @h.query()
     def run_report(self) -> p.Result[bool]:
         """Run the report."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     generate_report = run_report
     measured = size

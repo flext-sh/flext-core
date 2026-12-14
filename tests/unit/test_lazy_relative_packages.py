@@ -6,9 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from types import ModuleType
+from typing import TYPE_CHECKING
 
 from tests import c, lazy, tm, u
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 
 class TestsFlextCoreLazyRelativePackages:

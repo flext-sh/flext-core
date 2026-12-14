@@ -28,7 +28,8 @@ from typing import (
 
 from pydantic import BaseModel
 
-from flext_core import c, lazy, m, p, t
+import flext_core
+from flext_core import m, p, t
 from flext_core._utilities import FlextUtilitiesModelRuntime
 
 if TYPE_CHECKING:
@@ -46,7 +47,7 @@ class FlextUtilitiesDiscovery:
         func = vars(module).get(name)
         if func is None or not callable(func):
             return None
-        config_raw = vars(func).get(c.FACTORY_ATTR)
+        config_raw = vars(func).get(flext_core.c.FACTORY_ATTR)
         if not isinstance(config_raw, m.FactoryDecoratorConfig):
             return None
         return config_raw
@@ -147,7 +148,7 @@ class FlextUtilitiesDiscovery:
             is not None
         )
         if not operations:
-            msg = c.ERR_SERVICE_NO_OPERATIONS.format(
+            msg = flext_core.c.ERR_SERVICE_NO_OPERATIONS.format(
                 service=service_type.__qualname__,
                 module=service_type.__module__,
             )
@@ -175,14 +176,14 @@ class FlextUtilitiesDiscovery:
 
         """
         root = FlextUtilitiesDiscovery._service_root(
-            lazy.load("flext_core.service").FlextService,
+            flext_core.lazy.load("flext_core.service").FlextService,
         )
-        loaded: object = lazy.load(module_path)
+        loaded: object = flext_core.lazy.load(module_path)
         for segment in qualname.split("."):
             loaded = getattr(loaded, segment)
         if not isinstance(loaded, type) or root not in loaded.__mro__:
             members = FlextUtilitiesDiscovery._service_members()
-            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
+            msg = flext_core.c.ERR_SERVICE_NOT_A_SERVICE.format(
                 service=qualname,
                 module=module_path,
                 members=", ".join(sorted(members)),
@@ -229,7 +230,7 @@ class FlextUtilitiesDiscovery:
             if not is_protocol(klass) and members <= vars(klass).keys()
         ]
         if not roots:
-            msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
+            msg = flext_core.c.ERR_SERVICE_NOT_A_SERVICE.format(
                 service=service_type.__qualname__,
                 module=service_type.__module__,
                 members=", ".join(sorted(members)),
@@ -291,12 +292,14 @@ class FlextUtilitiesDiscovery:
         owners = [owner for owner in below if where[1] in vars(owner)]
         if any(not issubclass(owners[0], owner) for owner in owners[1:]):
             siblings = ", ".join(owner.__qualname__ for owner in owners)
-            defect = c.ERR_SERVICE_OPERATION_COLLISION.format(owners=siblings)
+            defect = flext_core.c.ERR_SERVICE_OPERATION_COLLISION.format(
+                owners=siblings
+            )
             raise error(where, signature, defect)
         if inspect.iscoroutinefunction(func) or inspect.isasyncgenfunction(func):
-            raise error(where, signature, c.ERR_SERVICE_OPERATION_ASYNC)
+            raise error(where, signature, flext_core.c.ERR_SERVICE_OPERATION_ASYNC)
         if func.__type_params__:
-            raise error(where, signature, c.ERR_SERVICE_OPERATION_GENERIC)
+            raise error(where, signature, flext_core.c.ERR_SERVICE_OPERATION_GENERIC)
         params = tuple(signature.parameters.values())
         requests = params[1:]
         if (
@@ -308,7 +311,7 @@ class FlextUtilitiesDiscovery:
                 for param in params
             )
         ):
-            raise error(where, signature, c.ERR_SERVICE_OPERATION_SIGNATURE)
+            raise error(where, signature, flext_core.c.ERR_SERVICE_OPERATION_SIGNATURE)
 
     @staticmethod
     def _require_operation_docstring(
@@ -328,7 +331,7 @@ class FlextUtilitiesDiscovery:
             raise error(
                 where,
                 signature,
-                c.ERR_SERVICE_OPERATION_DOCSTRING,
+                flext_core.c.ERR_SERVICE_OPERATION_DOCSTRING,
             )
         return doc
 
@@ -349,17 +352,19 @@ class FlextUtilitiesDiscovery:
         annotations = inspect.get_annotations(func)
         hints = get_type_hints(func)
         if "return" not in hints:
-            raise error(where, signature, c.ERR_SERVICE_OPERATION_RESULT)
+            raise error(where, signature, flext_core.c.ERR_SERVICE_OPERATION_RESULT)
         returned = hints["return"]
         if get_origin(returned) is not p.Result:
-            raise error(where, annotations["return"], c.ERR_SERVICE_OPERATION_RESULT)
+            raise error(
+                where, annotations["return"], flext_core.c.ERR_SERVICE_OPERATION_RESULT
+            )
         params = tuple(signature.parameters.values())[1:]
         if not params:
             if metadata.command is not None:
                 raise error(
                     where,
                     signature,
-                    c.ERR_SERVICE_OPERATION_INPUTLESS_COMMAND,
+                    flext_core.c.ERR_SERVICE_OPERATION_INPUTLESS_COMMAND,
                 )
             return None
         param = params[0]
@@ -368,15 +373,17 @@ class FlextUtilitiesDiscovery:
         while isinstance(contract, TypeAliasType):
             contract = contract.__value__
         if not isinstance(contract, type) or not is_protocol(contract):
-            raise error(where, annotation, c.ERR_SERVICE_OPERATION_REQUEST)
+            raise error(where, annotation, flext_core.c.ERR_SERVICE_OPERATION_REQUEST)
         request = metadata.command
         if request is None or not issubclass(request, BaseModel):
-            raise error(where, annotation, c.ERR_SERVICE_OPERATION_COMMAND_MODEL)
+            raise error(
+                where, annotation, flext_core.c.ERR_SERVICE_OPERATION_COMMAND_MODEL
+            )
         missing = get_protocol_members(contract) - (
             request.model_fields.keys() | set(dir(request))
         )
         if missing:
-            defect = c.ERR_SERVICE_OPERATION_PROTOCOL.format(
+            defect = flext_core.c.ERR_SERVICE_OPERATION_PROTOCOL.format(
                 missing=", ".join(sorted(missing))
             )
             raise error(where, annotation, defect)
@@ -414,7 +421,7 @@ class FlextUtilitiesDiscovery:
         """
         service_type, operation, module = where
         return TypeError(
-            c.ERR_SERVICE_OPERATION.format(
+            flext_core.c.ERR_SERVICE_OPERATION.format(
                 service=service_type.__qualname__,
                 operation=operation,
                 module=module,

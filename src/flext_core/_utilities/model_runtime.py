@@ -11,8 +11,9 @@ from types import MethodType
 from typing import Annotated, ClassVar
 from warnings import deprecated
 
-from flext_core import c, m, p, r
-from flext_core._utilities import FlextUtilitiesModel, FlextUtilitiesModelOptions
+import flext_core
+from flext_core import _utilities, m, p
+from flext_core._utilities import FlextUtilitiesModelOptions
 
 
 class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
@@ -60,7 +61,10 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
             )
         return (
             type(previous) is type(candidate)
-            and any(type(previous) is scalar_type for scalar_type in c.SCALAR_TYPES)
+            and any(
+                type(previous) is scalar_type
+                for scalar_type in flext_core.c.SCALAR_TYPES
+            )
             and previous == candidate
         )
 
@@ -73,16 +77,16 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
             is empty or contains the configured separator.
 
         """
-        separator = c.REGISTRY_KEY_SEPARATOR
+        separator = flext_core.c.REGISTRY_KEY_SEPARATOR
         if (
             not category
             or separator in category
             or (name is not None and (not name or separator in name))
         ):
-            return r[str].fail(
-                c.ERR_REGISTRY_PLUGIN_KEY_INVALID.format(separator=separator)
+            return flext_core.r[str].fail(
+                flext_core.c.ERR_REGISTRY_PLUGIN_KEY_INVALID.format(separator=separator)
             )
-        return r[str].ok(
+        return flext_core.r[str].ok(
             f"{category}{separator}{name}"
             if name is not None
             else f"{category}{separator}"
@@ -119,13 +123,13 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
 
         """
         target = candidate.__func__ if isinstance(candidate, MethodType) else candidate
-        metadata = getattr_static(target, c.HANDLER_ATTR, None)
+        metadata = getattr_static(target, flext_core.c.HANDLER_ATTR, None)
         if metadata is None:
             return None
         if not isinstance(metadata, m.DecoratorConfig):
-            raise TypeError(c.ERR_HANDLER_METADATA_INVALID.format(name=name))
+            raise TypeError(flext_core.c.ERR_HANDLER_METADATA_INVALID.format(name=name))
         if metadata.timeout is not None or metadata.middleware:
-            raise ValueError(c.ERR_HANDLER_POLICY_UNSUPPORTED)
+            raise ValueError(flext_core.c.ERR_HANDLER_POLICY_UNSUPPORTED)
         return metadata
 
     @classmethod
@@ -145,9 +149,9 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
             handler_mode=(
                 handler.mode
                 if isinstance(handler, p.Handler)
-                else c.HandlerType.EVENT
+                else flext_core.c.HandlerType.EVENT
                 if binding.is_event
-                else c.HandlerType.COMMAND
+                else flext_core.c.HandlerType.COMMAND
             ),
         )
 
@@ -167,7 +171,8 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
         if settings is not None:
             return settings.clone(**overrides) if overrides else settings
         settings_type = (
-            runtime_options.settings_type or FlextUtilitiesModel.settings_base()
+            runtime_options.settings_type
+            or _utilities.FlextUtilitiesModel.settings_base()
         )
         return settings_type.fetch_global(overrides=overrides)
 

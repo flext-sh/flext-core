@@ -9,12 +9,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from flext_core import c, e, m, p, r, t
-from flext_core._utilities import (
-    FlextUtilitiesGuardsTypeCore,
-    FlextUtilitiesMapperAccess,
-    FlextUtilitiesPydantic,
-)
+import flext_core
+from flext_core import _utilities, m, p, t
+from flext_core._utilities import FlextUtilitiesMapperAccess
 
 
 class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
@@ -34,8 +31,8 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
         """
         if not required and default is not None:
-            return r[t.JsonPayload].ok(default)
-        return r[t.JsonPayload].fail_op("extract path", msg)
+            return flext_core.r[t.JsonPayload].ok(default)
+        return flext_core.r[t.JsonPayload].fail_op("extract path", msg)
 
     @staticmethod
     def _extract_resolve_result(
@@ -56,8 +53,8 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         """
         if result.failure:
             if not required and default is not None:
-                return None, r[t.JsonPayload].ok(default)
-            return None, r[t.JsonPayload].from_failure(result)
+                return None, flext_core.r[t.JsonPayload].ok(default)
+            return None, flext_core.r[t.JsonPayload].from_failure(result)
         return result.unwrap(), None
 
     @staticmethod
@@ -101,8 +98,8 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
             narrowed_for_index = (
                 next_val
                 if isinstance(next_val, Sequence)
-                and not isinstance(next_val, c.STR_BYTES_TYPES)
-                else FlextUtilitiesPydantic.normalize_to_container(next_val)
+                and not isinstance(next_val, flext_core.c.STR_BYTES_TYPES)
+                else _utilities.FlextUtilitiesPydantic.normalize_to_container(next_val)
             )
             index_result = FlextUtilitiesMapperExtract._extract_handle_array_index(
                 narrowed_for_index,
@@ -146,7 +143,9 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 seed_current = m.ConfigMap.model_validate(model_dump_attr())
             elif isinstance(data, p.ValidatorSpec):
                 seed_current = str(data)
-            elif data is None or isinstance(data, (*c.SCALAR_TYPES, Path, list, tuple)):
+            elif data is None or isinstance(
+                data, (*flext_core.c.SCALAR_TYPES, Path, list, tuple)
+            ):
                 seed_current = data
         return seed_current
 
@@ -164,8 +163,8 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         for i, part in enumerate(parts):
             if current is None:
                 return FlextUtilitiesMapperExtract._extract_fail_or_default(
-                    e.render_template(
-                        c.ERR_TEMPLATE_PATH_IS_NONE,
+                    flext_core.e.render_template(
+                        flext_core.c.ERR_TEMPLATE_PATH_IS_NONE,
                         path=separator.join(parts[:i]),
                     ),
                     default=default,
@@ -186,16 +185,16 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 return early_return
         if current is None:
             return FlextUtilitiesMapperExtract._extract_fail_or_default(
-                c.ERR_TEMPLATE_EXTRACTED_VALUE_IS_NONE,
+                flext_core.c.ERR_TEMPLATE_EXTRACTED_VALUE_IS_NONE,
                 default=default,
                 required=required,
             )
         value = (
             current
-            if FlextUtilitiesGuardsTypeCore.container_value(current)
+            if _utilities.FlextUtilitiesGuardsTypeCore.container_value(current)
             else str(current)
         )
-        return r[t.JsonPayload].ok(value)
+        return flext_core.r[t.JsonPayload].ok(value)
 
     @staticmethod
     def extract(
@@ -221,10 +220,10 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 separator=separator,
             )
         except (AttributeError, TypeError, ValueError, KeyError, IndexError) as exc:
-            return r[t.JsonPayload].fail_op(
+            return flext_core.r[t.JsonPayload].fail_op(
                 "extract path",
-                e.render_template(
-                    c.ERR_TEMPLATE_EXTRACT_FAILED,
+                flext_core.e.render_template(
+                    flext_core.c.ERR_TEMPLATE_EXTRACT_FAILED,
                     operation="extract",
                     error=str(exc),
                     params=m.OperationErrorParams(

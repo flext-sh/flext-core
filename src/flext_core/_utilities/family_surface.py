@@ -10,12 +10,15 @@ import functools
 import importlib.metadata
 import inspect
 import sys
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Mapping, MutableMapping
 from types import MappingProxyType
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from flext_core import c, lazy
-from flext_core._utilities import FlextUtilitiesProjectMetadata
+import flext_core
+from flext_core import _utilities, c
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextUtilitiesFamilySurface:
@@ -101,12 +104,14 @@ class FlextUtilitiesFamilySurface:
         # Deferred: this module loads inside the package init chain; the
         # sibling is imported at call time to avoid a re-entrant cycle.
 
-        for dist in FlextUtilitiesProjectMetadata.installed_distributions():
+        for dist in _utilities.FlextUtilitiesProjectMetadata.installed_distributions():
             raw_name = dist.metadata["Name"] or ""
             name = raw_name.lower().replace("-", "_")
             if FlextUtilitiesFamilySurface.distribution_in_family_discovery(
                 name,
-                FlextUtilitiesProjectMetadata.distribution_requirement_names(dist),
+                _utilities.FlextUtilitiesProjectMetadata.distribution_requirement_names(
+                    dist
+                ),
             ):
                 candidates.append((
                     name,
@@ -145,12 +150,12 @@ class FlextUtilitiesFamilySurface:
             name,
             module_name,
         ) in FlextUtilitiesFamilySurface.family_discovery_candidates():
-            module = lazy.load(module_name)
+            module = flext_core.lazy.load(module_name)
             published = getattr(module, "__all__", None)
             raw_map = vars(module).get("_LAZY_IMPORTS")
             if published is None or raw_map is None:
                 continue
-            normalized = lazy.normalize_map(module.__name__, raw_map)
+            normalized = flext_core.lazy.normalize_map(module.__name__, raw_map)
             snapshot.append((
                 name,
                 frozenset(published),
@@ -293,11 +298,11 @@ class FlextUtilitiesFamilySurface:
             ``(alias, module_path, family_suffix)`` for every one-letter alias.
 
         """
-        package = lazy.load(package_name)
+        package = flext_core.lazy.load(package_name)
         published = vars(package).get("_LAZY_IMPORTS")
         if published is None:
             return ()
-        lazy_imports = lazy.normalize_map(package.__name__, published)
+        lazy_imports = flext_core.lazy.normalize_map(package.__name__, published)
         return tuple(
             (
                 alias,

@@ -16,35 +16,40 @@ from tests import c, m, p, tm, u
 class TestsFlextLazyPerformance:
     """Records load-independent counters of the lazy runtime."""
 
-    COUNTER_KEYS = ("module_cache", "standins", "parts_imported")
+    COUNTER_KEYS = ("standins", "parts_imported")
     OWNER_MODULE = "flext_core._utilities.text"
-    PROBE = """
-import json
-import sys
-
-import flext_core
-from flext_core import lazy, u
-
-def stats():
-    return {**lazy.cache_stats, **lazy.discovery_stats}
-
-
-before_modules = set(sys.modules)
-before = {"modules": len(before_modules), "stats": stats()}
-u.normalize_alnum("Lazy Baseline")
-after = {"modules": len(sys.modules), "stats": stats()}
-imported = sorted(
-    name
-    for name in set(sys.modules) - before_modules
-    if name.startswith("flext_core._utilities.")
-)
-print(json.dumps({
-    "accessed": "u.normalize_alnum",
-    "before_access": before,
-    "after_access": after,
-    "utilities_imported": imported,
-}))
-"""
+    PROBE = (
+        "\n"
+        "import json\n"
+        "import sys\n"
+        "\n"
+        "import flext_core\n"
+        "from flext_core.lazy import lazy\n"
+        "\n"
+        "def stats():\n"
+        "    return {\n"
+        '        "parts_imported": len(lazy.module_cache),\n'
+        '        "standins": sum(owner is not sys.modules[name]\n'
+        "                        for name, owner in lazy.module_cache.items()),\n"
+        "    }\n"
+        "\n"
+        "\n"
+        "before_modules = set(sys.modules)\n"
+        'before = {"modules": len(before_modules), "stats": stats()}\n'
+        'flext_core.u.normalize_alnum("Lazy Baseline")\n'
+        'after = {"modules": len(sys.modules), "stats": stats()}\n'
+        "imported = sorted(\n"
+        "    name\n"
+        "    for name in set(sys.modules) - before_modules\n"
+        '    if name.startswith("flext_core._utilities.")\n'
+        ")\n"
+        "print(json.dumps({\n"
+        '    "accessed": "u.normalize_alnum",\n'
+        '    "before_access": before,\n'
+        '    "after_access": after,\n'
+        '    "utilities_imported": imported,\n'
+        "}))\n"
+    )
 
     @c.Tests.MARK.slow
     @c.Tests.MARK.benchmark

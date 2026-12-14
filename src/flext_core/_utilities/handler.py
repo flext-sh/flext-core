@@ -15,11 +15,14 @@ import time
 from collections.abc import Mapping, MutableMapping, MutableSequence
 from datetime import datetime
 from pathlib import Path
-from types import TracebackType
-from typing import Self
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, r, t
-from flext_core._utilities import FlextUtilitiesPydantic
+import flext_core
+from flext_core import _utilities, c, p, t
+
+if TYPE_CHECKING:
+    from types import TracebackType
+    from typing import Self
 
 
 class FlextUtilitiesHandler:
@@ -36,8 +39,8 @@ class FlextUtilitiesHandler:
             The resulting ``p.HandlerRuntimeState``.
 
         """
-        return m.HandlerRuntimeState(
-            execution_context=m.ExecutionContext(
+        return flext_core.m.HandlerRuntimeState(
+            execution_context=flext_core.m.ExecutionContext(
                 handler_name=handler_name,
                 handler_mode=handler_mode,
             ),
@@ -70,13 +73,13 @@ class FlextUtilitiesHandler:
             The resulting ``p.Result[bool]``.
 
         """
-        normalized = FlextUtilitiesPydantic.normalize_to_container(value)
+        normalized = _utilities.FlextUtilitiesPydantic.normalize_to_container(value)
         ctx.metrics_state_data.root[name] = (
             normalized
             if isinstance(normalized, (str, int, float, bool, datetime, Path))
             else str(normalized)
         )
-        return r.ok(value=True)
+        return flext_core.r.ok(value=True)
 
     @staticmethod
     def push_context(
@@ -92,15 +95,15 @@ class FlextUtilitiesHandler:
         if not isinstance(ctx, Mapping):
             pushed_context = ctx.model_copy()
         else:
-            validated = r.from_validation(ctx, m.ExecutionContext)
+            validated = flext_core.r.from_validation(ctx, flext_core.m.ExecutionContext)
             if validated.failure:
-                return r[p.HandlerRuntimeState].fail_op(
+                return flext_core.r[p.HandlerRuntimeState].fail_op(
                     "push handler context",
                     validated.error,
                 )
             execution_context: p.ExecutionContext = validated.unwrap()
             pushed_context = execution_context
-        return r.ok(
+        return flext_core.r.ok(
             state.model_copy(
                 update={"context_stack": (*state.context_stack, pushed_context)},
             ),
@@ -122,19 +125,19 @@ class FlextUtilitiesHandler:
 
         """
         if not state.context_stack:
-            empty_context: p.RootDict[t.JsonPayload] = m.ConfigMap(root={})
-            return r.ok((state, empty_context))
+            empty_context: p.RootDict[t.JsonPayload] = flext_core.m.ConfigMap(root={})
+            return flext_core.r.ok((state, empty_context))
         popped = state.context_stack[-1]
         next_state = state.model_copy(
             update={"context_stack": state.context_stack[:-1]},
         )
-        popped_context: p.RootDict[t.JsonPayload] = m.ConfigMap(
+        popped_context: p.RootDict[t.JsonPayload] = flext_core.m.ConfigMap(
             root={
                 "handler_name": popped.handler_name,
                 c.FIELD_HANDLER_MODE: popped.handler_mode.value,
             },
         )
-        return r.ok((next_state, popped_context))
+        return flext_core.r.ok((next_state, popped_context))
 
     class PerformanceTracker:
         """Context manager for handler timing with automatic logging."""

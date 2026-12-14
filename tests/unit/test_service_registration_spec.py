@@ -6,7 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import FlextContainer, c, e, m, p, tm, u
+from typing import TYPE_CHECKING
+
+from tests import FlextContainer, c, e, m, tm, u
+
+if TYPE_CHECKING:
+    from tests import p
 
 
 def _factory() -> str:

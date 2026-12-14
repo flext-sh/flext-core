@@ -10,10 +10,13 @@ import copy
 import importlib
 import pickle  # ruff: ignore[suspicious-pickle-import] - serializes our own forwarder, never untrusted data
 import sys
-from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING
 
 from tests import lazy, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _write_package(root: Path, name: str, sources: dict[str, str]) -> None:

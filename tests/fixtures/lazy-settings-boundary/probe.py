@@ -17,6 +17,12 @@ import flext_core
 owner = "flext_core.settings_config"
 sys.stdout.write(f"{'pydantic_settings' in sys.modules} {owner in sys.modules}\n")
 
+result = flext_core.r[int].ok(1)
+sys.stdout.write(
+    f"{result.value} {'flext_core.config_sources' in sys.modules} "
+    f"{'pydantic_settings' in sys.modules} {'flext_core.constants' in sys.modules}\n"
+)
+
 settings_config = flext_core.FlextSettingsConfig
 sys.stdout.write(
     f"{'pydantic_settings' in sys.modules} {owner in sys.modules} "

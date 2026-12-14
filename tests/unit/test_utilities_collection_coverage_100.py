@@ -7,9 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tests import c, m, t, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _is_same(expected: object) -> Callable[[object], bool]:

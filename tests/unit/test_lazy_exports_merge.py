@@ -1,11 +1,9 @@
-"""Behavior contract for flext_core.lazy normalize/cache/build-map helpers.
+"""Behavior contract for flext_core.lazy normalization and resolution helpers.
 
 All assertions target the OBSERVABLE PUBLIC surface of the lazy helpers:
 - ``lazy.normalize_map`` return values.
 - The PEP 562 ``__getattr__`` that ``install_lazy_exports`` publishes into
   module globals (the caller-visible attribute-resolution contract).
-- ``lazy.build_map`` ordering and alias contract.
-- ``lazy.cache_stats`` public ``computed_field`` and ``lazy.reset`` invariant.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -14,9 +12,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
-from types import ModuleType
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from tests import c, install_lazy_exports, lazy, m, t, tm, u
 
@@ -25,7 +21,7 @@ if TYPE_CHECKING:
 
 
 class TestsFlextCoreLazyExportsMerge:
-    """Behavior contract for cache/normalize/build-map helpers."""
+    """Behavior contract for normalization and resolution."""
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -114,89 +110,12 @@ class TestsFlextCoreLazyExportsMerge:
         tm.that(lazy.normalize_map(module_path, raw), eq=expected)
 
     @staticmethod
-    def test_installed_getattr_resolves_submodule_and_caches_it() -> None:
-        """The published ``__getattr__`` returns the live submodule object."""
-        package_name = "test_lazy_pkg_state"
-        module_name = f"{package_name}.module"
-        child_module = ModuleType(module_name)
-
-        lazy.reset()
-        sys.modules[package_name] = ModuleType(package_name)
-        sys.modules[module_name] = child_module
-        try:
-            module_globals: t.ModuleGlobals = {}
-            install_lazy_exports(
-                package_name,
-                module_globals,
-                {"module": module_name},
-            )
-
-            getattr_fn = cast("Callable[[str], object]", module_globals["__getattr__"])
-            tm.that(callable(getattr_fn), truth=True)
-
-            def resolves_child(value: object) -> bool:
-                return value is child_module
-
-            tm.that(getattr_fn("module"), where=resolves_child)
-            tm.that(lazy.cache_stats["module_cache"], gte=1)
-        finally:
-            sys.modules.pop(package_name, None)
-            sys.modules.pop(module_name, None)
-
-    @staticmethod
-    def test_reset_clears_all_cache_stats_to_zero() -> None:
-        """After a resolution + reset, every diagnostic counter returns to zero."""
-        package_name = "test_lazy_pkg_reset"
-        module_name = f"{package_name}.module"
-
-        lazy.reset()
-        sys.modules[package_name] = ModuleType(package_name)
-        sys.modules[module_name] = ModuleType(module_name)
-        try:
-            module_globals: t.ModuleGlobals = {}
-            # second install pass for merge verification
-            install_lazy_exports(
-                package_name,
-                module_globals,
-                {"module": module_name},
-            )
-            getattr_fn = cast("Callable[[str], object]", module_globals["__getattr__"])
-            tm.that(callable(getattr_fn), truth=True)
-            getattr_fn("module")
-            tm.that(lazy.cache_stats["module_cache"], gte=1)
-
-            lazy.reset()
-
-            tm.that(lazy.cache_stats, eq={"module_cache": 0})
-        finally:
-            sys.modules.pop(package_name, None)
-            sys.modules.pop(module_name, None)
-
-    @staticmethod
-    def test_build_map_returns_keys_in_alphabetic_order_by_default() -> None:
-        """Test build map returns keys in alphabetic order by default."""
-        mapping = lazy.build_map({"pkg.mod": ("zeta", "alpha")})
-
-        tm.that(list(mapping), eq=["alpha", "zeta"])
-
-    @staticmethod
-    def test_build_map_preserves_insertion_order_when_sort_keys_disabled() -> None:
-        """Test build map preserves insertion order when sort keys disabled."""
-        mapping = lazy.build_map(
-            {"pkg.mod": ("zeta", "alpha")},
-            alias_groups={"pkg.alias": (("beta", "Thing"),)},
-            sort_keys=False,
+    def test_missing_export_never_substitutes_the_submodule() -> None:
+        """A submodule with the requested name cannot replace a missing binding."""
+        namespace: t.ModuleGlobals = {}
+        resolve, _ = install_lazy_exports(
+            "consumer", namespace, {"collections": "collections"}
         )
-
-        tm.that(list(mapping), eq=["zeta", "alpha", "beta"])
-        tm.that(mapping["beta"], eq=("pkg.alias", "Thing"))
-
-    @staticmethod
-    def test_build_map_merges_module_groups_and_alias_groups() -> None:
-        """Module groups map names to the module; alias groups map to (module, attr)."""
-        mapping = lazy.build_map(
-            {"pkg.mod": ("alpha",)},
-            alias_groups={"pkg.alias": (("beta", "Thing"),)},
-        )
-
-        tm.that(mapping, eq={"alpha": "pkg.mod", "beta": ("pkg.alias", "Thing")})
+        with u.Tests.raises(AttributeError, match="collections"):
+            resolve("collections")
+        tm.fail("collections" in namespace)

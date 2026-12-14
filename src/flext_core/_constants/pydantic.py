@@ -12,9 +12,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from pydantic.errors import (
     PydanticErrorCodes,
@@ -51,6 +50,10 @@ from pydantic_core import (
     ValidationError,
     ValidationError as CoreValidationError,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import ClassVar
 
 
 class FlextConstantsPydantic:

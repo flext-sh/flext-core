@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from concurrent.futures import CancelledError
 from enum import StrEnum, unique
-from typing import ClassVar, override
+from typing import TYPE_CHECKING, override
 
 from pydantic import ValidationError as _PydanticValidationError
+
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextConstantsErrors:

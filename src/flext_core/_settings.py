@@ -8,12 +8,12 @@ registry, and the five universal runtime fields every FLEXT app shares.
 
 Canonical usage — always this shape:
 
-    from flext_core import FlextSettings
+    from flext_core import FlextSettings, m
 
     class FlextXSettings(FlextSettings):
         my_field: str = "default"
 
-    settings = FlextXSettings.fetch_global()   # export the project singleton
+    # Resolve settings via module __getattr__ on the first public read.
 
 Then ``from flext_x import settings`` and use it directly (``settings.debug``,
 ``settings.my_field``, ``settings.Cli`` via the namespace registry). The root
@@ -34,19 +34,18 @@ import logging
 import os
 import sys
 import threading
-from collections.abc import Callable, Generator, Mapping, MutableMapping, Sequence
+from collections.abc import Generator, Mapping, MutableMapping, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime
 from functools import singledispatchmethod
 from pathlib import Path
-from typing import Annotated, ClassVar, Protocol, Self, Unpack
+from typing import TYPE_CHECKING, Annotated, ClassVar, Protocol, Self
 
 from pydantic import (
     AliasChoices,
     AliasPath,
     BaseModel,
-    ConfigDict,
     Field,
     JsonValue,
     SecretBytes,
@@ -62,7 +61,14 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-from flext_core._constants.loggings import FlextConstantsLogging
+from flext_core._constants import FlextConstantsLogging, FlextConstantsSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import Unpack
+
+    from pydantic import ConfigDict
+
 
 PydanticBaseSettingsSource = _PydanticBaseSettingsSource
 """Source interface for Pydantic custom settings loaders.
@@ -75,7 +81,7 @@ class FlextSettings(BaseSettings):
     """Single settings base: singleton + helper API + registry + universal fields.
 
     Every project subclasses this directly and exports its own
-    ``settings = FlextXSettings.fetch_global()`` singleton.
+    ``settings`` singleton through module ``__getattr__``.
     """
 
     @staticmethod
@@ -112,14 +118,12 @@ class FlextSettings(BaseSettings):
             return scoped
         return ""
 
-    ENV_FILE_ENV_VAR: ClassVar[str] = "FLEXT_ENV_FILE"
-    ENV_FILE_DEFAULT: ClassVar[str] = ".env"
     ENV_PREFIX: ClassVar[str] = "FLEXT_"
 
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
         env_prefix=ENV_PREFIX,
         env_nested_delimiter="__",
-        env_file=_resolve_env_file(ENV_FILE_ENV_VAR),
+        env_file=_resolve_env_file(FlextConstantsSettings.ENV_FILE_ENV_VAR),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -139,7 +143,7 @@ class FlextSettings(BaseSettings):
 
         """
         return FlextSettings._resolve_env_file(
-            FlextSettings.ENV_FILE_ENV_VAR, namespace
+            FlextConstantsSettings.ENV_FILE_ENV_VAR, namespace
         )
 
     debug: Annotated[bool, Field(description="Enable debug mode")] = False
@@ -224,7 +228,7 @@ class FlextSettings(BaseSettings):
         """
         env_file = (
             cls.resolve_env_file()
-            if cls.ENV_FILE_ENV_VAR in os.environ
+            if FlextConstantsSettings.ENV_FILE_ENV_VAR in os.environ
             else cls.model_config.get("env_file")
         )
         sources, init_kwargs = cls._settings_init_sources(
@@ -794,8 +798,24 @@ class FlextSettings(BaseSettings):
         return self
 
 
-settings: FlextSettings = FlextSettings.fetch_global()
-"""Pre-instantiated root settings singleton — ``from flext_core import settings``."""
+if TYPE_CHECKING:
+    settings: FlextSettings
+
+
+def __getattr__(name: str) -> FlextSettings:
+    """Resolve the settings singleton only when it is read.
+
+    Returns:
+        The validated process-wide singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "settings":
+        return FlextSettings.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = [
     "FlextSettings",
