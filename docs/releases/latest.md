@@ -1,8 +1,8 @@
-# Release v0.12.3
+# Release v0.12.4
 
 ## Scope
 
-- Release version: 0.12.3
+- Release version: 0.12.4
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,11 @@
 
 ## Pull requests since last release
 
+- docs: clarify Result and service exception propagation (#888)
+- fix(models): preserve equal value keys across nested mapping orders (#887)
+- test: distinguish serialized and numeric input types under strict pytest collection
+  (#885)
+- chore(release): v0.12.3 (#884)
 - fix(ci): adotar gerador sem renovação agendada de cache (#883)
 - chore(release): v0.12.2 (#882)
 - perf(ci): reuse locked Mise installs across Python updates (#881)
