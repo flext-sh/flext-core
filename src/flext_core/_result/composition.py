@@ -21,13 +21,20 @@ from __future__ import annotations
 
 from abc import ABC
 from collections.abc import MutableSequence, Sequence
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p
+from flext_core import _models
+from flext_core._constants import FlextConstantsErrors
 from flext_core._result import FlextResultTransforms
 
 if TYPE_CHECKING:
+    from typing import Self
+
+
+if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from flext_core import p
 
 
 class FlextResultComposition[T](FlextResultTransforms[T], ABC):
@@ -93,7 +100,9 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
         func: Callable[[V], p.Result[U]],
         *,
         fail_fast: bool = True,
-        exceptions: tuple[type[Exception], ...] = c.CATCHABLE_RUNTIME_EXCEPTIONS,
+        exceptions: tuple[
+            type[Exception], ...
+        ] = FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS,
     ) -> p.Result[Sequence[U]]:
         """Map a result-returning callable across a sequence of items.
 
@@ -114,7 +123,7 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
                 try:
                     result = func(item)
                 except exceptions as exc:
-                    if isinstance(exc, c.EXC_CANCELLATION):
+                    if isinstance(exc, FlextConstantsErrors.EXC_CANCELLATION):
                         raise
                     return cls._failure(str(exc), exception=exc)
                 if result.failure:
@@ -127,7 +136,7 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
             try:
                 all_results.append(cls.from_result(func(item)))
             except exceptions as exc:
-                if isinstance(exc, c.EXC_CANCELLATION):
+                if isinstance(exc, FlextConstantsErrors.EXC_CANCELLATION):
                     raise
                 all_results.append(
                     cls._failure(str(exc), exception=exc),
@@ -155,23 +164,23 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
         """
         try:
             resource = factory()
-        except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
+        except FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
             return cls._failure(str(exc), exception=exc)
         result: p.Result[U]
         try:
             result = cls.from_result(op(resource))
-        except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
+        except FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
             result = cls._failure(str(exc), exception=exc)
         if cleanup:
             try:
                 cleanup(resource)
-            except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
+            except FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
                 return cls._failure(str(exc), exception=exc)
         return result
 
     @staticmethod
     def _model_error_message(error: BaseException) -> str:
-        if isinstance(error, m.ValidationError):
+        if isinstance(error, _models.FlextModelsPydantic.ValidationError):
             return str(error.errors())
         errors_fn = getattr(error, "errors", None)
         if callable(errors_fn):
@@ -183,7 +192,9 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
         cls: type[Self],
         func: Callable[PFunc, U],
         *,
-        exceptions: tuple[type[Exception], ...] = c.CATCHABLE_RUNTIME_EXCEPTIONS,
+        exceptions: tuple[
+            type[Exception], ...
+        ] = FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS,
     ) -> Callable[PFunc, p.Result[U]]:
         """Wrap a function to intercept runtime exceptions and return Result instances.
 
@@ -200,7 +211,7 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
             try:
                 return cls._create_success(func(*args, **kwargs))
             except exceptions as exc:
-                if isinstance(exc, c.EXC_CANCELLATION):
+                if isinstance(exc, FlextConstantsErrors.EXC_CANCELLATION):
                     raise
                 return cls._failure(str(exc), exception=exc)
 

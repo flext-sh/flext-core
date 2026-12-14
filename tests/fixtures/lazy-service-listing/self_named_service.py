@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r
+import flext_core
+from flext_core import h, p
 
 from .root_service import RootService
 
@@ -17,7 +18,7 @@ class RootService(RootService):
     @h.query()
     def own_op(self) -> p.Result[bool]:
         """Run the self-named service operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["RootService"]

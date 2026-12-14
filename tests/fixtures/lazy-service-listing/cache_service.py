@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import functools
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class CacheService(s[bool]):
@@ -22,7 +23,7 @@ class CacheService(s[bool]):
     @h.query()
     def plain(self) -> p.Result[bool]:
         """Run plainly."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["CacheService"]

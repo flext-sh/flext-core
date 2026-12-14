@@ -10,7 +10,7 @@ from typing import Annotated
 
 from annotated_types import Ge, Gt, Le, Len
 
-from flext_core._typings import FlextTypesPydantic
+from flext_core import _typings
 
 
 class FlextTypesAnnotateds:
@@ -18,17 +18,17 @@ class FlextTypesAnnotateds:
 
     type MessageUnion[CommandT, QueryT, EventT] = Annotated[
         CommandT | QueryT | EventT,
-        FlextTypesPydantic.Discriminator("message_type"),
+        _typings.FlextTypesPydantic.Discriminator("message_type"),
     ]
 
     type OperationResult[SuccessT, FailureT, PartialT] = Annotated[
         SuccessT | FailureT | PartialT,
-        FlextTypesPydantic.Discriminator("result_type"),
+        _typings.FlextTypesPydantic.Discriminator("result_type"),
     ]
 
     type ValidationOutcome[ValidT, InvalidT, WarningT] = Annotated[
         ValidT | InvalidT | WarningT,
-        FlextTypesPydantic.Discriminator("outcome_type"),
+        _typings.FlextTypesPydantic.Discriminator("outcome_type"),
     ]
 
     # -- string constraints --------------------------------------------------
@@ -40,7 +40,9 @@ class FlextTypesAnnotateds:
     # empty-string checks).
     type StrippedStr = Annotated[
         str,
-        FlextTypesPydantic.StringConstraints(strip_whitespace=True, min_length=1),
+        _typings.FlextTypesPydantic.StringConstraints(
+            strip_whitespace=True, min_length=1
+        ),
     ]
     type BoundedStr = Annotated[str, Len(1, 255)]
     type HostnameStr = Annotated[str, Len(1)]

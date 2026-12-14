@@ -12,9 +12,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import NoReturn
+from typing import TYPE_CHECKING
+
+import flext_infra
 
 from tests import c, d, e, m, p, r, tm, u
+
+if TYPE_CHECKING:
+    from typing import NoReturn
 
 
 class TestsFlextCoreDocumentedPatterns:
@@ -33,7 +38,7 @@ class TestsFlextCoreDocumentedPatterns:
         tm.that(second, eq=expected.value)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("seed", "transform", "expected"),
         [(1, (1).__add__, 2), (10, (3).__mul__, 30), (-5, abs, 5)],
     )
@@ -94,7 +99,7 @@ class TestsFlextCoreDocumentedPatterns:
         tm.that(result.error, eq="stopped")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "expected"),
         [(r[str].ok("flext"), 5), (r[str].fail("missing"), 0)],
     )
@@ -139,7 +144,7 @@ class TestsFlextCoreDocumentedPatterns:
         failure: p.Result[int] = r[int].fail("no value here")
 
         # Act / Assert
-        with u.Tests.raises(RuntimeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError):
             _ = failure.value
 
     @staticmethod
@@ -178,7 +183,7 @@ class TestsFlextCoreDocumentedPatterns:
         tm.that(error_data["resource_id"], eq="u-2")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_email", "expect_success", "expected_value"),
         [
             (" Ada@example.com ", True, "ada@example.com"),
@@ -239,7 +244,9 @@ class TestsFlextCoreDocumentedPatterns:
                 ) from exc
 
         # Act / Assert
-        with u.Tests.raises(e.FlextTimeoutError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.FlextTimeoutError
+        ) as raised:
             fetch_remote_profile()
 
         error = raised.value

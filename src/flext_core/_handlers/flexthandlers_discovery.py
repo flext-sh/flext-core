@@ -6,13 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableSequence, Sequence
+from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 from typing_extensions import TypeForm
 
-from flext_core import p, u
+import flext_core
+from flext_core import p
 from flext_core._handlers import FlextHandlersFactory
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -83,12 +88,14 @@ class FlextHandlersDiscovery[MessageT_contra, ResultT](
 
             """
             handlers: MutableSequence[tuple[str, p.DecoratorConfig]] = []
-            callable_adapter = u.type_adapter(TypeForm(p.ResolvedHandlerCallable))
+            callable_adapter = flext_core.u.type_adapter(
+                TypeForm(p.ResolvedHandlerCallable)
+            )
             for name in dir(target_class):
                 method = getattr(target_class, name, None)
                 if callable_adapter.validator.isinstance_python(method):
                     candidate = callable_adapter.validate_python(method)
-                    metadata = u.handler_metadata(
+                    metadata = flext_core.u.handler_metadata(
                         candidate, name=f"{target_class.__qualname__}.{name}"
                     )
                     if metadata is not None:
@@ -126,14 +133,16 @@ class FlextHandlersDiscovery[MessageT_contra, ResultT](
                     p.DecoratorConfig,
                 ]
             ] = []
-            callable_adapter = u.type_adapter(TypeForm(p.ResolvedHandlerCallable))
+            callable_adapter = flext_core.u.type_adapter(
+                TypeForm(p.ResolvedHandlerCallable)
+            )
             for name, func in vars(module).items():
                 if name.startswith(
                     "_"
                 ) or not callable_adapter.validator.isinstance_python(func):
                     continue
                 candidate = callable_adapter.validate_python(func)
-                settings = u.handler_metadata(
+                settings = flext_core.u.handler_metadata(
                     candidate, name=f"{module.__name__}.{name}"
                 )
                 if settings is None:

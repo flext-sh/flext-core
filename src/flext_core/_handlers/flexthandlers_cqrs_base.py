@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, ClassVar
 if TYPE_CHECKING:
     from pydantic import ConfigDict
 
-from flext_core import c, e, m, p, u, x
+import flext_core
+from flext_core import c, p, x
 
 
 class FlextHandlersCqrsBase[MessageT_contra, ResultT](x):
@@ -54,7 +55,7 @@ class FlextHandlersCqrsBase[MessageT_contra, ResultT](x):
         if settings is not None:
             self._config_model = settings
         else:
-            self._config_model = m.HandlerConfig(
+            self._config_model = flext_core.m.HandlerConfig(
                 handler_id=f"handler_{id(self)}",
                 handler_name=self.__class__.__name__,
             )
@@ -68,9 +69,9 @@ class FlextHandlersCqrsBase[MessageT_contra, ResultT](x):
         }
         if handler_type not in valid_handler_types:
             error_msg = c.ERR_HANDLER_INVALID_MODE.format(mode=handler_type)
-            raise e.ValidationError(error_msg)
+            raise flext_core.e.ValidationError(error_msg)
         handler_mode_literal = self._handler_type_to_literal(handler_type)
-        self._runtime_state: p.HandlerRuntimeState = u.create_runtime_state(
+        self._runtime_state: p.HandlerRuntimeState = flext_core.u.create_runtime_state(
             handler_name=self._config_model.handler_name,
             handler_mode=handler_mode_literal,
         )

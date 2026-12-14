@@ -16,12 +16,17 @@ import inspect
 import sys
 from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, Self, TypeGuard, cast, overload, override
+from typing import TYPE_CHECKING, ClassVar, Self, cast, overload, override
 
 from typing_extensions import TypeForm
 
-from flext_core import FlextContext, FlextDispatcher, FlextSettings, c, e, m, p, r, t, u
+import flext_core
+from flext_core import FlextContext, FlextSettings, m, p, t
 from flext_core._container import FlextContainerTestingOps
+
+if TYPE_CHECKING:
+    from typing import TypeGuard
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -141,17 +146,23 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
 
         """
         if not name:
-            raise e.ValidationError(c.ERR_CONTAINER_NAME_EMPTY)
-        reserved = name in c.CONTAINER_RESERVED_NAMES
+            raise flext_core.e.ValidationError(flext_core.c.ERR_CONTAINER_NAME_EMPTY)
+        reserved = name in flext_core.c.CONTAINER_RESERVED_NAMES
         if reserved != internal:
-            raise e.ValidationError(c.ERR_CONTAINER_NAME_RESERVED.format(name=name))
+            raise flext_core.e.ValidationError(
+                flext_core.c.ERR_CONTAINER_NAME_RESERVED.format(name=name)
+            )
         if not internal and name in self._registrations:
-            raise e.ValidationError(c.ERR_CONTAINER_NAME_DUPLICATE.format(name=name))
+            raise flext_core.e.ValidationError(
+                flext_core.c.ERR_CONTAINER_NAME_DUPLICATE.format(name=name)
+            )
         try:
             record = build()
         except ValueError as exc:
-            raise e.ValidationError(
-                c.ERR_CONTAINER_REGISTRATION_FAILED.format(name=name, reason=exc),
+            raise flext_core.e.ValidationError(
+                flext_core.c.ERR_CONTAINER_REGISTRATION_FAILED.format(
+                    name=name, reason=exc
+                ),
             ) from exc
         self._registrations[name] = record
         return self
@@ -219,15 +230,15 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         try:
             resolved = callable_obj()
             m.ServiceRegistration(name=name, service=resolved)
-        except c.EXC_BROAD_RUNTIME as exc:
-            return r[p.RegisterableService].from_result(
-                e.fail_operation(
+        except flext_core.c.EXC_BROAD_RUNTIME as exc:
+            return flext_core.r[p.RegisterableService].from_result(
+                flext_core.e.fail_operation(
                     f"resolve {kind}",
                     exc,
-                    result_type=r[p.RegisterableService],
+                    result_type=flext_core.r[p.RegisterableService],
                 ),
             )
-        return r[p.RegisterableService].ok(resolved)
+        return flext_core.r[p.RegisterableService].ok(resolved)
 
     @overload
     def resolve[T: p.RegisterableService](
@@ -267,11 +278,11 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         """
         match self._registrations.get(name):
             case None:
-                return r[p.RegisterableService].from_result(
-                    e.fail_not_found("service", name),
+                return flext_core.r[p.RegisterableService].from_result(
+                    flext_core.e.fail_not_found("service", name),
                 )
             case m.ServiceRegistration() as record:
-                result = r[p.RegisterableService].ok(record.service)
+                result = flext_core.r[p.RegisterableService].ok(record.service)
             case m.FactoryRegistration() as record:
                 result = self._resolve_callable(record.factory, "factory", name)
             case record:
@@ -279,12 +290,12 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         if type_cls is None or result.failure:
             return result
         if self._matches_service_type(result.value, type_cls):
-            return r[T].ok(result.value)
-        return r[T].from_result(
-            e.fail_type_mismatch(
+            return flext_core.r[T].ok(result.value)
+        return flext_core.r[T].from_result(
+            flext_core.e.fail_type_mismatch(
                 type_cls.__name__,
                 type(result.value).__name__,
-                result_type=r[T],
+                result_type=flext_core.r[T],
             ),
         )
 
@@ -306,7 +317,10 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
             Whether a public service, factory, or resource is registered.
 
         """
-        return name in self._registrations and name not in c.CONTAINER_RESERVED_NAMES
+        return (
+            name in self._registrations
+            and name not in flext_core.c.CONTAINER_RESERVED_NAMES
+        )
 
     @override
     def names(self) -> Sequence[str]:
@@ -365,40 +379,44 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         """Register core services, retaining an explicitly injected command bus."""
         core = (
             (
-                c.Directory.CONFIG,
+                flext_core.c.Directory.CONFIG,
                 partial(
                     m.ServiceRegistration,
-                    name=c.Directory.CONFIG,
+                    name=flext_core.c.Directory.CONFIG,
                     service=self._config,
                 ),
             ),
             (
-                c.ServiceName.LOGGER,
+                flext_core.c.ServiceName.LOGGER,
                 partial(
                     m.FactoryRegistration,
-                    name=c.ServiceName.LOGGER,
-                    factory=partial(u.fetch_logger, c.LOGGER_NAME_FLEXT_CORE),
+                    name=flext_core.c.ServiceName.LOGGER,
+                    factory=partial(
+                        flext_core.u.fetch_logger, flext_core.c.LOGGER_NAME_FLEXT_CORE
+                    ),
                 ),
             ),
             (
-                c.FIELD_CONTEXT,
+                flext_core.c.FIELD_CONTEXT,
                 partial(
                     m.ServiceRegistration,
-                    name=c.FIELD_CONTEXT,
+                    name=flext_core.c.FIELD_CONTEXT,
                     service=self._context,
                 ),
             ),
             (
-                c.ServiceName.COMMAND_BUS,
+                flext_core.c.ServiceName.COMMAND_BUS,
                 lambda: m.ServiceRegistration(
-                    name=c.ServiceName.COMMAND_BUS,
-                    service=dispatcher if dispatcher is not None else FlextDispatcher(),
+                    name=flext_core.c.ServiceName.COMMAND_BUS,
+                    service=dispatcher
+                    if dispatcher is not None
+                    else flext_core.FlextDispatcher(),
                 ),
             ),
         )
         for name, build in core:
             if name not in self._registrations or (
-                name == c.ServiceName.COMMAND_BUS and dispatcher is not None
+                name == flext_core.c.ServiceName.COMMAND_BUS and dispatcher is not None
             ):
                 _ = self._write(name, build, internal=True)
 
@@ -430,7 +448,7 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         if subproject:
             _ = scoped_context.set("subproject", subproject)
         inherited = {name: self._registrations[name] for name in self.names()}
-        scoped = u.create_instance(self.__class__)
+        scoped = flext_core.u.create_instance(self.__class__)
         scoped.initialize_registrations(
             registration=m.ServiceRegistrationSpec(
                 settings=settings_source,
@@ -475,11 +493,13 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
 
         """
         if not self.has(name):
-            return r[bool].from_result(
-                e.fail_not_found("service", name, result_type=r[bool]),
+            return flext_core.r[bool].from_result(
+                flext_core.e.fail_not_found(
+                    "service", name, result_type=flext_core.r[bool]
+                ),
             )
         del self._registrations[name]
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     @override
     def dispatcher(self) -> p.Result[p.Dispatcher]:
@@ -489,22 +509,22 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
             The resulting ``p.Result[p.Dispatcher]``.
 
         """
-        result = self.resolve(c.ServiceName.COMMAND_BUS)
+        result = self.resolve(flext_core.c.ServiceName.COMMAND_BUS)
         if result.failure:
-            return r[p.Dispatcher].from_result(
-                e.fail_not_found(
+            return flext_core.r[p.Dispatcher].from_result(
+                flext_core.e.fail_not_found(
                     "dispatcher",
-                    c.ServiceName.COMMAND_BUS,
-                    result_type=r[p.Dispatcher],
+                    flext_core.c.ServiceName.COMMAND_BUS,
+                    result_type=flext_core.r[p.Dispatcher],
                 ),
             )
         if isinstance(result.value, p.Dispatcher):
-            return r[p.Dispatcher].ok(result.value)
-        return r[p.Dispatcher].from_result(
-            e.fail_type_mismatch(
+            return flext_core.r[p.Dispatcher].ok(result.value)
+        return flext_core.r[p.Dispatcher].from_result(
+            flext_core.e.fail_type_mismatch(
                 "dispatcher",
-                u.type_name(result.value),
-                result_type=r[p.Dispatcher],
+                flext_core.u.type_name(result.value),
+                result_type=flext_core.r[p.Dispatcher],
             ),
         )
 
@@ -530,19 +550,19 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
             ValidationError: If neither logging policy nor an explicit logger is given.
 
         """
-        options = u.resolve_runtime_options(source)
-        settings = u.resolve_runtime_settings(options)
+        options = flext_core.u.resolve_runtime_options(source)
+        settings = flext_core.u.resolve_runtime_settings(options)
         logger = options.logger
         if logger is None:
             if not isinstance(settings, p.LoggingSettings):
                 msg = "Runtime settings must declare logging policy or inject a logger"
-                raise e.ValidationError(msg)
-            logger = u.create_module_logger(
+                raise flext_core.e.ValidationError(msg)
+            logger = flext_core.u.create_module_logger(
                 f"{type(source).__module__}.{type(source).__qualname__}",
                 runtime_settings=settings,
                 options=options.logging_options
                 if options.logging_options is not None
-                else u.logging_options(),
+                else flext_core.u.logging_options(),
             )
         context = (
             options.context if options.context is not None else FlextContext.create()
@@ -607,7 +627,9 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         module_name = caller.f_globals.get("__name__") if caller is not None else None
         module = sys.modules.get(module_name) if isinstance(module_name, str) else None
         if module is None:
-            raise e.ValidationError(c.ERR_CONTAINER_CALLER_UNRESOLVED)
+            raise flext_core.e.ValidationError(
+                flext_core.c.ERR_CONTAINER_CALLER_UNRESOLVED
+            )
         return module
 
     @staticmethod
@@ -621,8 +643,8 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         non-callable, duplicate or reserved factory raises ``e.ValidationError``.
         """
         module_symbols = vars(caller_module)
-        factory_adapter = u.type_adapter(TypeForm(p.FactoryCallable))
-        for factory_name, factory_config in u.scan_module(caller_module):
+        factory_adapter = flext_core.u.type_adapter(TypeForm(p.FactoryCallable))
+        for factory_name, factory_config in flext_core.u.scan_module(caller_module):
             impl = factory_adapter.validate_python(module_symbols[factory_name])
             _ = instance.factory(factory_config.name, impl)
 
@@ -634,10 +656,10 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         if registration.settings is not None:
             self._config = registration.settings
             _ = self._write(
-                c.Directory.CONFIG,
+                flext_core.c.Directory.CONFIG,
                 partial(
                     m.ServiceRegistration,
-                    name=c.Directory.CONFIG,
+                    name=flext_core.c.Directory.CONFIG,
                     service=self._config,
                 ),
                 internal=True,
@@ -648,10 +670,10 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         if registration.context is not None:
             self._context = registration.context
             _ = self._write(
-                c.FIELD_CONTEXT,
+                flext_core.c.FIELD_CONTEXT,
                 partial(
                     m.ServiceRegistration,
-                    name=c.FIELD_CONTEXT,
+                    name=flext_core.c.FIELD_CONTEXT,
                     service=self._context,
                 ),
                 internal=True,

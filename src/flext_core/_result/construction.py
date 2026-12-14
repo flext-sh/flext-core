@@ -19,14 +19,20 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Never, Self
+from typing import TYPE_CHECKING, Never
 
-from flext_core import c, p, t
-from flext_core._result import FlextResultBase, FlextResultBehavior
-from flext_core._utilities import FlextUtilitiesMetadata
+import flext_core
+from flext_core import _constants, _result, _utilities
+from flext_core._result import FlextResultBehavior
+
+if TYPE_CHECKING:
+    from typing import Self
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from flext_core import p, t
 
 
 class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
@@ -124,7 +130,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         if source.success:
-            msg = c.ERR_RESULT_FAILURE_REQUIRED
+            msg = _constants.FlextConstantsErrors.ERR_RESULT_FAILURE_REQUIRED
             raise ValueError(msg)
         return cls.fail(
             cls.require_error(source),
@@ -154,7 +160,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             The resulting ``frozenset[str]``.
 
         """
-        excluded: set[str] = set(c.SENSITIVE_ERROR_DATA_KEYS)
+        excluded: set[str] = set(flext_core.c.SENSITIVE_ERROR_DATA_KEYS)
         if exception is not None:
             class_excluded = getattr(type(exception), "excluded_context_keys", None)
             if class_excluded:
@@ -170,14 +176,16 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             return None
         payload: t.JsonDict | None = None
         metadata = getattr(exception, "metadata", None)
-        raw_attributes = getattr(metadata, c.FIELD_ATTRIBUTES, None)
+        raw_attributes = getattr(metadata, flext_core.c.FIELD_ATTRIBUTES, None)
         if raw_attributes is not None:
             payload = cls.validate_error_data(raw_attributes)
-        correlation_id = getattr(exception, c.ContextKey.CORRELATION_ID, None)
+        correlation_id = getattr(
+            exception, flext_core.c.ContextKey.CORRELATION_ID, None
+        )
         if isinstance(correlation_id, str) and correlation_id:
             if payload is None:
                 payload = {}
-            payload[c.ContextKey.CORRELATION_ID] = correlation_id
+            payload[flext_core.c.ContextKey.CORRELATION_ID] = correlation_id
         return payload or None
 
     @classmethod
@@ -240,7 +248,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             if value is None:
                 return cls._failure("Callable returned None", error_code=error_code)
             return cls._create_success(value)
-        except c.EXC_BROAD_RUNTIME as exc:
+        except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
             return cls._failure(str(exc), error_code=error_code, exception=exc)
 
     @classmethod
@@ -262,7 +270,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         if payload is None:
             return None
         redacted_keys = cls._redacted_error_data_keys(exception)
-        filtered = FlextUtilitiesMetadata.redact_metadata(
+        filtered = _utilities.FlextUtilitiesMetadata.redact_metadata(
             payload,
             keys=tuple(redacted_keys),
         )
@@ -379,7 +387,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         try:
             validated: ModelT = model.model_validate(data)
             return cls._create_success(validated)
-        except c.EXC_ATTR_RUNTIME_VALIDATION as exc:
+        except _constants.FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
             return cls._failure(str(exc), exception=exc)
 
     @staticmethod
@@ -395,7 +403,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             bool: True if ``obj`` is a successful ``FlextResultBase`` instance.
 
         """
-        return isinstance(obj, FlextResultBase) and obj.success
+        return isinstance(obj, _result.FlextResultBase) and obj.success
 
     @staticmethod
     def failed_result(
@@ -410,7 +418,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             bool: True if ``obj`` is a failed ``FlextResultBase`` instance.
 
         """
-        return isinstance(obj, FlextResultBase) and not obj.success
+        return isinstance(obj, _result.FlextResultBase) and not obj.success
 
 
 __all__: list[str] = ["FlextResultConstruction"]

@@ -17,7 +17,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from tests import FlextContext, c, m, p, t, tm, u, x
+import flext_infra
+
+from tests import FlextContext, c, m, p, t, tm, x
 
 
 class TestsFlextMixins:
@@ -114,7 +116,10 @@ class TestsFlextMixins:
         service = self._service()
         boom = ValueError("boom")
 
-        with u.Tests.raises(ValueError, match="boom"), service.track("fail"):
+        with (
+            flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"),
+            service.track("fail"),
+        ):
             raise boom
 
     def test_track_recovers_after_failed_operation(self) -> None:
@@ -122,7 +127,10 @@ class TestsFlextMixins:
         service = self._service()
         boom = ValueError("boom")
 
-        with u.Tests.raises(ValueError, match="boom"), service.track("op"):
+        with (
+            flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"),
+            service.track("op"),
+        ):
             raise boom
         with service.track("op") as metrics:
             recovered = metrics["operation_count"]
@@ -155,7 +163,7 @@ class TestsFlextMixins:
         tm.that(service.options.label, eq=expected)
         tm.that(service.model_dump()["options"], eq=service.options.model_dump())
         tm.that(service.settings, is_=p.Settings)
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             ComposedService.model_validate({"options": {"label": []}})
         tm.rejects_assignment(
             service.options,
@@ -173,7 +181,7 @@ class TestsFlextMixins:
 
         tm.that(service.settings_overrides, eq=overrides)
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("field_name", "bad_value"),
         [("settings_overrides", "not-a-mapping"), ("settings_type", str)],
     )
@@ -183,7 +191,7 @@ class TestsFlextMixins:
         bad_value: p.GuardInput,
     ) -> None:
         """Test constructor rejects invalid bootstrap value."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             self._Service.model_validate({field_name: bad_value})
 
     @staticmethod

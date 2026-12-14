@@ -12,7 +12,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import c, m, t, tm, u
+import flext_infra
+
+from tests import m, t, tm
 
 
 class TestsFlextCoreModelsContainer:
@@ -40,7 +42,7 @@ class TestsFlextCoreModelsContainer:
     def test_config_map_rejects_non_mapping_root() -> None:
         # Pydantic ValidationError subclasses ValueError.
         """Test config map rejects non mapping root."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ConfigMap.model_validate(["not", "a", "mapping"])
 
     # ------------------------------------------------------------------ #
@@ -57,11 +59,11 @@ class TestsFlextCoreModelsContainer:
     def test_config_map_getitem_missing_key_raises() -> None:
         """Test config map getitem missing key raises."""
         cfg = m.ConfigMap(root={"a": 1})
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             _ = cfg["absent"]
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("key", "default", "expected"),
         [("a", None, 1), ("absent", None, None), ("absent", 99, 99)],
     )
@@ -75,7 +77,7 @@ class TestsFlextCoreModelsContainer:
         tm.that(cfg.get(key, default), eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("key", "present"),
         [("a", True), ("b", True), ("missing", False)],
     )
@@ -94,7 +96,9 @@ class TestsFlextCoreModelsContainer:
         tm.that(len(m.ConfigMap(root={"a": 1, "b": 2, "c": 3})), eq=3)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(("root", "truthy"), [({}, False), ({"a": 1}, True)])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("root", "truthy"), [({}, False), ({"a": 1}, True)]
+    )
     def test_config_map_bool_reflects_emptiness(
         root: t.UserOverridesMapping,
         *,
@@ -219,7 +223,9 @@ class TestsFlextCoreContainerSerialization:
         tm.that(len(m.ObjectList(root=["a", 1])), eq=2)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(("root", "truthy"), [([], False), (["a"], True)])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("root", "truthy"), [([], False), (["a"], True)]
+    )
     def test_object_list_bool_reflects_emptiness(
         root: list[t.JsonPayload],
         *,
@@ -237,5 +243,5 @@ class TestsFlextCoreContainerSerialization:
     @staticmethod
     def test_object_list_rejects_non_sequence_root() -> None:
         """Test object list rejects non sequence root."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ObjectList.model_validate({"root": 12345})

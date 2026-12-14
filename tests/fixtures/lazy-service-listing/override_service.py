@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import override
 
-from flext_core import h, p, r
+import flext_core
+from flext_core import h, p
 
 from .root_service import RootService
 
@@ -20,7 +21,7 @@ class OverrideService(RootService):
     @h.query()
     def root_op(self) -> p.Result[bool]:
         """Run the overriding operation."""
-        return r[bool].ok(value=False)
+        return flext_core.r[bool].ok(value=False)
 
 
 __all__: list[str] = ["OverrideService"]

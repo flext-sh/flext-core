@@ -7,10 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated, override
+from typing import TYPE_CHECKING, Annotated, override
 
-from examples import ExamplesFlextShared, m, p, r, s, t
-from flext_core import FlextContainer
+import examples
+import flext_core
+from examples import ExamplesFlextShared, m, p, s
+
+if TYPE_CHECKING:
+    from examples import t
 
 
 class ExamplesFlextEchoService(s[str]):
@@ -31,8 +35,8 @@ class ExamplesFlextEchoService(s[str]):
     def execute(self) -> p.Result[str]:
         validation = self.validate_business_rules()
         if validation.failure:
-            return r[str].from_failure(validation)
-        return r[str].ok(f"echo:{self.payload.text}")
+            return examples.r[str].from_failure(validation)
+        return examples.r[str].ok(f"echo:{self.payload.text}")
 
     def service_info(self) -> t.JsonMapping:
         """Provide ``service_info``.
@@ -61,8 +65,8 @@ class ExamplesFlextEchoService(s[str]):
 
         """
         if self.rule_error:
-            return r[bool].fail(self.rule_error)
-        return r[bool].ok(value=True)
+            return examples.r[bool].fail(self.rule_error)
+        return examples.r[bool].ok(value=True)
 
 
 class ExampleService:
@@ -95,7 +99,7 @@ class _ExampleServiceGolden(ExamplesFlextShared):
         self.section("service_core_api")
         execute_result = service.execute()
         failed_validation = validation_failure.validate_business_rules()
-        service_runtime = FlextContainer.build_service_runtime(service)
+        service_runtime = flext_core.FlextContainer.build_service_runtime(service)
         self.audit_check("execute.unwrap", execute_result.unwrap_or(""))
         self.audit_check(
             "execute.unwrap.matches",
@@ -121,8 +125,8 @@ class _ExampleServiceGolden(ExamplesFlextShared):
         self.audit_check("valid.override", validation_failure.valid())
 
         self.section("runtime_creation_and_serialization")
-        runtime_default = FlextContainer.build_service_runtime(service)
-        runtime_with_override = FlextContainer.build_service_runtime(
+        runtime_default = flext_core.FlextContainer.build_service_runtime(service)
+        runtime_with_override = flext_core.FlextContainer.build_service_runtime(
             m.RuntimeBootstrapOptions(context=runtime_default.context),
         )
         info = service.service_info()

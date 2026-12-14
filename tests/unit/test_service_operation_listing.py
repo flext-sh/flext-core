@@ -10,7 +10,9 @@ import importlib
 import sys
 from typing import TYPE_CHECKING
 
-from tests import c, tm, u
+import flext_infra
+
+from tests import tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,7 +47,7 @@ class TestsFlextCoreServiceOperationListing:
             tm.that(listing[2].summary, eq="Report readiness.")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("module", "service", "names"),
         [
             ("alias_op_service", "AliasOpService", ["run_report"]),

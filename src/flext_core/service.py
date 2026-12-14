@@ -41,9 +41,13 @@ from __future__ import annotations
 import threading
 from collections.abc import MutableSequence
 from types import NoneType, UnionType
-from typing import ClassVar, Self, Unpack, get_args, get_origin, is_protocol, override
+from typing import TYPE_CHECKING, ClassVar, get_args, get_origin, is_protocol, override
 
-from flext_core import c, m, p, t, x
+import flext_core
+from flext_core import m, p, t, x
+
+if TYPE_CHECKING:
+    from typing import Self, Unpack
 
 
 class FlextService[TDomainResult = p.Base](x):
@@ -94,7 +98,7 @@ class FlextService[TDomainResult = p.Base](x):
                 if is_protocol(origin) and not getattr(
                     origin, "_is_runtime_protocol", False
                 ):
-                    msg = c.ERR_SERVICE_PORT_TYPE.format(
+                    msg = flext_core.c.ERR_SERVICE_PORT_TYPE.format(
                         service=cls.__name__,
                         field=name,
                         port_type=member,

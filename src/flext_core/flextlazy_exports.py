@@ -9,9 +9,9 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping, Sequence
 from types import ModuleType
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-from flext_core.flextlazy_bootstrap import FlextLazyBootstrap, FlextLazyForward
+from flext_core.flextlazy_bootstrap import FlextLazyBootstrap
 
 if TYPE_CHECKING:
     from flext_core import t
@@ -32,14 +32,14 @@ class FlextLazyExports(FlextLazyBootstrap):
         module_globals: t.ModuleGlobals,
         module_name: str,
     ) -> t.ModuleGlobalValue:
-        """Resolve one lazy symbol and cache it.
+        """Resolve a declared export and cache only the completed value.
 
         Returns:
-            The resulting ``t.ModuleGlobalValue``.
+            The value exported by the declared module.
 
         Raises:
-            AttributeError: If module.
-            ImportError: If lazy import of.
+            AttributeError: If the export or its target attribute is absent.
+            ImportError: If loading the owner fails during attribute resolution.
 
         """
         declared = lazy_imports.get(name)
@@ -47,49 +47,15 @@ class FlextLazyExports(FlextLazyBootstrap):
             msg = f"module {module_name!r} has no attribute {name!r}"
             raise AttributeError(msg)
         entry = self._norm_entry(module_name, name, declared)
-        module_path, attr = (entry, name) if isinstance(entry, str) else entry
-
+        path, attribute = (entry, name) if isinstance(entry, str) else entry
         try:
-            mod = self.load(module_path)
+            module = self.load(path)
         except AttributeError as exc:
-            # CPython's from-import swallows an AttributeError escaping a module
-            # __getattr__ together with its cause; a target module that fails
-            # to execute is a defect, never a missing name, so it fails loud.
-            msg = (
-                f"lazy import of {module_path!r} for {name!r} in {module_name!r} failed"
-            )
-            raise ImportError(msg, name=module_path) from exc
-        self._cleanup_child(module_name, module_path, lazy_imports)
-        forwarding = isinstance(mod, FlextLazyForward)
-        if not attr:
-            if not forwarding and not self._module_is_initializing(mod):
-                module_globals[name] = mod
-            return mod
-
-        try:
-            value: t.ModuleGlobalValue = getattr(mod, attr)
-        except AttributeError as exc:
-            if isinstance(entry, str) and module_path.rsplit(".", 1)[-1] == name:
-                if self._module_is_initializing(mod):
-                    # The module that would serve the attribute is still
-                    # executing: never publish it in place of the value.
-                    return cast(
-                        "t.ModuleGlobalValue",
-                        FlextLazyForward(module_path, (attr,)),
-                    )
-                module_globals[name] = mod
-                return mod
-            if forwarding or self._module_is_initializing(mod):
-                # A circular read: forward it to the finished module.
-                return cast(
-                    "t.ModuleGlobalValue",
-                    FlextLazyForward(module_path, (attr,)),
-                )
-            msg = f"module {module_path!r} has no attribute {attr!r}"
-            raise AttributeError(msg) from exc
-
-        # A forwarder is never cached: the finished module serves the value.
-        if not forwarding and not self._module_is_initializing(mod):
+            msg = f"lazy import of {path!r} for {name!r} in {module_name!r} failed"
+            raise ImportError(msg, name=path) from exc
+        self._cleanup_child(module_name, path, lazy_imports)
+        value: t.ModuleGlobalValue = getattr(module, attribute) if attribute else module
+        if not self._module_is_initializing(module):
             module_globals[name] = value
         return value
 

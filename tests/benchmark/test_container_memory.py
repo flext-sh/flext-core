@@ -17,7 +17,9 @@ import gc
 import tracemalloc
 from typing import TYPE_CHECKING
 
-from tests import FlextContainer, c, tm
+import flext_infra
+
+from tests import FlextContainer, tm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,7 +44,7 @@ class TestsFlextContainerMemory:
     """Memory usage benchmarks for container operations."""
 
     @staticmethod
-    @c.Tests.MARK.benchmark
+    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_with_services() -> None:
         """Benchmark memory usage with registered services."""
         container = FlextContainer.shared()
@@ -64,7 +66,7 @@ class TestsFlextContainerMemory:
         )
 
     @staticmethod
-    @c.Tests.MARK.benchmark
+    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_with_factories() -> None:
         """Benchmark memory usage with registered factories."""
         container = FlextContainer.shared()
@@ -96,7 +98,7 @@ class TestsFlextContainerMemory:
         )
 
     @staticmethod
-    @c.Tests.MARK.benchmark
+    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_leak_detection() -> None:
         """Detect potential memory leaks in resource lifecycle."""
         gc.collect()

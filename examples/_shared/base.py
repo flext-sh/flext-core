@@ -8,12 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import string
-from collections.abc import MutableSequence
 from datetime import datetime
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from examples import m, p, r
+import examples
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from typing import ClassVar
+
+    from examples import p
 
 
 class ExamplesFlextSharedBase:
@@ -42,7 +47,7 @@ class ExamplesFlextSharedBase:
 
     def exercise(self) -> None:
         """Override in subclasses to exercise the target with instance state."""
-        msg = m.Examples.ErrorMessages.EXERCISE_NOT_IMPLEMENTED
+        msg = examples.m.Examples.ErrorMessages.EXERCISE_NOT_IMPLEMENTED
         error = NotImplementedError(msg)
         error.add_note(f"Example harness: {self.caller_file}")
         raise error
@@ -63,7 +68,7 @@ class ExamplesFlextSharedBase:
             A ConfigMap with ``n`` random string keys to int values.
 
         """
-        return m.ConfigMap(
+        return examples.m.ConfigMap(
             root={self.rand_str(4): self.rand_int(0, 100) for _ in range(n)},
         )
 
@@ -116,7 +121,7 @@ class ExamplesFlextSharedBase:
         """
         if v is None:
             return "None"
-        if isinstance(v, r):
+        if isinstance(v, examples.r):
             return "Result"
         value_type = type(v)
         result: str

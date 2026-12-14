@@ -7,18 +7,23 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
+import flext_core
+from flext_core import t
 from flext_core._utilities import FlextUtilitiesPydantic
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextExceptionsTemplate:
     """Template rendering helpers for exception and result messages."""
 
-    type TemplateValues = Mapping[str, t.JsonPayload | None] | m.ConfigMap
+    type TemplateValues = Mapping[str, t.JsonPayload | None] | flext_core.m.ConfigMap
 
     @staticmethod
-    def template_values(
+    def _template_values(
         params: p.BaseModel | None,
         values: FlextExceptionsTemplate.TemplateValues,
     ) -> p.ConfigMap:
@@ -33,7 +38,7 @@ class FlextExceptionsTemplate:
             if params is not None
             else {}
         )
-        if isinstance(params, m.BaseModel):
+        if isinstance(params, flext_core.m.BaseModel):
             payload |= {
                 f"{field_name}_description": field_help
                 for field_name, field_info in type(params).model_fields.items()
@@ -48,7 +53,7 @@ class FlextExceptionsTemplate:
             for key, value in values.items()
             if value is not None
         }
-        return m.ConfigMap.model_validate(payload)
+        return flext_core.m.ConfigMap.model_validate(payload)
 
     @staticmethod
     def render_template(
@@ -68,13 +73,15 @@ class FlextExceptionsTemplate:
             ValueError: If a ``KeyError`` is caught.
 
         """
-        payload = FlextExceptionsTemplate.template_values(params, values)
+        payload = FlextExceptionsTemplate._template_values(params, values)
         try:
             return template.format_map(dict(payload))
         except KeyError as exc:
             missing_key = str(exc).strip("'")
             raise ValueError(
-                c.ERR_TEMPLATE_MISSING_VALUE.format(key=missing_key, template=template),
+                flext_core.c.ERR_TEMPLATE_MISSING_VALUE.format(
+                    key=missing_key, template=template
+                ),
             ) from exc
 
     @staticmethod
@@ -88,7 +95,7 @@ class FlextExceptionsTemplate:
             The resulting ``m.ConfigMap | None``.
 
         """
-        payload = FlextExceptionsTemplate.template_values(params, values)
+        payload = FlextExceptionsTemplate._template_values(params, values)
         return payload or None
 
 

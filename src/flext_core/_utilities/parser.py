@@ -11,14 +11,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import MutableSequence
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from flext_core import c, p, r, t
-from flext_core._utilities import (
-    FlextUtilitiesGuardsTypeModel,
-    FlextUtilitiesParserTargets,
-)
+import flext_core
+from flext_core import _utilities, p, r, t
+from flext_core._utilities import FlextUtilitiesParserTargets
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextUtilitiesParser(FlextUtilitiesParserTargets):
@@ -60,7 +62,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
             default_result_initial: p.Result[T] = (
                 FlextUtilitiesParser._parse_with_default(
                     opts,
-                    c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
+                    flext_core.c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
                 )
             )
             resolved_value = default_result_initial.unwrap()
@@ -83,7 +85,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
                         if enum_result.failure
                         else enum_result.value
                     )
-                case tgt if FlextUtilitiesGuardsTypeModel.model_type(tgt):
+                case tgt if _utilities.FlextUtilitiesGuardsTypeModel.model_type(tgt):
                     model_result: p.Result[T] = FlextUtilitiesParser._parse_try_model(
                         value,
                         target,
@@ -109,7 +111,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
                         if prim is not None
                         else FlextUtilitiesParser._parse_with_default(
                             opts,
-                            c.ERR_PARSER_PARSE_FAILED_FOR_TARGET.format(
+                            flext_core.c.ERR_PARSER_PARSE_FAILED_FOR_TARGET.format(
                                 field_prefix=fp,
                                 value=value,
                                 target_name=target.__name__,

@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r
+import flext_core
+from flext_core import h, p
 
 from .root_service import RootService
 
@@ -17,12 +18,12 @@ class ClassmethodChild(RootService):
     @classmethod
     def root_op(cls) -> p.Result[bool]:
         """Run the operation on the class."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     @h.query()
     def child_op(self) -> p.Result[bool]:
         """Run the child operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["ClassmethodChild"]

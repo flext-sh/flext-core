@@ -6,14 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import FlextSettings, m, p
+import flext_core
+from flext_core import p
 
 if TYPE_CHECKING:
-    from flext_core._utilities._logging.async_writer import (
-        FlextUtilitiesLoggingAsyncWriter,
-    )
+    from typing import ClassVar
+
+
+if TYPE_CHECKING:
+    from flext_core._utilities._logging import FlextUtilitiesLoggingAsyncWriter
 
 
 class FlextUtilitiesLoggingState:
@@ -61,13 +64,17 @@ class FlextUtilitiesLoggingState:
     def logging_settings(cls) -> p.LoggingSettings:
         """Return the elected application provider, or the actual Core settings."""
         selected = FlextUtilitiesLoggingState.current().runtime_settings
-        return selected if selected is not None else FlextSettings.fetch_global()
+        return (
+            selected
+            if selected is not None
+            else flext_core.FlextSettings.fetch_global()
+        )
 
     @classmethod
     def logging_options(cls) -> p.StructlogOptions:
         """Return the active composition for scoped lifecycle restoration."""
         selected = FlextUtilitiesLoggingState.current().options
-        return selected if selected is not None else m.StructlogOptions()
+        return selected if selected is not None else flext_core.m.StructlogOptions()
 
 
 __all__: list[str] = ["FlextUtilitiesLoggingState"]

@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import h, p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class ShadowBase(s[bool]):
@@ -15,12 +16,12 @@ class ShadowBase(s[bool]):
     @h.query()
     def status(self) -> p.Result[bool]:
         """Report readiness."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     @h.query()
     def kept(self) -> p.Result[bool]:
         """Stay an operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["ShadowBase"]

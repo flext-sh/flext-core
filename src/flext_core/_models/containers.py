@@ -17,11 +17,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping
+from collections.abc import MutableMapping
 from typing import TYPE_CHECKING, Annotated
 
 from flext_core import t
 from flext_core._models import FlextModelsPydantic
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
 
 if TYPE_CHECKING:
     from collections.abc import ItemsView, KeysView, ValuesView
