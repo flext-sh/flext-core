@@ -29,8 +29,7 @@ from typing import (
 from pydantic import BaseModel
 
 import flext_core
-from flext_core import m, p, t
-from flext_core._utilities import FlextUtilitiesModelRuntime
+from flext_core import _utilities, p, t
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -48,7 +47,7 @@ class FlextUtilitiesDiscovery:
         if func is None or not callable(func):
             return None
         config_raw = vars(func).get(flext_core.c.FACTORY_ATTR)
-        if not isinstance(config_raw, m.FactoryDecoratorConfig):
+        if not isinstance(config_raw, flext_core.m.FactoryDecoratorConfig):
             return None
         return config_raw
 
@@ -140,7 +139,7 @@ class FlextUtilitiesDiscovery:
             and member.__module__ == defining.__module__
             and member.__qualname__ == f"{defining.__qualname__}.{name}"
             and (
-                metadata := FlextUtilitiesModelRuntime.handler_metadata(
+                metadata := _utilities.FlextUtilitiesModelRuntime.handler_metadata(
                     member,
                     name=f"{member.__module__}.{service_type.__qualname__}.{name}",
                 )
@@ -190,7 +189,7 @@ class FlextUtilitiesDiscovery:
             )
             raise TypeError(msg)
         return tuple(
-            m.ServiceOperationListing(
+            flext_core.m.ServiceOperationListing(
                 name=operation.name,
                 public_name=operation.public_name,
                 summary=operation.summary,
@@ -266,7 +265,7 @@ class FlextUtilitiesDiscovery:
             where,
             signature,
         )
-        return m.ServiceOperation(
+        return flext_core.m.ServiceOperation(
             name=name,
             public_name=name.replace("_", "-"),
             summary=doc.strip().splitlines()[0],

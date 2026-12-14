@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import cast
 
 import flext_core
-from flext_core import _utilities, p, r, t
+from flext_core import _utilities, p, t
 
 
 class FlextUtilitiesDispatcherExecute:
@@ -24,7 +24,7 @@ class FlextUtilitiesDispatcherExecute:
     @staticmethod
     def _adapt_dispatcher_output(
         raw_output: t.JsonPayload | p.Result[t.JsonPayload] | None,
-        dispatch_result: type[r[t.JsonPayload]],
+        dispatch_result: type[flext_core.r[t.JsonPayload]],
     ) -> p.Result[t.JsonPayload]:
         result: p.Result[t.JsonPayload]
         if raw_output is None:
@@ -66,9 +66,9 @@ class FlextUtilitiesDispatcherExecute:
     @staticmethod
     def _normalize_dispatcher_output(
         raw_candidate: t.JsonPayload | p.ResultView[t.JsonPayload] | None,
-        dispatch_result: type[r[t.JsonPayload]],
+        dispatch_result: type[flext_core.r[t.JsonPayload]],
     ) -> t.JsonPayload | p.Result[t.JsonPayload] | None:
-        if isinstance(raw_candidate, r):
+        if isinstance(raw_candidate, flext_core.r):
             return cast("p.Result[t.JsonPayload]", raw_candidate)
         if raw_candidate is None:
             return None
@@ -89,7 +89,7 @@ class FlextUtilitiesDispatcherExecute:
     @staticmethod
     def _from_result_view(
         view: p.ResultView[t.JsonPayload],
-        dispatch_result: type[r[t.JsonPayload]],
+        dispatch_result: type[flext_core.r[t.JsonPayload]],
     ) -> t.JsonPayload | p.Result[t.JsonPayload]:
         """Adapt one ResultView outcome into the dispatcher result type.
 
@@ -128,7 +128,7 @@ class FlextUtilitiesDispatcherExecute:
             The resulting ``p.Result[t.JsonPayload]``.
 
         """
-        dispatch_result = r[t.JsonPayload]
+        dispatch_result = flext_core.r[t.JsonPayload]
         try:
             raw_candidate = resolved_handler(message)
             raw_output = FlextUtilitiesDispatcherExecute._normalize_dispatcher_output(

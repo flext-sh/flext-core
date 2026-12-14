@@ -14,7 +14,7 @@ from typing import get_args, get_origin, get_type_hints
 from pydantic import BaseModel
 
 import flext_core
-from flext_core import c, p, t
+from flext_core import p, t
 
 
 class FlextUtilitiesChecker:
@@ -97,7 +97,7 @@ class FlextUtilitiesChecker:
             hint = type_hints[param_name]
             if hint is None:
                 return flext_core.r[t.TypeHintSpecifier].fail(
-                    c.ERR_CHECKER_TYPE_HINT_NONE
+                    flext_core.c.ERR_CHECKER_TYPE_HINT_NONE
                 )
             return flext_core.r[t.TypeHintSpecifier].ok(
                 hint if isinstance(hint, (str, type)) else str(hint),
@@ -105,7 +105,7 @@ class FlextUtilitiesChecker:
         annotation = parameter.annotation
         if annotation is inspect.Signature.empty:
             return flext_core.r[t.TypeHintSpecifier].fail(
-                c.ERR_CHECKER_NO_ANNOTATION_OR_TYPE_HINT,
+                flext_core.c.ERR_CHECKER_NO_ANNOTATION_OR_TYPE_HINT,
             )
         return flext_core.r[t.TypeHintSpecifier].ok(
             annotation if isinstance(annotation, (str, type)) else str(annotation),
@@ -124,9 +124,9 @@ class FlextUtilitiesChecker:
         """
         try:
             return flext_core.r[inspect.Signature].ok(inspect.signature(handle_method))
-        except c.EXC_TYPE_VALIDATION:
+        except flext_core.c.EXC_TYPE_VALIDATION:
             return flext_core.r[inspect.Signature].fail(
-                c.ERR_CHECKER_INVALID_HANDLE_METHOD_SIGNATURE,
+                flext_core.c.ERR_CHECKER_INVALID_HANDLE_METHOD_SIGNATURE,
             )
 
     @classmethod
@@ -283,7 +283,8 @@ class FlextUtilitiesChecker:
             args[0]
             for base in generic_bases
             if (origin := get_origin(base)) is not None
-            if getattr(origin, "__name__", "") in c.CHECKER_HANDLER_ORIGIN_NAMES
+            if getattr(origin, "__name__", "")
+            in flext_core.c.CHECKER_HANDLER_ORIGIN_NAMES
             if (args := get_args(base))
         ]
         if message_types:
@@ -304,7 +305,10 @@ class FlextUtilitiesChecker:
             if not isinstance(metadata, Mapping):
                 continue
             origin = metadata.get("origin")
-            if getattr(origin, "__name__", "") not in c.CHECKER_HANDLER_ORIGIN_NAMES:
+            if (
+                getattr(origin, "__name__", "")
+                not in flext_core.c.CHECKER_HANDLER_ORIGIN_NAMES
+            ):
                 continue
             args = metadata.get("args")
             if isinstance(args, tuple) and args:
@@ -322,18 +326,18 @@ class FlextUtilitiesChecker:
             The resulting ``p.Result[t.TypeHintSpecifier]``.
 
         """
-        if not hasattr(handler_class, c.MethodName.HANDLE):
+        if not hasattr(handler_class, flext_core.c.MethodName.HANDLE):
             return flext_core.r[t.TypeHintSpecifier].fail(
-                c.ERR_CHECKER_HANDLER_NO_HANDLE_METHOD
+                flext_core.c.ERR_CHECKER_HANDLER_NO_HANDLE_METHOD
             )
         handle_method_raw: p.GuardInput | None = getattr(
             handler_class,
-            c.MethodName.HANDLE,
+            flext_core.c.MethodName.HANDLE,
             None,
         )
         if not isinstance(handle_method_raw, FunctionType | MethodType):
             return flext_core.r[t.TypeHintSpecifier].fail(
-                c.ERR_CHECKER_HANDLER_HANDLE_NOT_CALLABLE,
+                flext_core.c.ERR_CHECKER_HANDLER_HANDLE_NOT_CALLABLE,
             )
         handle_method = handle_method_raw
         signature_result = cls._get_method_signature(handle_method)
@@ -342,11 +346,11 @@ class FlextUtilitiesChecker:
         signature = signature_result.unwrap()
         type_hints = cls._get_type_hints_safe(handle_method, handler_class)
         for name, parameter in signature.parameters.items():
-            if name == c.FRAME_SELF_KEY:
+            if name == flext_core.c.FRAME_SELF_KEY:
                 continue
             return cls._extract_message_type_from_parameter(parameter, type_hints, name)
         return flext_core.r[t.TypeHintSpecifier].fail(
-            c.ERR_CHECKER_NO_MESSAGE_PARAMETER
+            flext_core.c.ERR_CHECKER_NO_MESSAGE_PARAMETER
         )
 
     @classmethod

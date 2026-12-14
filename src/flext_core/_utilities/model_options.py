@@ -11,7 +11,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import flext_core
-from flext_core import p
 
 
 class FlextUtilitiesModelOptions:
@@ -20,11 +19,11 @@ class FlextUtilitiesModelOptions:
     @classmethod
     def resolve_runtime_options(
         cls,
-        source: p.RuntimeBootstrapProvider
-        | p.RuntimeBootstrapOptions
-        | p.MixinsInfrastructure
+        source: flext_core.p.RuntimeBootstrapProvider
+        | flext_core.p.RuntimeBootstrapOptions
+        | flext_core.p.MixinsInfrastructure
         | None = None,
-    ) -> p.RuntimeBootstrapOptions:
+    ) -> flext_core.p.RuntimeBootstrapOptions:
         """Resolve the runtime options an options model or a component declares.
 
         A component contributes the options its service base declares through
@@ -45,13 +44,13 @@ class FlextUtilitiesModelOptions:
                 return flext_core.m.RuntimeBootstrapOptions()
             case flext_core.m.RuntimeBootstrapOptions():
                 return source
-            case p.MixinsInfrastructure():
+            case flext_core.p.MixinsInfrastructure():
                 declared = (
                     flext_core.m.RuntimeBootstrapOptions.model_validate(
                         source.runtime_bootstrap_options(),
                         from_attributes=True,
                     )
-                    if isinstance(source, p.RuntimeBootstrapProvider)
+                    if isinstance(source, flext_core.p.RuntimeBootstrapProvider)
                     else flext_core.m.RuntimeBootstrapOptions()
                 )
                 seeds = flext_core.m.RuntimeBootstrapOptions(

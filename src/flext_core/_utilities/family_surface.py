@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import flext_core
-from flext_core import _utilities, c
+from flext_core import _utilities
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -55,9 +55,9 @@ class FlextUtilitiesFamilySurface:
 
         """
         return distribution_name.startswith(
-            c.NAMESPACE_FAMILY_PREFIX,
+            flext_core.c.NAMESPACE_FAMILY_PREFIX,
         ) or any(
-            requirement.startswith(c.NAMESPACE_FAMILY_PREFIX)
+            requirement.startswith(flext_core.c.NAMESPACE_FAMILY_PREFIX)
             for requirement in requirement_names
         )
 
@@ -160,11 +160,11 @@ class FlextUtilitiesFamilySurface:
                 frozenset(published),
                 MappingProxyType(dict(normalized)),
             ))
-        if len(snapshot) < c.FAMILY_SURFACE_MIN_PUBLISHED:
+        if len(snapshot) < flext_core.c.FAMILY_SURFACE_MIN_PUBLISHED:
             msg = (
                 "family-surface derivation found no distribution publishing "
                 "the lazy export contract under prefix "
-                f"{c.NAMESPACE_FAMILY_PREFIX!r} or a "
+                f"{flext_core.c.NAMESPACE_FAMILY_PREFIX!r} or a "
                 "requirement edge to it"
             )
             raise RuntimeError(msg)
@@ -185,7 +185,9 @@ class FlextUtilitiesFamilySurface:
             The resulting ``Mapping[str, tuple[str, ...]]``.
 
         """
-        declaration = tuple(name[0].lower() for name in c.NAMESPACE_LAYER_NAMES)
+        declaration = tuple(
+            name[0].lower() for name in flext_core.c.NAMESPACE_LAYER_NAMES
+        )
         owners = {
             name: tuple(alias for alias in declaration if alias in published)
             for name, published, _ in (FlextUtilitiesFamilySurface._surface_snapshot())

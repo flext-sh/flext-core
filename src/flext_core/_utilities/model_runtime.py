@@ -12,7 +12,7 @@ from typing import Annotated, ClassVar
 from warnings import deprecated
 
 import flext_core
-from flext_core import _utilities, m, p
+from flext_core import _utilities, m
 from flext_core._utilities import FlextUtilitiesModelOptions
 
 
@@ -42,8 +42,8 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
 
     @staticmethod
     def registry_same_value(
-        previous: p.RegisterableService | p.DispatchableHandler,
-        candidate: p.RegisterableService | p.DispatchableHandler,
+        previous: flext_core.p.RegisterableService | flext_core.p.DispatchableHandler,
+        candidate: flext_core.p.RegisterableService | flext_core.p.DispatchableHandler,
     ) -> bool:
         """Compare collaborators by identity, immutable scalars by type and value.
 
@@ -69,7 +69,9 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
         )
 
     @staticmethod
-    def registry_plugin_key(category: str, name: str | None = None) -> p.Result[str]:
+    def registry_plugin_key(
+        category: str, name: str | None = None
+    ) -> flext_core.p.Result[str]:
         """Validate a plugin key, or a category prefix when no name is supplied.
 
         Returns:
@@ -93,7 +95,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
         )
 
     @staticmethod
-    def registry_registration_name(binding: p.HandlerRegistration) -> str:
+    def registry_registration_name(binding: flext_core.p.HandlerRegistration) -> str:
         """Read the normalized route published by the dispatcher.
 
         Returns:
@@ -106,12 +108,12 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
 
     @staticmethod
     def handler_metadata(
-        candidate: p.RegisterableService
-        | p.DispatchableHandler
-        | p.ResolvedHandlerCallable,
+        candidate: flext_core.p.RegisterableService
+        | flext_core.p.DispatchableHandler
+        | flext_core.p.ResolvedHandlerCallable,
         *,
         name: str,
-    ) -> p.DecoratorConfig | None:
+    ) -> flext_core.p.DecoratorConfig | None:
         """Read validated decorator data without wrapping or invoking a callable.
 
         Returns:
@@ -134,8 +136,8 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
 
     @classmethod
     def registry_registration_details(
-        cls, binding: p.HandlerRegistration
-    ) -> p.RegistrationDetails:
+        cls, binding: flext_core.p.HandlerRegistration
+    ) -> flext_core.p.RegistrationDetails:
         """Project a normalized binding without losing the handler's declared mode.
 
         Returns:
@@ -148,7 +150,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
             registration_id=cls.registry_registration_name(binding),
             handler_mode=(
                 handler.mode
-                if isinstance(handler, p.Handler)
+                if isinstance(handler, flext_core.p.Handler)
                 else flext_core.c.HandlerType.EVENT
                 if binding.is_event
                 else flext_core.c.HandlerType.COMMAND
@@ -158,8 +160,8 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
     @classmethod
     def resolve_runtime_settings(
         cls,
-        runtime_options: p.RuntimeBootstrapOptions,
-    ) -> p.Settings:
+        runtime_options: flext_core.p.RuntimeBootstrapOptions,
+    ) -> flext_core.p.Settings:
         """Return the injected provider or load the declared settings class.
 
         Returns:

@@ -10,8 +10,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import flext_core
-from flext_core import _utilities, m, p, t
-from flext_core._models import FlextModelsContainers
+from flext_core import _models, _utilities, p, t
 from flext_core._utilities import FlextUtilitiesGuardsTypeCore
 
 
@@ -33,12 +32,12 @@ class FlextUtilitiesMapperAccess:
         if value is None:
             # Preserve nulls so the extraction contract decides fail/default policy.
             return None
-        if isinstance(value, m.BaseModel):
+        if isinstance(value, flext_core.m.BaseModel):
             return value
         model_dump_attr = getattr(value, "model_dump", None)
         if callable(model_dump_attr):
             return _utilities.FlextUtilitiesPydantic.normalize_to_container(
-                m.ConfigMap.model_validate(model_dump_attr()),
+                flext_core.m.ConfigMap.model_validate(model_dump_attr()),
             )
         return FlextUtilitiesMapperAccess._normalize_payload_value(value)
 
@@ -109,7 +108,7 @@ class FlextUtilitiesMapperAccess:
     def _extract_get_value(
         current: t.JsonPayload
         | t.JsonMapping
-        | m.ConfigMap
+        | flext_core.m.ConfigMap
         | Sequence[t.JsonValue | t.JsonPayload]
         | None,
         key_part: str,
@@ -128,7 +127,7 @@ class FlextUtilitiesMapperAccess:
         )
         result: p.Result[t.JsonPayload]
         mapping_obj: Mapping[str, t.JsonValue | t.JsonPayload] | None = None
-        if isinstance(current, m.ConfigMap):
+        if isinstance(current, flext_core.m.ConfigMap):
             mapping_obj = current.root
         elif isinstance(current, Mapping):
             mapping_obj = current
@@ -161,7 +160,7 @@ class FlextUtilitiesMapperAccess:
         current: t.JsonPayload
         | t.JsonMapping
         | Sequence[t.JsonValue | t.JsonPayload]
-        | FlextModelsContainers.ObjectList,
+        | _models.FlextModelsContainers.ObjectList,
         array_match: str,
     ) -> p.Result[t.JsonPayload | None]:
         """Handle array indexing with negative index support.
@@ -170,7 +169,7 @@ class FlextUtilitiesMapperAccess:
             The resulting ``p.Result[t.JsonPayload | None]``.
 
         """
-        if isinstance(current, FlextModelsContainers.ObjectList):
+        if isinstance(current, _models.FlextModelsContainers.ObjectList):
             sequence: Sequence[t.JsonValue | t.JsonPayload] = current.root
         elif isinstance(current, Sequence) and not isinstance(
             current,
@@ -223,7 +222,7 @@ class FlextUtilitiesMapperAccess:
         match data:
             case dict() | Mapping() if key in data:
                 return FlextUtilitiesMapperAccess._normalize_accessible_value(data[key])
-            case m.ConfigMap() | m.Dict() if key in data.root:
+            case flext_core.m.ConfigMap() | flext_core.m.Dict() if key in data.root:
                 return FlextUtilitiesMapperAccess._normalize_accessible_value(
                     data.root[key],
                 )

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import flext_core
-from flext_core import _utilities, c, p, t
+from flext_core import _utilities, p, t
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -31,7 +31,7 @@ class FlextUtilitiesHandler:
     @staticmethod
     def create_runtime_state(
         handler_name: str,
-        handler_mode: c.HandlerType,
+        handler_mode: flext_core.c.HandlerType,
     ) -> p.HandlerRuntimeState:
         """Build runtime state with a fresh execution context.
 
@@ -134,7 +134,7 @@ class FlextUtilitiesHandler:
         popped_context: p.RootDict[t.JsonPayload] = flext_core.m.ConfigMap(
             root={
                 "handler_name": popped.handler_name,
-                c.FIELD_HANDLER_MODE: popped.handler_mode.value,
+                flext_core.c.FIELD_HANDLER_MODE: popped.handler_mode.value,
             },
         )
         return flext_core.r.ok((next_state, popped_context))
@@ -168,11 +168,13 @@ class FlextUtilitiesHandler:
             """Log timing while preserving the original business exception."""
             elapsed = time.time() - self._start_time
             success = exc_type is None
-            status = c.Status.SUCCESS if success else c.Status.FAILED
+            status = (
+                flext_core.c.Status.SUCCESS if success else flext_core.c.Status.FAILED
+            )
             context: MutableMapping[str, p.LogValue] = {
-                c.MetadataKey.DURATION_SECONDS: elapsed,
-                c.HandlerType.OPERATION: self._operation_name,
-                c.FIELD_STATUS: status,
+                flext_core.c.MetadataKey.DURATION_SECONDS: elapsed,
+                flext_core.c.HandlerType.OPERATION: self._operation_name,
+                flext_core.c.FIELD_STATUS: status,
             }
             if not success:
                 context["exception_type"] = exc_type.__name__ if exc_type else ""

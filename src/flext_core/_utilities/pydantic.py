@@ -20,7 +20,7 @@ from pydantic_core import from_json, to_json, to_jsonable_python
 from typing_extensions import TypeForm
 
 import flext_core
-from flext_core import FlextTypingNativeExport, _utilities, p, t
+from flext_core import FlextTypingNativeExport, _utilities, t
 from flext_core._models import FlextModelsPydantic
 from flext_core._utilities import (
     FlextUtilitiesTypingAdapterJson,
@@ -58,7 +58,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def normalize_to_container(
-        value: p.GuardInput,
+        value: flext_core.p.GuardInput,
     ) -> t.JsonPayload:
         """Preserve model identity and use native JSON for supported data shapes.
 
@@ -95,10 +95,10 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def _json_data[OutputT: t.JsonValue](
-        value: p.GuardInput | p.ModelInput,
+        value: flext_core.p.GuardInput | flext_core.p.ModelInput,
         adapter: t.ValueAdapter[OutputT],
     ) -> OutputT:
-        if isinstance(value, p.HasModelDump):
+        if isinstance(value, flext_core.p.HasModelDump):
             return adapter.validate_python(value.model_dump(mode="json"), strict=True)
         payload = (
             flext_core.m.ConfigMap.model_validate(value).root
@@ -109,7 +109,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def normalize_to_json_value(
-        value: p.GuardInput | p.ModelInput,
+        value: flext_core.p.GuardInput | flext_core.p.ModelInput,
     ) -> t.JsonValue:
         """Serialize through the native SDK and validate the JSON value contract.
 
@@ -123,7 +123,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def normalize_to_json_mapping(
-        value: p.GuardInput | p.ModelInput,
+        value: flext_core.p.GuardInput | flext_core.p.ModelInput,
     ) -> t.JsonMapping:
         """Serialize through the same SDK pipeline and require a JSON object.
 
@@ -137,7 +137,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def _normalize_metadata_input_mapping(
-        value: p.MetadataInput,
+        value: flext_core.p.MetadataInput,
     ) -> t.JsonMapping | None:
         """Validate string-keyed metadata before serializing its values.
 
@@ -151,7 +151,7 @@ class FlextUtilitiesPydantic(
 
     @staticmethod
     def validate_metadata_model_input[ModelT: BaseModel](
-        value: p.MetadataInput,
+        value: flext_core.p.MetadataInput,
         metadata_model: type[ModelT],
     ) -> ModelT:
         """Materialize the requested SDK model from validated metadata attributes.

@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import flext_core
-from flext_core import _utilities, m, p, t
+from flext_core import _utilities, t
 from flext_core._utilities import FlextUtilitiesMapperAccess
 
 
@@ -23,7 +23,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         *,
         default: t.JsonPayload | None,
         required: bool,
-    ) -> p.Result[t.JsonPayload]:
+    ) -> flext_core.p.Result[t.JsonPayload]:
         """Return required failure, configured default, or missing-default failure.
 
         Returns:
@@ -36,13 +36,13 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
     @staticmethod
     def _extract_resolve_result(
-        result: p.Result[t.JsonPayload],
+        result: flext_core.p.Result[t.JsonPayload],
         *,
         default: t.JsonPayload | None,
         required: bool,
     ) -> tuple[
         t.JsonPayload | None,
-        p.Result[t.JsonPayload] | None,
+        flext_core.p.Result[t.JsonPayload] | None,
     ]:
         """Resolve extractor step result into next value or early fallback result.
 
@@ -61,15 +61,15 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
     def _extract_resolve_path_part(
         current: t.JsonPayload
         | t.JsonMapping
-        | m.ConfigMap
+        | flext_core.m.ConfigMap
         | Sequence[t.JsonPayload]
         | None,
         part: str,
         *,
-        context: p.ExtractResolvePathPartContext,
+        context: flext_core.p.ExtractResolvePathPartContext,
     ) -> tuple[
         t.JsonPayload | None,
-        p.Result[t.JsonPayload] | None,
+        flext_core.p.Result[t.JsonPayload] | None,
     ]:
         """Resolve one path segment and return its cursor or an early result.
 
@@ -119,7 +119,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
     @staticmethod
     def _extract_seed_current(
-        data: p.AccessibleData,
+        data: flext_core.p.AccessibleData,
     ) -> t.JsonPayload | None:
         """Build the initial ``current`` cursor for path traversal.
 
@@ -128,10 +128,10 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
         """
         seed_current: t.JsonPayload | None = None
-        if isinstance(data, m.BaseModel):
+        if isinstance(data, flext_core.m.BaseModel):
             seed_current = data
         elif isinstance(data, Mapping):
-            seed_current = m.ConfigMap(
+            seed_current = flext_core.m.ConfigMap(
                 root={
                     k: FlextUtilitiesMapperExtract._normalize_accessible_value(v)
                     for k, v in data.items()
@@ -140,8 +140,8 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         else:
             model_dump_attr = getattr(data, "model_dump", None)
             if callable(model_dump_attr):
-                seed_current = m.ConfigMap.model_validate(model_dump_attr())
-            elif isinstance(data, p.ValidatorSpec):
+                seed_current = flext_core.m.ConfigMap.model_validate(model_dump_attr())
+            elif isinstance(data, flext_core.p.ValidatorSpec):
                 seed_current = str(data)
             elif data is None or isinstance(
                 data, (*flext_core.c.SCALAR_TYPES, Path, list, tuple)
@@ -151,13 +151,13 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
     @staticmethod
     def _extract_path_parts(
-        data: p.AccessibleData,
+        data: flext_core.p.AccessibleData,
         path: str,
         *,
         default: t.JsonPayload | None = None,
         required: bool = False,
         separator: str = ".",
-    ) -> p.Result[t.JsonPayload]:
+    ) -> flext_core.p.Result[t.JsonPayload]:
         parts = path.split(separator)
         current = FlextUtilitiesMapperExtract._extract_seed_current(data)
         for i, part in enumerate(parts):
@@ -174,7 +174,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 FlextUtilitiesMapperExtract._extract_resolve_path_part(
                     current,
                     part,
-                    context=m.ExtractResolvePathPartContext.model_validate({
+                    context=flext_core.m.ExtractResolvePathPartContext.model_validate({
                         "path_context": separator.join(parts[:i]),
                         "default": default,
                         "required": required,
@@ -198,13 +198,13 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
     @staticmethod
     def extract(
-        data: p.AccessibleData,
+        data: flext_core.p.AccessibleData,
         path: str,
         *,
         default: t.JsonPayload | None = None,
         required: bool = False,
         separator: str = ".",
-    ) -> p.Result[t.JsonPayload]:
+    ) -> flext_core.p.Result[t.JsonPayload]:
         """Extract nested value via dot-notation path with array index support.
 
         Returns:
@@ -226,7 +226,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                     flext_core.c.ERR_TEMPLATE_EXTRACT_FAILED,
                     operation="extract",
                     error=str(exc),
-                    params=m.OperationErrorParams(
+                    params=flext_core.m.OperationErrorParams(
                         operation="extract",
                         reason=str(exc),
                     ),
