@@ -46,7 +46,7 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
             ),
             "handler": lambda v: isinstance(v, p.Handler),
             "logger": lambda v: isinstance(v, p.Logger),
-            "result": cls.result_like,
+            "result": cls._result_like,
             "service": lambda v: isinstance(v, p.Service),
             "middleware": lambda v: isinstance(v, p.Middleware),
         })
@@ -73,7 +73,7 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
         return isinstance(value, p.Context)
 
     @staticmethod
-    def result_like(value: p.ProtocolGuardInput) -> bool:
+    def _result_like(value: p.ProtocolGuardInput) -> bool:
         return isinstance(value, p.Result)
 
     @staticmethod

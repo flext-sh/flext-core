@@ -241,7 +241,7 @@ class FlextUtilitiesGenerators:
         return datetime.now(UTC).replace(microsecond=0).isoformat()
 
     @staticmethod
-    def resolve_timezone(name: str) -> tzinfo:
+    def _resolve_timezone(name: str) -> tzinfo:
         """Resolve an IANA timezone name to a tzinfo (``UTC`` maps to ``datetime.UTC``).
 
         Returns:
@@ -258,7 +258,7 @@ class FlextUtilitiesGenerators:
             The resulting ``tzinfo``.
 
         """
-        return FlextUtilitiesGenerators.resolve_timezone(
+        return FlextUtilitiesGenerators._resolve_timezone(
             flext_core.FlextSettings.fetch_global().timezone,
         )
 
@@ -276,23 +276,6 @@ class FlextUtilitiesGenerators:
         return datetime.now(FlextUtilitiesGenerators.configured_timezone())
 
     @staticmethod
-    def now_iso() -> str:
-        """Return the current ISO timestamp without microseconds.
-
-        The timestamp is in the configured timezone.
-
-        Returns:
-            The current ISO timestamp (no microseconds) in the configured timezone.
-
-        """
-        return (
-            datetime
-            .now(FlextUtilitiesGenerators.configured_timezone())
-            .replace(microsecond=0)
-            .isoformat()
-        )
-
-    @staticmethod
     def from_timestamp(timestamp: float) -> datetime:
         """Convert a POSIX timestamp to an aware datetime in the configured timezone.
 
@@ -304,19 +287,6 @@ class FlextUtilitiesGenerators:
             timestamp,
             FlextUtilitiesGenerators.configured_timezone(),
         )
-
-    @staticmethod
-    def from_iso(value: str) -> datetime:
-        """Parse an ISO-8601 string, assuming the configured timezone when naive.
-
-        Returns:
-            The resulting ``datetime``.
-
-        """
-        parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None:
-            return parsed.replace(tzinfo=FlextUtilitiesGenerators.configured_timezone())
-        return parsed
 
 
 __all__: list[str] = ["FlextUtilitiesGenerators"]

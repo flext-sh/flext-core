@@ -41,13 +41,6 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
         r"(?=\s*(?:\[|@|[<>=!~;]|$))",
     )
 
-    @classmethod
-    def _normalize_distribution_name(cls, distribution_name: str) -> str:
-        return cls._DISTRIBUTION_SEPARATOR_RE.sub(
-            "-",
-            distribution_name.strip().lower(),
-        )
-
     @staticmethod
     @cache
     def read_project_document_cached(
@@ -201,39 +194,6 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
             if match is not None:
                 names.append(match.group("name").lower().replace("-", "_"))
         return tuple(names)
-
-    @classmethod
-    def project_uses_distribution(
-        cls,
-        metadata: p.ProjectMetadata,
-        distribution_name: str,
-    ) -> bool:
-        """Report whether a project declares a distribution by name.
-
-        The project's own name and every ``Requires-Dist`` entry participate;
-        separators normalize, so ``flext_core`` matches ``flext-core``.
-
-        Args:
-            metadata: The project metadata to inspect.
-            distribution_name: The distribution name to look for.
-
-        Returns:
-            The resulting ``bool``.
-
-        """
-        target_name = cls._normalize_distribution_name(distribution_name)
-        if not target_name:
-            return False
-        if cls._normalize_distribution_name(metadata.project.name) == target_name:
-            return True
-        for dependency in metadata.project.dependencies:
-            match = cls._REQUIREMENT_NAME_RE.match(dependency)
-            if (
-                match is not None
-                and cls._normalize_distribution_name(match.group("name")) == target_name
-            ):
-                return True
-        return False
 
 
 __all__: list[str] = ["FlextUtilitiesProjectMetadata"]

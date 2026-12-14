@@ -202,8 +202,8 @@ class TestsFlextCoreGuards:
             pytest.fail("native full result rejected")
         tm.that(subject is result, truth=True)
         tm.that(subject.value is handle, truth=True)
-        tm.that(u.result_like(r[str].ok("value")), truth=True)
-        tm.that(u.result_like(value=False), truth=False)
+        tm.that(u._result_like(r[str].ok("value")), truth=True)
+        tm.that(u._result_like(value=False), truth=False)
         tm.that(u.result_view(handle), truth=False)
         tm.that(u.result_view(value=True), truth=False)
 

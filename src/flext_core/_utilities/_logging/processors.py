@@ -36,7 +36,7 @@ class FlextUtilitiesLoggingProcessors(
     """Own the shared event pipeline and its presentation-only stages."""
 
     @staticmethod
-    def level_based_context_filter(
+    def _level_based_context_filter(
         _logger: p.OutputLogger | None,
         method_name: str,
         event_dict: p.LoggingEvent,
@@ -166,7 +166,7 @@ class FlextUtilitiesLoggingProcessors(
                 threshold=cls.level_number(runtime_settings.log_level),
             ),
             structlog.stdlib.PositionalArgumentsFormatter(),
-            cls.level_based_context_filter,
+            cls._level_based_context_filter,
             structlog.processors.TimeStamper(fmt="iso"),
             structlog.processors.StackInfoRenderer(),
             cls._exception_metadata,

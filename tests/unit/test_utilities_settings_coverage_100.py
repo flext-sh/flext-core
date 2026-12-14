@@ -48,7 +48,7 @@ class TestsFlextCoreUtilitiesSettings:
         expected: c.LogLevel,
     ) -> None:
         """Explicit severity wins debug; only a non-explicit one yields to debug."""
-        resolved = u.resolve_effective_log_level(
+        resolved = u._resolve_effective_log_level(
             debug=debug,
             log_level=requested,
             log_level_explicit=log_level_explicit,
@@ -71,7 +71,7 @@ class TestsFlextCoreUtilitiesSettings:
                 env_file=FlextSettings.resolve_env_file(),
                 process_environment=u.resolve_process_environment(),
                 log_level=str(
-                    u.resolve_effective_log_level(
+                    u._resolve_effective_log_level(
                         debug=False,
                         log_level=c.LogLevel.ERROR,
                     ),

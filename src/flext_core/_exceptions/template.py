@@ -23,7 +23,7 @@ class FlextExceptionsTemplate:
     type TemplateValues = Mapping[str, t.JsonPayload | None] | m.ConfigMap
 
     @staticmethod
-    def template_values(
+    def _template_values(
         params: p.BaseModel | None,
         values: FlextExceptionsTemplate.TemplateValues,
     ) -> p.ConfigMap:
@@ -73,7 +73,7 @@ class FlextExceptionsTemplate:
             ValueError: If a ``KeyError`` is caught.
 
         """
-        payload = FlextExceptionsTemplate.template_values(params, values)
+        payload = FlextExceptionsTemplate._template_values(params, values)
         try:
             return template.format_map(dict(payload))
         except KeyError as exc:
@@ -95,7 +95,7 @@ class FlextExceptionsTemplate:
             The resulting ``m.ConfigMap | None``.
 
         """
-        payload = FlextExceptionsTemplate.template_values(params, values)
+        payload = FlextExceptionsTemplate._template_values(params, values)
         return payload or None
 
 

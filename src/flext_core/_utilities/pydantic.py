@@ -136,27 +136,7 @@ class FlextUtilitiesPydantic(
         )
 
     @staticmethod
-    def normalize_model_input_mapping(
-        value: p.ConfigModelInput | None,
-    ) -> t.JsonMapping | None:
-        """Preserve absent model input and validate every supplied object shape.
-
-        Returns:
-            The JSON mapping, or None for absent input.
-
-        """
-        if value is None:
-            return None
-        payload = (
-            value.model_dump(mode="json")
-            if isinstance(value, p.HasModelDump)
-            else value
-        )
-        parsed = flext_core.m.ConfigMap.model_validate(payload)
-        return FlextUtilitiesPydantic.normalize_to_json_mapping(parsed)
-
-    @staticmethod
-    def normalize_metadata_input_mapping(
+    def _normalize_metadata_input_mapping(
         value: p.MetadataInput,
     ) -> t.JsonMapping | None:
         """Validate string-keyed metadata before serializing its values.
@@ -182,7 +162,7 @@ class FlextUtilitiesPydantic(
         """
         if isinstance(value, metadata_model):
             return value
-        attributes = FlextUtilitiesPydantic.normalize_metadata_input_mapping(value)
+        attributes = FlextUtilitiesPydantic._normalize_metadata_input_mapping(value)
         return metadata_model.model_validate({
             flext_core.c.FIELD_ATTRIBUTES: {}
             if attributes is None
