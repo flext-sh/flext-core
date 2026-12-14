@@ -9,16 +9,13 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Protocol, Self, overload, override, runtime_checkable
 
-from flext_core import t
+from flext_core import _protocols, t
 from flext_core._protocols import (
     FlextProtocolsBase,
     FlextProtocolsContext,
     FlextProtocolsHandler,
-    FlextProtocolsLogging,
     FlextProtocolsPydantic,
-    FlextProtocolsRegistry,
     FlextProtocolsResult,
-    FlextProtocolsService,
     FlextProtocolsSettings,
 )
 
@@ -38,7 +35,7 @@ class FlextProtocolsContainer:
 
     type RegistryCollaborator = t.Port[
         FlextProtocolsPydantic.BaseModel
-        | FlextProtocolsLogging.Logger
+        | _protocols.FlextProtocolsLogging.Logger
         | FlextProtocolsSettings.Settings
         | FlextProtocolsContext.Context
         | FlextProtocolsHandler.Dispatcher
@@ -273,10 +270,10 @@ class FlextProtocolsContainer:
         | FlextProtocolsHandler.Dispatcher
         | FlextProtocolsHandler.Handle
         | FlextProtocolsHandler.Middleware
-        | FlextProtocolsLogging.Logger
+        | _protocols.FlextProtocolsLogging.Logger
         | FlextProtocolsResult.Result[t.JsonPayload]
         | FlextProtocolsSettings.Settings
-        | FlextProtocolsService.Service[t.JsonPayload]
+        | _protocols.FlextProtocolsService.Service[t.JsonPayload]
         | None
     )
 
@@ -286,9 +283,9 @@ class FlextProtocolsContainer:
         | Container
         | FlextProtocolsHandler.Handle
         | FlextProtocolsHandler.Middleware
-        | FlextProtocolsLogging.HasLogger
+        | _protocols.FlextProtocolsLogging.HasLogger
         | FlextProtocolsResult.HasModelDump
-        | FlextProtocolsRegistry.Registry
+        | _protocols.FlextProtocolsRegistry.Registry
         | FlextProtocolsResult.Result[FlextProtocolsContainer.ServiceValue]
     ]
 

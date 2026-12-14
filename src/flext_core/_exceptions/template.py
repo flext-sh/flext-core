@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 import flext_core
-from flext_core import m, t
+from flext_core import t
 from flext_core._utilities import FlextUtilitiesPydantic
 
 if TYPE_CHECKING:
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 class FlextExceptionsTemplate:
     """Template rendering helpers for exception and result messages."""
 
-    type TemplateValues = Mapping[str, t.JsonPayload | None] | m.ConfigMap
+    type TemplateValues = Mapping[str, t.JsonPayload | None] | flext_core.m.ConfigMap
 
     @staticmethod
     def _template_values(
@@ -38,7 +38,7 @@ class FlextExceptionsTemplate:
             if params is not None
             else {}
         )
-        if isinstance(params, m.BaseModel):
+        if isinstance(params, flext_core.m.BaseModel):
             payload |= {
                 f"{field_name}_description": field_help
                 for field_name, field_info in type(params).model_fields.items()
@@ -53,7 +53,7 @@ class FlextExceptionsTemplate:
             for key, value in values.items()
             if value is not None
         }
-        return m.ConfigMap.model_validate(payload)
+        return flext_core.m.ConfigMap.model_validate(payload)
 
     @staticmethod
     def render_template(
