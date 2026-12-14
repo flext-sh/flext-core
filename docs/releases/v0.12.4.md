@@ -12,6 +12,7 @@
 
 ## Pull requests since last release
 
+- docs: clarify Result and service exception propagation (#888)
 - fix(models): preserve equal value keys across nested mapping orders (#887)
 - test: distinguish serialized and numeric input types under strict pytest collection
   (#885)
