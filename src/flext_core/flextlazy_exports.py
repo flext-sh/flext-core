@@ -54,7 +54,7 @@ class FlextLazyExports(FlextLazyBootstrap):
             msg = f"lazy import of {path!r} for {name!r} in {module_name!r} failed"
             raise ImportError(msg, name=path) from exc
         self._cleanup_child(module_name, path, lazy_imports)
-        value: t.ModuleGlobalValue = getattr(module, attribute)
+        value: t.ModuleGlobalValue = getattr(module, attribute) if attribute else module
         if not self._module_is_initializing(module):
             module_globals[name] = value
         return value

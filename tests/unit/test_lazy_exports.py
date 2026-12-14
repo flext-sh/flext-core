@@ -536,6 +536,17 @@ class TestsFlextCoreLazyExportCaching:
     """In-progress import rebinding and completed export caching."""
 
     @staticmethod
+    def test_explicit_module_export_preserves_native_identity() -> None:
+        """An explicit empty attribute exports and caches the real module."""
+        namespace: t.ModuleGlobals = {}
+        install_lazy_exports(
+            "test_lazy_module_export", namespace, {"runtime": ("sys", "")}
+        )
+        getter = cast("Callable[[str], object]", namespace["__getattr__"])
+        tm.ok(getter("runtime") is sys)
+        tm.ok(namespace["runtime"] is sys)
+
+    @staticmethod
     @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_cold_class_export_retains_identity_while_provider_initializes(
         tmp_path: Path,

@@ -1,4 +1,4 @@
-"""The lazy runtime forwards only genuine in-flight cycles, never hiding failure.
+"""The lazy runtime propagates cycles without caching partial exports.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,11 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import copy
 import importlib
-import pickle  # ruff: ignore[suspicious-pickle-import] - serializes our own forwarder, never untrusted data
 import sys
-from types import ModuleType
 from typing import TYPE_CHECKING
 
 import flext_infra
@@ -36,7 +33,7 @@ def _drop_modules(prefix: str) -> None:
 
 
 class TestsFlextCoreLazyCycle:
-    """A forwarded read serves the cycle and never masks a broken import."""
+    """Circular imports preserve their cause and cannot publish placeholders."""
 
     @staticmethod
     def test_permanent_failure_propagates(tmp_path: Path) -> None:
@@ -59,7 +56,7 @@ class TestsFlextCoreLazyCycle:
 
     @staticmethod
     def test_protocol_use_during_initialization_fails_loud(tmp_path: Path) -> None:
-        """bool() on a forwarded in-flight value never guesses."""
+        """A premature export read fails before a value can be consumed."""
         _write_package(
             tmp_path,
             "cycle_protocol",
@@ -84,17 +81,20 @@ class TestsFlextCoreLazyCycle:
         try:
             package = importlib.import_module("cycle_protocol")
             with flext_infra.FlextInfraTestRunner.nodes.raises(
-                ImportError, match="still initializing"
-            ):
+                ImportError, match="lazy import of 'cycle_protocol.provider'"
+            ) as failure:
                 pending = package.Export
                 del pending
+            tm.ok(isinstance(failure.value.__cause__, AttributeError))
+            tm.that(str(failure.value.__cause__), has="Export")
+            tm.ok("Export" not in vars(package))
         finally:
             sys.path.remove(str(tmp_path))
             _drop_modules("cycle_protocol")
 
     @staticmethod
-    def test_forwarded_value_is_served_but_never_cached(tmp_path: Path) -> None:
-        """The in-flight read is a module-like value that copy/pickle survive."""
+    def test_failed_cycle_never_caches_partial_exports(tmp_path: Path) -> None:
+        """A repaired provider resolves after its earlier circular import failed."""
         _write_package(
             tmp_path,
             "cycle_cache",
@@ -115,15 +115,22 @@ class TestsFlextCoreLazyCycle:
         sys.path.insert(0, str(tmp_path))
         try:
             package = importlib.import_module("cycle_cache")
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                ImportError, match="lazy import of 'cycle_cache.provider'"
+            ):
+                pending = package.Export
+                del pending
+            tm.ok("Export" not in vars(package))
+            tm.ok("cycle_cache.provider" not in lazy.module_cache)
+            (tmp_path / "cycle_cache" / "provider.py").write_text(
+                "class Flag: ...\nExport = Flag()\n", encoding="utf-8"
+            )
+            importlib.invalidate_caches()
             resolved = package.Export
             provider = sys.modules["cycle_cache.provider"]
-            during = provider.DURING
-            tm.ok(isinstance(during, ModuleType))
-            tm.ok(isinstance(copy.copy(during), ModuleType))
-            restored = pickle.loads(pickle.dumps(during))  # ruff: ignore[suspicious-pickle-usage] - own value
-            tm.ok(isinstance(restored, ModuleType))
             tm.ok(resolved is provider.Export)
             tm.ok(vars(package)["Export"] is provider.Export)
+            tm.ok(lazy.module_cache["cycle_cache.provider"] is provider)
         finally:
             sys.path.remove(str(tmp_path))
             _drop_modules("cycle_cache")
