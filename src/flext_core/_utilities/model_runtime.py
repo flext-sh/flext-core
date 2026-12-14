@@ -8,11 +8,9 @@ from __future__ import annotations
 
 from inspect import getattr_static
 from types import MethodType
-from typing import Annotated, ClassVar
-from warnings import deprecated
 
 import flext_core
-from flext_core import _utilities, m
+from flext_core import _utilities
 from flext_core._utilities import FlextUtilitiesModelOptions
 
 
@@ -23,22 +21,6 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
     owner classes (``FlextDispatcher``, ``FlextRegistry.create``,
     ``FlextContainer.build_service_runtime``), never to this layer.
     """
-
-    # Utilities never carry the models family. These models were reachable
-    # as u.<Name> only while this part inherited m; each marked pass-through
-    # keeps such a read working, and the compat census reports and rewires
-    # it to m.<Name>. They stay until the census, external consumers
-    # included, reaches zero. A Pydantic model composing u sees them as
-    # class variables, never fields.
-    PyprojectDocument: ClassVar[
-        Annotated[
-            type[m.PyprojectDocument],
-            deprecated(
-                "compat: u.PyprojectDocument -> m.PyprojectDocument; "
-                "fix: read through m",
-            ),
-        ]
-    ] = m.PyprojectDocument
 
     @staticmethod
     def registry_same_value(
@@ -128,7 +110,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
         metadata = getattr_static(target, flext_core.c.HANDLER_ATTR, None)
         if metadata is None:
             return None
-        if not isinstance(metadata, m.DecoratorConfig):
+        if not isinstance(metadata, flext_core.m.DecoratorConfig):
             raise TypeError(flext_core.c.ERR_HANDLER_METADATA_INVALID.format(name=name))
         if metadata.timeout is not None or metadata.middleware:
             raise ValueError(flext_core.c.ERR_HANDLER_POLICY_UNSUPPORTED)
@@ -146,7 +128,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
 
         """
         handler = binding.handler
-        return m.RegistrationDetails(
+        return flext_core.m.RegistrationDetails(
             registration_id=cls.registry_registration_name(binding),
             handler_mode=(
                 handler.mode
