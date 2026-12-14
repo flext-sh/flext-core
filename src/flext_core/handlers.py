@@ -6,8 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import p
+from typing import TYPE_CHECKING
+
 from flext_core._handlers import FlextHandlersDiscovery
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextHandlers[MessageT_contra, ResultT](

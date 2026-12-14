@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 from tests import c, m, p, t, tm, u
 
 
@@ -37,7 +39,9 @@ class TestsFlextLoggingScopes:
         try:
             with u.logging_scope("operation", run_id="outer"):
                 logger.info("outer")
-                with u.Tests.raises(ValueError, match="inner failed"):
+                with flext_infra.FlextInfraTestRunner.nodes.raises(
+                    ValueError, match="inner failed"
+                ):
                     inner_operation()
                 logger.info("restored")
             logger.info("outside")
@@ -50,7 +54,7 @@ class TestsFlextLoggingScopes:
             u.configure_structlog(settings=m.StructlogOptions())
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("scope", "context"),
         [
             (c.ContextScope.APPLICATION, {"app_name": "test-app"}),

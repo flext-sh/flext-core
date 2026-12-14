@@ -11,7 +11,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import c, p, r, t, u
+import flext_core
+from flext_core import p, t
 from flext_core._handlers import FlextHandlersDispatch
 
 
@@ -48,14 +49,14 @@ class FlextHandlersExecution[MessageT_contra, ResultT](
             The resulting ``p.Result[p.RootDict[t.JsonPayload]]``.
 
         """
-        result = u.pop_context(self._runtime_state)
+        result = flext_core.u.pop_context(self._runtime_state)
         if result.failure:
-            return r[p.RootDict[t.JsonPayload]].fail_op(
+            return flext_core.r[p.RootDict[t.JsonPayload]].fail_op(
                 "pop handler context",
                 result.error,
             )
         self._runtime_state, context = result.unwrap()
-        return r.ok(context)
+        return flext_core.r.ok(context)
 
     def push_context(self, ctx: t.JsonMapping | p.ExecutionContext) -> p.Result[bool]:
         """Push execution context onto the local handler stack.
@@ -64,11 +65,11 @@ class FlextHandlersExecution[MessageT_contra, ResultT](
             The resulting ``p.Result[bool]``.
 
         """
-        result = u.push_context(self._runtime_state, ctx)
+        result = flext_core.u.push_context(self._runtime_state, ctx)
         if result.failure:
-            return r[bool].fail_op("push handler context", result.error)
+            return flext_core.r[bool].fail_op("push handler context", result.error)
         self._runtime_state = result.unwrap()
-        return r.ok(value=True)
+        return flext_core.r.ok(value=True)
 
     def record_metric(self, name: str, value: t.JsonPayload) -> p.Result[bool]:
         """Record a metric value in the current handler state.
@@ -77,7 +78,7 @@ class FlextHandlersExecution[MessageT_contra, ResultT](
             The resulting ``p.Result[bool]``.
 
         """
-        return u.record_metric(
+        return flext_core.u.record_metric(
             self._runtime_state.execution_context,
             name,
             value,
@@ -112,11 +113,11 @@ class FlextHandlersExecution[MessageT_contra, ResultT](
 
         """
         if data is None:
-            return r[bool].fail_op(
+            return flext_core.r[bool].fail_op(
                 "validate handler message",
-                c.ERR_MESSAGE_CANNOT_BE_NONE,
+                flext_core.c.ERR_MESSAGE_CANNOT_BE_NONE,
             )
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     def _record_execution_metrics(
         self,
@@ -125,11 +126,13 @@ class FlextHandlersExecution[MessageT_contra, ResultT](
         error: str | None = None,
     ) -> None:
         """Record execution metrics (helper to reduce locals in _run_pipeline)."""
-        exec_time = u.to_float(self._runtime_state.execution_context.execution_time_ms)
+        exec_time = flext_core.u.to_float(
+            self._runtime_state.execution_context.execution_time_ms
+        )
         _ = self.record_metric("execution_time_ms", exec_time)
         _ = self.record_metric("success", success)
         if error is not None:
-            _ = self.record_metric(c.WarningLevel.ERROR, error)
+            _ = self.record_metric(flext_core.c.WarningLevel.ERROR, error)
 
 
 __all__: list[str] = ["FlextHandlersExecution"]

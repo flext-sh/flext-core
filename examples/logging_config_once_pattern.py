@@ -18,7 +18,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated, override
 
-from examples import c, d, m, p, r, s, t, u
+import examples
+from examples import d, m, p, s, t, u
 
 
 class ExamplesFlextDatabaseService(s[p.ConfigMap]):
@@ -44,7 +45,7 @@ class ExamplesFlextDatabaseService(s[p.ConfigMap]):
             table="users",
         )
         results = m.ConfigMap(root={"users": [{"id": 1, "name": "Alice"}]})
-        return r[p.ConfigMap].ok(results)
+        return examples.r[p.ConfigMap].ok(results)
 
     @override
     def model_post_init(self, /, __context: Mapping[str, t.Scalar] | None) -> None:
@@ -112,13 +113,20 @@ class ExamplesFlextMigrationService(s[p.ConfigMap]):
         )
         u.info("Processing batch 1 of 10")
         u.info("Processing batch 2 of 10")
-        return r[p.ConfigMap].ok(m.ConfigMap(root={"migrated": 1000, "failed": 0}))
+        return examples.r[p.ConfigMap].ok(
+            m.ConfigMap(root={"migrated": 1000, "failed": 0})
+        )
 
 
 def main() -> None:
     """Demonstrate settings log-once pattern."""
     db_config = m.ConfigMap(
-        root={"host": c.LOCALHOST, "port": 5432, "database": "mydb", "pool_size": 10},
+        root={
+            "host": examples.c.LOCALHOST,
+            "port": 5432,
+            "database": "mydb",
+            "pool_size": 10,
+        },
     )
     db_service = ExamplesFlextDatabaseService.model_validate({"db_config": db_config})
     u.info("Example started", example="database_service")

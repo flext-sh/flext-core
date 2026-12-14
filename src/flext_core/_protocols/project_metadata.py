@@ -6,7 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core._protocols._project_metadata import (
@@ -15,6 +14,10 @@ from flext_core._protocols._project_metadata import (
     FlextProtocolsProjectMetadataFields,
     FlextProtocolsProjectMetadataIngress,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
 
 if TYPE_CHECKING:
     from importlib.metadata import Distribution, DistributionFinder

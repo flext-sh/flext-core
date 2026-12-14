@@ -6,9 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, Self, TypeVar, overload, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, TypeVar, overload, runtime_checkable
 
 from flext_core import t
+
+if TYPE_CHECKING:
+    from typing import Self
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable

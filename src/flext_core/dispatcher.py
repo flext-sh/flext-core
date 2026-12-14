@@ -11,7 +11,8 @@ from threading import Lock
 from types import MappingProxyType
 from typing import cast
 
-from flext_core import c, m, p, r, t, u
+import flext_core
+from flext_core import p, t, u
 
 
 class FlextDispatcher:
@@ -48,9 +49,9 @@ class FlextDispatcher:
                             resolved_handler=resolved,
                             message=message,
                         )
-        except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
-            return r[t.JsonPayload].fail_op("dispatch message", exc)
-        return r[t.JsonPayload].fail_op(
+        except flext_core.c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
+            return flext_core.r[t.JsonPayload].fail_op("dispatch message", exc)
+        return flext_core.r[t.JsonPayload].fail_op(
             "resolve message handler", f"No handler found for {route}"
         )
 
@@ -75,9 +76,9 @@ class FlextDispatcher:
                 result = self._publish_message(message, routes)
                 if result.failure:
                     return result
-        except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
-            return r[bool].fail_op("publish event", exc)
-        return r[bool].ok(value=True)
+        except flext_core.c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
+            return flext_core.r[bool].fail_op("publish event", exc)
+        return flext_core.r[bool].ok(value=True)
 
     @staticmethod
     def _publish_message(
@@ -115,8 +116,8 @@ class FlextDispatcher:
                 message=message,
             )
             if result.failure:
-                return r[bool].from_failure(result)
-        return r[bool].ok(value=True)
+                return flext_core.r[bool].from_failure(result)
+        return flext_core.r[bool].ok(value=True)
 
     def register_handler(
         self,
@@ -132,7 +133,7 @@ class FlextDispatcher:
 
         """
         return self.register_handlers((
-            m.HandlerRegistration(
+            flext_core.m.HandlerRegistration(
                 handler=handler,
                 message_type=message_type,
                 is_event=is_event,
@@ -162,10 +163,12 @@ class FlextDispatcher:
             for binding in bindings:
                 item = self._prepare_binding(binding, len(prepared))
                 if item.failure:
-                    return r[p.HandlerRegistrationReport].from_failure(item)
+                    return flext_core.r[p.HandlerRegistrationReport].from_failure(item)
                 prepared.append(item.value)
-        except c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
-            return r[p.HandlerRegistrationReport].fail_op("register handlers", exc)
+        except flext_core.c.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
+            return flext_core.r[p.HandlerRegistrationReport].fail_op(
+                "register handlers", exc
+            )
         with self._lock:
             candidate = dict(self._routes)
             offset = sum(len(entries) for entries in candidate.values())
@@ -184,17 +187,17 @@ class FlextDispatcher:
                     and not entry[3]
                     and any(not item[3] for item in existing)
                 ):
-                    return r[p.HandlerRegistrationReport].fail_op(
+                    return flext_core.r[p.HandlerRegistrationReport].fail_op(
                         "register handlers", f"Handler already registered for {route}"
                     )
                 candidate[route] = (*existing, (*entry[:4], offset + len(registered)))
                 registered.append(binding)
-            report = m.HandlerRegistrationReport(
+            report = flext_core.m.HandlerRegistrationReport(
                 registered=tuple(registered),
                 skipped=tuple(skipped),
             )
             self._routes = MappingProxyType(candidate)
-        return r[p.HandlerRegistrationReport].ok(report)
+        return flext_core.r[p.HandlerRegistrationReport].ok(report)
 
     @staticmethod
     def _normalize_binding(
@@ -221,7 +224,7 @@ class FlextDispatcher:
             if declaration is not None:
                 declared_route = u.resolve_message_route(declaration)
                 if route is not None and route != declared_route:
-                    return r[p.HandlerRegistration].fail_op(
+                    return flext_core.r[p.HandlerRegistration].fail_op(
                         "bind handler route",
                         "Explicit route contradicts handler metadata",
                     )
@@ -230,18 +233,18 @@ class FlextDispatcher:
         if route is None and accepted and not autodiscoverable:
             route = u.resolve_message_route(accepted[0])
         if not route and (route is not None or not autodiscoverable):
-            return r[p.HandlerRegistration].fail_op(
+            return flext_core.r[p.HandlerRegistration].fail_op(
                 "discover handler route",
-                c.ERR_HANDLER_ROUTE_DISCOVERY_REQUIRED,
+                flext_core.c.ERR_HANDLER_ROUTE_DISCOVERY_REQUIRED,
             )
-        return r[p.HandlerRegistration].ok(
-            m.HandlerRegistration(
+        return flext_core.r[p.HandlerRegistration].ok(
+            flext_core.m.HandlerRegistration(
                 handler=handler,
                 message_type=route,
                 is_event=binding.is_event
                 or (
                     isinstance(handler, p.Handler)
-                    and handler.mode == c.HandlerType.EVENT
+                    and handler.mode == flext_core.c.HandlerType.EVENT
                 ),
             )
         )
@@ -264,7 +267,7 @@ class FlextDispatcher:
 
         """
         if not isinstance(binding, p.HandlerRegistration):
-            return r[
+            return flext_core.r[
                 tuple[
                     str | None,
                     p.DispatcherRouteEntry,
@@ -283,17 +286,17 @@ class FlextDispatcher:
             case callable_handler if callable(callable_handler):
                 resolved = callable_handler
             case _:
-                return r[
+                return flext_core.r[
                     tuple[
                         str | None,
                         p.DispatcherRouteEntry,
                         p.HandlerRegistration,
                     ]
-                ].fail_op("register handler", c.ERR_HANDLER_MUST_BE_CALLABLE)
+                ].fail_op("register handler", flext_core.c.ERR_HANDLER_MUST_BE_CALLABLE)
         accepted = tuple(u.compute_accepted_message_types(type(handler)))
         normalized = FlextDispatcher._normalize_binding(binding, accepted)
         if normalized.failure:
-            return r[
+            return flext_core.r[
                 tuple[
                     str | None,
                     p.DispatcherRouteEntry,
@@ -306,7 +309,7 @@ class FlextDispatcher:
             if result.message_type is not None
             else None
         )
-        return r[
+        return flext_core.r[
             tuple[
                 str | None,
                 p.DispatcherRouteEntry,

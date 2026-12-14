@@ -16,9 +16,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, MutableSequence
+from collections.abc import Mapping, MutableSequence
 from types import MappingProxyType
-from typing import TYPE_CHECKING, ClassVar, Never
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import ClassVar, Never
+
 
 if TYPE_CHECKING:
     from flext_core import t

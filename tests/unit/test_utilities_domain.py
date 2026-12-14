@@ -14,14 +14,16 @@ from collections import UserDict, UserList
 from collections.abc import Sequence
 from types import MappingProxyType
 
-from tests import c, t, tm, u
+import flext_infra
+
+from tests import t, tm, u
 
 
 class TestsFlextCoreUtilitiesDomain:
     """Public-contract behavior of the value-conversion utilities."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [
             MappingProxyType({"native": [None, True]}),
@@ -38,7 +40,7 @@ class TestsFlextCoreUtilitiesDomain:
 
     # ----------------------------------------------------------------- join
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("values", "separator", "case", "expected"),
         [
             (["a", "b"], " ", None, "a b"),
@@ -67,7 +69,7 @@ class TestsFlextCoreUtilitiesDomain:
 
     # ------------------------------------------------------------ normalize
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "case", "expected"),
         [
             ("abc", None, "abc"),
@@ -90,7 +92,7 @@ class TestsFlextCoreUtilitiesDomain:
 
     # --------------------------------------------------------------- to_str
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [("hello", "hello"), (42, "42"), (42.0, "42"), (9.876, "9.88"), (None, "")],
     )
@@ -113,7 +115,7 @@ class TestsFlextCoreUtilitiesDomain:
 
     # --------------------------------------------------------------- to_int
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             (5, 5),
@@ -140,14 +142,16 @@ class TestsFlextCoreUtilitiesDomain:
         tm.that(u.to_int("nope", default=99), eq=99)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("value", [b"7", b"invalid"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "value", [b"7", b"invalid"]
+    )
     def test_to_int_bytes_retain_default_branch(value: bytes) -> None:
         """Bytes are not numeric strings in this conversion contract."""
         tm.that(u.to_int(value, default=99), eq=99)
 
     # ------------------------------------------------------------- to_float
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [(5, 5.0), (5.5, 5.5), ("2.5", 2.5), ("bad", 0.0), (None, 0.0), (True, 0.0)],
     )
@@ -162,11 +166,14 @@ class TestsFlextCoreUtilitiesDomain:
     @staticmethod
     def test_to_float_invalid_uses_default() -> None:
         """Test to float invalid uses default."""
-        tm.that(u.to_float("bad", default=1.5), eq=u.Tests.approx(1.5))
+        tm.that(
+            u.to_float("bad", default=1.5),
+            eq=flext_infra.FlextInfraTestRunner.nodes.approx(1.5),
+        )
 
     # -------------------------------------------------------------- to_bool
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             (True, True),
@@ -193,7 +200,7 @@ class TestsFlextCoreUtilitiesDomain:
 
     # ------------------------------------------------------ to_positive_int
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             (5, 5),
@@ -223,7 +230,7 @@ class TestsFlextCoreUtilitiesDomain:
 
     # ------------------------------------------------------ to_optional_str
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [("value", "value"), ("", None), (None, None), (123, None)],
     )

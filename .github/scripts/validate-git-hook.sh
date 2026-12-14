@@ -36,9 +36,12 @@ fi
 # runner never removes unstaged work: --all-files validates the working tree
 # as it is (a superset of the candidate) instead of hiding changes from it.
 unset SKIP PRE_COMMIT_ALLOW_NO_CONFIG
+# exec replaces this hook with the runner: the process that holds prek's
+# shared cache lock is the hook itself, so hook termination reaches prek
+# directly instead of leaving an orphaned runner holding the lock forever.
 if [[ "${stage}" = pre-commit ]]; then
   # A commit validates exactly what it commits; pre-push keeps the full tree.
-  "${PREK:?PREK must name the prek runner that make setup installed}" run --hook-stage "${stage}"
+  exec "${PREK:?PREK must name the prek runner that make setup installed}" run --hook-stage "${stage}"
 else
-  "${PREK:?PREK must name the prek runner that make setup installed}" run --all-files --hook-stage "${stage}"
+  exec "${PREK:?PREK must name the prek runner that make setup installed}" run --all-files --hook-stage "${stage}"
 fi

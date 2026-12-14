@@ -2,7 +2,7 @@
 # @flext-owner: flext-infra/config/codegen.yaml + flext-infra/src/flext_infra/templates/project/base/pyproject.toml.j2
 # @flext-adjust: MANAGED=conflict_sections + overwrite_project_keys. CUSTOM=preserve_project_keys and [tool.*] outside conflict_sections. Never edit this projection.
 # @flext-regenerate: make check
-# @flext-rendered-by: flext-infra 0.12.3
+# @flext-rendered-by: flext-infra 0.12.5
 [build-system]
 build-backend = "hatchling.build"
 requires = ["hatchling"]
@@ -42,7 +42,7 @@ license = "MIT"
 name = "flext-core"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
-version = "0.12.1"
+version = "0.12.6"
 
 [[project.authors]]
 email = "team@flext.sh"
@@ -89,7 +89,6 @@ dev = [
   "pytest-markdown-docs",
   "pytest-randomly>=4.1.0",
   "pytest-reportlog",
-  "pytest-testmon>=2.2.0",
   "pytest-timeout",
   "pytest-xdist",
   "platformdirs>=4.12.0",
@@ -112,6 +111,7 @@ dev = [
   "yamlfix>=1.19.1",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
   "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
+  "pytest-testmon>=2.2.0",
   "types-cachetools>=7.0.0.20260713",
   "types-cffi>=2.1.0.20260827",
   "types-click>=7.1.8",
@@ -331,12 +331,6 @@ unused-coroutine = "error"
 unused-ignore = "error"
 variance-mismatch = "error"
 
-[[tool.pyrefly.sub-config]]
-matches = "**/__init__.py"
-
-[tool.pyrefly.sub-config.errors]
-unresolvable-dunder-all = "ignore"
-
 [tool.pytest.ini_options]
 addopts = [
   "--benchmark-disable",
@@ -508,7 +502,6 @@ split-on-trailing-comma = false
   "line-too-long",
 ]
 "tests/**/*.py" = ["assert"]
-"**/__init__.py" = ["unused-import"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -540,9 +533,9 @@ section_whitelines = 1
 whitelines = 1
 
 [tool.uv]
-link-mode = "copy"
+link-mode = "clone"
 override-dependencies = [
-  "rope @ git+https://github.com/marlon-costa-dc/rope.git@29730e558b185e4db44216ba43f0270547906e8b",
+  "rope @ git+https://github.com/marlon-costa-dc/rope.git@fcfb49b1506c81e28635576017a9733a4b884b8d",
   "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
   "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
@@ -568,7 +561,16 @@ file = "setup.py"
 file = "setup.cfg"
 
 [[tool.uv.cache-keys]]
-file = "src/**"
+file = "src/**/*[!c]"
+
+[[tool.uv.cache-keys]]
+file = "src/**/*[!y]c"
+
+[[tool.uv.cache-keys]]
+file = "src/**/*[!p]yc"
+
+[[tool.uv.cache-keys]]
+file = "src/**/*[!.]pyc"
 
 [[tool.uv.exclude-dependencies]]
 dependencies = ["flext-core"]

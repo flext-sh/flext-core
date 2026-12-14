@@ -14,9 +14,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, ClassVar, Literal
 
+import flext_infra
 from typing_extensions import TypeForm
 
-from tests import c, m, p, t, tm, u
+from tests import m, p, t, tm, u
 
 
 class TestsFlextCorePydanticDeclarations:
@@ -62,9 +63,9 @@ class TestsFlextCorePydanticDeclarations:
         tm.that(constructed.defaulted, eq=3)
         tm.ok(constructed.nullable is None)
         tm.that(constructed.generated, eq=())
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             Payload.model_validate({"input": {"value": "alias"}})
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             Payload.model_validate({"required": "present", "aliased": "wrong route"})
 
     class _DetailedPayload(m.Tests.PublicPayload):
@@ -78,7 +79,9 @@ class TestsFlextCorePydanticDeclarations:
         item: m.Tests.PublicPayload
 
     @staticmethod
-    @c.Tests.MARK.parametrize("json_input", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "json_input", [False, True]
+    )
     def test_protocol_field_boundary(*, json_input: bool) -> None:
         box = (
             TestsFlextCorePydanticDeclarations._ProtocolBox.model_validate_json(
@@ -124,7 +127,7 @@ class TestsFlextCorePydanticDeclarations:
                     {"item": {"rawName": "alice", "visits": "invalid"}},
                 )
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             reject()
 
     class _VectorInput(m.BaseModel):
@@ -364,7 +367,7 @@ class TestsFlextCorePydanticDeclarations:
         tm.that(credentials.token.get_secret_value(), eq="s3cret")
         tm.fail("s3cret" in repr(credentials))
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextCorePydanticDeclarations._Credentials.model_validate({})
 
     @staticmethod
@@ -374,10 +377,10 @@ class TestsFlextCorePydanticDeclarations:
             eq="abc",
         )
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextCorePydanticDeclarations._Constrained(code="ab")
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextCorePydanticDeclarations._Constrained(code="ABC")
 
     @staticmethod
@@ -390,7 +393,7 @@ class TestsFlextCorePydanticDeclarations:
         if isinstance(pet.animal, TestsFlextCorePydanticDeclarations._Dog):
             tm.that(pet.animal.bark, eq="woof")
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextCorePydanticDeclarations._Pet.model_validate({
                 "animal": {"kind": "cow", "moo": "moo"},
             })
@@ -414,7 +417,7 @@ class TestsFlextCorePydanticDeclarations:
         validated = adapter.validate_python(sample_value)
 
         tm.that(validated, eq=sample_value)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python("not an integer")
 
     @staticmethod
@@ -425,7 +428,9 @@ class TestsFlextCorePydanticDeclarations:
 
         tm.that(adapter.validate_python([1, 2]), eq=[1, 2])
 
-        with u.Tests.raises(m.ValidationError) as exc_info:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            m.ValidationError
+        ) as exc_info:
             adapter.validate_python(["first", "second"])
 
         tm.that(exc_info.value.errors(), length=1)
@@ -437,7 +442,7 @@ class TestsFlextCorePydanticDeclarations:
 
         tm.ok(card.payload is greeter)
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextCorePydanticDeclarations._GreetingCard.model_validate({
                 "payload": object(),
             })
@@ -464,5 +469,5 @@ class TestsFlextCorePydanticDeclarations:
         tm.that(vector, is_=TestsFlextCorePydanticDeclarations._Vector)
         tm.that((vector.x, vector.y), eq=(1, 2))
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python({"x": "no-int", "y": 2})

@@ -6,12 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING, Protocol, Self, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import t
-from flext_core._protocols import FlextProtocolsResult
 from flext_core._protocols._context import (
     FlextProtocolsContextData,
     FlextProtocolsContextExport,
@@ -23,6 +21,13 @@ from flext_core._protocols._context._scope import (
     FlextProtocolsContextScopeFlextmodelscontextscopePart02,
     FlextProtocolsContextScopeFlextmodelscontextscopePart03,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from typing import Self
+
+    from flext_core._protocols import FlextProtocolsResult
+
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager

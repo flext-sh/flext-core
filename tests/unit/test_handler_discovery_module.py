@@ -11,6 +11,7 @@ from re import escape
 from time import monotonic
 from types import ModuleType
 
+import flext_infra
 import pytest
 
 from tests import FlextDispatcher, c, h, m, p, r, t, tm, u
@@ -20,7 +21,9 @@ class TestsFlextHandlerDiscovery:
     """One behavioral suite replaces duplicated payload stubs and fixture engines."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize("priority", [0, 1, 10, 100])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "priority", [0, 1, 10, 100]
+    )
     def test_declared_metadata_and_original_callable(priority: int) -> None:
         """Decorator and scanner preserve callable identity and declaration."""
         outcome = r[str].ok("created")
@@ -43,7 +46,9 @@ class TestsFlextHandlerDiscovery:
         tm.that(found(m.Command()) is outcome)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("explicit_empty", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "explicit_empty", [False, True]
+    )
     def test_defaults_come_from_the_model_owner(*, explicit_empty: bool) -> None:
         """Defaults are derived, never frozen to today's configured values."""
 
@@ -139,25 +144,29 @@ class TestsFlextHandlerDiscovery:
         tm.that(received[0] is request)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("timeout", [1.0, 30.0])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("timeout", [1.0, 30.0])
     def test_unsupported_timeout_fails_before_application(timeout: float) -> None:
         """The executor never accepts a policy it cannot implement."""
-        with u.Tests.raises(ValueError, match=c.ERR_HANDLER_POLICY_UNSUPPORTED):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=c.ERR_HANDLER_POLICY_UNSUPPORTED
+        ):
             h.handler(command=m.Command, options=m.DecoratorConfig(timeout=timeout))
 
     @staticmethod
-    @c.Tests.MARK.parametrize("timeout", [0.0, -1.0])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("timeout", [0.0, -1.0])
     def test_nonpositive_timeout_fails_at_the_pydantic_boundary(
         timeout: float,
     ) -> None:
         """The model validates the declared positive timeout invariant."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.DecoratorConfig(timeout=timeout)
 
     @staticmethod
     def test_unsupported_middleware_fails_before_application() -> None:
         """Requested middleware requires an actual executor capability."""
-        with u.Tests.raises(ValueError, match=c.ERR_HANDLER_POLICY_UNSUPPORTED):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=c.ERR_HANDLER_POLICY_UNSUPPORTED
+        ):
             h.handler(
                 command=m.Command,
                 options=m.DecoratorConfig(middleware=(u.Tests.Middleware,)),
@@ -170,13 +179,15 @@ class TestsFlextHandlerDiscovery:
         def operation(_request: p.Routable) -> p.Result[str]:
             return r[str].ok("created")
 
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             h.handler(command=m.Command, options=m.DecoratorConfig(priority=-1))(
                 operation
             )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(c.HandlerMode.COMMAND, [p.Command, m.Event])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        c.HandlerMode.COMMAND, [p.Command, m.Event]
+    )
     def test_stacked_declarations_leave_original_metadata_unchanged(
         command: type,
     ) -> None:
@@ -188,7 +199,9 @@ class TestsFlextHandlerDiscovery:
 
         module = u.Tests.handler_module("single_declaration", operation=operation)
         original = h.Discovery.scan_module(module)[0][2]
-        with u.Tests.raises(ValueError, match="metadata is already declared"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="metadata is already declared"
+        ):
             h.handler(command=command)(operation)
         tm.that(h.Discovery.scan_module(module)[0][2] is original)
 
@@ -239,7 +252,7 @@ class TestsFlextHandlerDiscovery:
         )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "payload", [None, 7, "plain", [1], m.ConfigMap(root={"native": 1})]
     )
     def test_discovery_preserves_raw_payload_identity(payload: t.JsonPayload) -> None:
@@ -255,7 +268,7 @@ class TestsFlextHandlerDiscovery:
         tm.that(found(m.Command()) is payload)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("failure", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("failure", [False, True])
     def test_result_identity_cause_and_no_late_module_lookup(*, failure: bool) -> None:
         """Saved handlers survive replacement without a module-name lookup."""
         cause = RuntimeError("handler operation failed")
@@ -285,7 +298,9 @@ class TestsFlextHandlerDiscovery:
             tm.that(outcome.exception is cause)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("invalid", ["invalid", m.ConfigMap(root={})])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "invalid", ["invalid", m.ConfigMap(root={})]
+    )
     def test_malformed_metadata_fails_before_registration(
         invalid: t.JsonPayload,
     ) -> None:
@@ -299,7 +314,9 @@ class TestsFlextHandlerDiscovery:
         diagnostic = c.ERR_HANDLER_METADATA_INVALID.format(
             name=f"{module.__name__}.{operation.__name__}"
         )
-        with u.Tests.raises(TypeError, match=escape(diagnostic)):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match=escape(diagnostic)
+        ):
             h.Discovery.scan_module(module)
 
     @staticmethod
@@ -312,13 +329,15 @@ class TestsFlextHandlerDiscovery:
         setattr(
             operation, c.HANDLER_ATTR, m.DecoratorConfig(command=m.Command, timeout=1.0)
         )
-        with u.Tests.raises(ValueError, match=escape(c.ERR_HANDLER_POLICY_UNSUPPORTED)):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=escape(c.ERR_HANDLER_POLICY_UNSUPPORTED)
+        ):
             h.Discovery.scan_module(
                 u.Tests.handler_module("unsupported_handlers", operation=operation)
             )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("service_type", "names"),
         [
             (u.Tests.HandlerService, ("create", "delete", c.HandlerMode.QUERY)),

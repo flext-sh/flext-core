@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, override
 
 from flext_tests import u
 
-from flext_core import h, r, s
+import flext_core
+from flext_core import h, s
 from tests import m, p, t
 
 if TYPE_CHECKING:
@@ -44,20 +45,20 @@ class TestsFlextUtilitiesDispatch:
 
         @h.handler(command=m.Command, options=m.DecoratorConfig(priority=100))
         def create(self, request: p.CommandRoutable) -> p.Result[str]:
-            return r[str].ok(self.response_prefix + request.command_type)
+            return flext_core.r[str].ok(self.response_prefix + request.command_type)
 
         @h.handler(command=m.Event, options=m.DecoratorConfig(priority=50))
         def delete(self, _request: p.Routable) -> p.Result[str]:
-            return r[str].ok(self.response_prefix + "deleted")
+            return flext_core.r[str].ok(self.response_prefix + "deleted")
 
         @h.handler(
             command=m.Tests.RegistryQuery, options=m.DecoratorConfig(priority=10)
         )
         def query(self, _request: p.Routable) -> p.Result[str]:
-            return r[str].ok(self.response_prefix + "queried")
+            return flext_core.r[str].ok(self.response_prefix + "queried")
 
         def plain(self, _request: p.Routable) -> p.Result[str]:
-            return r[str].ok(self.response_prefix + "plain")
+            return flext_core.r[str].ok(self.response_prefix + "plain")
 
     class InheritedHandlerService(HandlerService):
         """An inherited API changes only the explicitly overridden operation."""
@@ -66,7 +67,7 @@ class TestsFlextUtilitiesDispatch:
         @h.handler(command=m.Command, options=m.DecoratorConfig(priority=200))
         def create(self, request: p.CommandRoutable) -> p.Result[str]:
             _ = request
-            return r[str].ok("overridden")
+            return flext_core.r[str].ok("overridden")
 
     class PrivateHandlerService(s):
         """Class discovery preserves explicitly decorated private operations."""
@@ -75,7 +76,7 @@ class TestsFlextUtilitiesDispatch:
 
         @h.handler(command=m.Command)
         def _private(self, _request: p.Routable) -> p.Result[str]:
-            return r[str].ok(self.response_prefix + "private")
+            return flext_core.r[str].ok(self.response_prefix + "private")
 
     class DescriptorHandlerService(s):
         """Native static/class method descriptors keep their declaration metadata."""
@@ -83,12 +84,12 @@ class TestsFlextUtilitiesDispatch:
         @staticmethod
         @h.handler(command=m.Command)
         def static(_request: p.Routable) -> p.Result[str]:
-            return r[str].ok("static")
+            return flext_core.r[str].ok("static")
 
         @classmethod
         @h.handler(command=m.Event)
         def class_method(cls, _request: p.Routable) -> p.Result[str]:
-            return r[str].ok("class")
+            return flext_core.r[str].ok("class")
 
     class CapabilityHandler(m.Tests.HandlerObservations):
         """Accept command models beyond the request's inferred first route."""
@@ -99,7 +100,7 @@ class TestsFlextUtilitiesDispatch:
 
         def handle(self, message: p.Tests.InferredCommand) -> p.Result[t.JsonPayload]:
             self.handled.append(message.command_type)
-            return r[t.JsonPayload].ok(message.command_type)
+            return flext_core.r[t.JsonPayload].ok(message.command_type)
 
     class AutoSubscriber(m.Tests.HandlerObservations):
         """Observe any routable publication through the existing capability protocol."""
@@ -111,14 +112,14 @@ class TestsFlextUtilitiesDispatch:
 
         def handle(self, message: p.Routable) -> p.Result[t.JsonPayload]:
             self.handled.append(u.resolve_message_route(message))
-            return r[t.JsonPayload].ok(value=True)
+            return flext_core.r[t.JsonPayload].ok(value=True)
 
     class Handler(h[t.JsonPayload, t.JsonPayload]):
         """Simple handler used by public registry scenarios."""
 
         @override
         def handle(self, message: t.JsonPayload) -> p.Result[t.JsonPayload]:
-            return r[t.JsonPayload].ok(message)
+            return flext_core.r[t.JsonPayload].ok(message)
 
     class Middleware:
         """Forward the original model through the middleware contract."""

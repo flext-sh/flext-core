@@ -10,7 +10,13 @@ import io
 from contextlib import redirect_stderr
 from typing import TYPE_CHECKING
 
-from tests import FlextSettings, c, m, p, tm, u
+import flext_infra
+
+from tests import FlextSettings, c, m, tm, u
+
+if TYPE_CHECKING:
+    from tests import p
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -19,9 +25,11 @@ if TYPE_CHECKING:
 class TestsFlextCoreLoggingThreshold:
     """Tests for ``FlextCoreLoggingThreshold``."""
 
-    pytestmark = c.Tests.MARK.usefixtures("restore_default_level")
+    pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
+        "restore_default_level"
+    )
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def restore_default_level() -> Generator[None]:
         """Restore the captured application policy, never today's defaults."""
@@ -75,7 +83,7 @@ class TestsFlextCoreLoggingThreshold:
         tm.ok("debug-at-debug" in debug_out)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("debug", "trace"),
         [
             (False, False),
@@ -125,5 +133,5 @@ class TestsFlextCoreLoggingThreshold:
     @staticmethod
     def test_unknown_level_name_fails_loud() -> None:
         """Test unknown level name fails loud."""
-        with u.Tests.raises(ValueError, match="LOUD"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="LOUD"):
             u.apply_log_level(log_level="LOUD", debug=False, trace=False)

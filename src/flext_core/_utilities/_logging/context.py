@@ -6,17 +6,23 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Generator, Mapping
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-import structlog
 from typing_extensions import TypeForm
 
-from flext_core import c, e, m, p, r, t
-from flext_core._utilities import FlextUtilitiesBase, FlextUtilitiesPydantic
+import flext_core
+from flext_core import _utilities, t
+from flext_core._utilities import _logging
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import ClassVar
+
+    from flext_core import p
 
 
 class FlextUtilitiesLoggingContextBinding:
@@ -36,6 +42,7 @@ class FlextUtilitiesLoggingContextBinding:
             Control within the operation's native logging context.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         scopes = cls._scope_keys.get()
         token = cls._scope_keys.set({
             **scopes,
@@ -55,6 +62,7 @@ class FlextUtilitiesLoggingContextBinding:
             Binding success or the context failure.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         try:
             structlog.contextvars.bind_contextvars(**context)
             scopes = cls._scope_keys.get()
@@ -62,9 +70,11 @@ class FlextUtilitiesLoggingContextBinding:
                 **scopes,
                 scope: scopes.get(scope, frozenset()) | context.keys(),
             })
-            return r[bool].ok(value=True)
-        except c.CONTEXT_EXCEPTIONS as exc:
-            return e.fail_operation(f"{c.LoggingOperation.BIND_CONTEXT} '{scope}'", exc)
+            return flext_core.r[bool].ok(value=True)
+        except flext_core.c.CONTEXT_EXCEPTIONS as exc:
+            return flext_core.e.fail_operation(
+                f"{flext_core.c.LoggingOperation.BIND_CONTEXT} '{scope}'", exc
+            )
 
     @classmethod
     def bind_global_context(cls, **context: t.JsonPayload) -> p.Result[bool]:
@@ -74,11 +84,14 @@ class FlextUtilitiesLoggingContextBinding:
             Binding success or the context failure.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         try:
             structlog.contextvars.bind_contextvars(**context)
-            return r[bool].ok(value=True)
-        except c.CONTEXT_EXCEPTIONS as exc:
-            return e.fail_operation(c.LoggingOperation.BIND_GLOBAL, exc)
+            return flext_core.r[bool].ok(value=True)
+        except flext_core.c.CONTEXT_EXCEPTIONS as exc:
+            return flext_core.e.fail_operation(
+                flext_core.c.LoggingOperation.BIND_GLOBAL, exc
+            )
 
     @classmethod
     def clear_global_context(cls) -> p.Result[bool]:
@@ -88,12 +101,15 @@ class FlextUtilitiesLoggingContextBinding:
             Clearing success or the context failure.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         try:
             structlog.contextvars.clear_contextvars()
             cls._scope_keys.set({})
-            return r[bool].ok(value=True)
-        except c.CONTEXT_EXCEPTIONS as exc:
-            return e.fail_operation(c.LoggingOperation.CLEAR_GLOBAL, exc)
+            return flext_core.r[bool].ok(value=True)
+        except flext_core.c.CONTEXT_EXCEPTIONS as exc:
+            return flext_core.e.fail_operation(
+                flext_core.c.LoggingOperation.CLEAR_GLOBAL, exc
+            )
 
     @classmethod
     def clear_scope(cls, scope: str) -> p.Result[bool]:
@@ -103,13 +119,16 @@ class FlextUtilitiesLoggingContextBinding:
             Unbinding success or the context failure.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         try:
             scopes = dict(cls._scope_keys.get())
             structlog.contextvars.unbind_contextvars(*scopes.pop(scope, ()))
             cls._scope_keys.set(scopes)
-            return r[bool].ok(value=True)
-        except c.CONTEXT_EXCEPTIONS as exc:
-            return e.fail_operation(f"{c.LoggingOperation.CLEAR_SCOPE} '{scope}'", exc)
+            return flext_core.r[bool].ok(value=True)
+        except flext_core.c.CONTEXT_EXCEPTIONS as exc:
+            return flext_core.e.fail_operation(
+                f"{flext_core.c.LoggingOperation.CLEAR_SCOPE} '{scope}'", exc
+            )
 
     @classmethod
     def unbind_global_context(cls, *keys: str) -> p.Result[bool]:
@@ -119,15 +138,18 @@ class FlextUtilitiesLoggingContextBinding:
             Unbinding success or the context failure.
 
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         try:
             structlog.contextvars.unbind_contextvars(*keys)
             cls._scope_keys.set({
                 scope: owned.difference(keys)
                 for scope, owned in cls._scope_keys.get().items()
             })
-            return r[bool].ok(value=True)
-        except c.CONTEXT_EXCEPTIONS as exc:
-            return e.fail_operation(c.LoggingOperation.UNBIND_GLOBAL, exc)
+            return flext_core.r[bool].ok(value=True)
+        except flext_core.c.CONTEXT_EXCEPTIONS as exc:
+            return flext_core.e.fail_operation(
+                flext_core.c.LoggingOperation.UNBIND_GLOBAL, exc
+            )
 
     @staticmethod
     def to_container_value(
@@ -145,12 +167,12 @@ class FlextUtilitiesLoggingContextBinding:
         if isinstance(value, BaseException):
             return str(value)
         if isinstance(value, tuple):
-            admitted = FlextUtilitiesBase.type_adapter(
+            admitted = _utilities.FlextUtilitiesBase.type_adapter(
                 TypeForm(t.JsonPayload),
-                config=m.ArbitraryTypesModel.model_config,
+                config=flext_core.m.ArbitraryTypesModel.model_config,
             ).validate_python(list(value))
-            return FlextUtilitiesPydantic.normalize_to_json_value(admitted)
-        return FlextUtilitiesPydantic.normalize_to_json_value(value)
+            return _utilities.FlextUtilitiesPydantic.normalize_to_json_value(admitted)
+        return _utilities.FlextUtilitiesPydantic.normalize_to_json_value(value)
 
     @staticmethod
     def to_container_context(
