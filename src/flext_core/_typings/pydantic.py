@@ -345,28 +345,6 @@ class FlextTypesPydantic:
         return core_schema.no_info_plain_validator_function(require_specialization)
 
     @staticmethod
-    def _model_schema_owner(owner: type | TypeAliasType) -> bool:
-        """Return whether ``owner`` names models only: one class or a union alias.
-
-        A union alias may carry ``Annotated`` metadata (its discriminator) and
-        nest further union aliases; every member must be a Pydantic model class.
-
-        Returns:
-            Whether the owner's native schema is built from model classes only.
-
-        """
-        if isinstance(owner, type):
-            return issubclass(owner, pydantic.BaseModel)
-        if not isinstance(owner, (TypeAliasType, typing_extensions.TypeAliasType)):
-            return False
-        value = owner.__value__
-        if get_origin(value) is Annotated:
-            value = get_args(value)[0]
-        return get_origin(value) in {Union, UnionType} and all(
-            FlextTypesPydantic._model_schema_owner(member) for member in get_args(value)
-        )
-
-    @staticmethod
     def port_instance_schema(
         target: PortTarget,
         bound: Mapping[TypeVar, PortTarget] | None = None,
