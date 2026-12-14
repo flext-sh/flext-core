@@ -1,8 +1,8 @@
-# Release v0.12.4
+# Release v0.12.5
 
 ## Scope
 
-- Release version: 0.12.4
+- Release version: 0.12.5
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,8 @@
 
 ## Pull requests since last release
 
+- perf(core): defer imports across the core and settings boundary (#889)
+- chore(release): v0.12.4 (#886)
 - docs: clarify Result and service exception propagation (#888)
 - fix(models): preserve equal value keys across nested mapping orders (#887)
 - test: distinguish serialized and numeric input types under strict pytest collection
