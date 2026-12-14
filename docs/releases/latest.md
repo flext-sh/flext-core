@@ -1,8 +1,8 @@
-# Release v0.12.5
+# Release v0.12.6
 
 ## Scope
 
-- Release version: 0.12.5
+- Release version: 0.12.6
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,7 @@
 
 ## Pull requests since last release
 
+- chore(release): v0.12.5 (#890)
 - docs: clarify service composition and runtime port guarantees (#891)
 - perf(core): defer imports across the core and settings boundary (#889)
 - chore(release): v0.12.4 (#886)
