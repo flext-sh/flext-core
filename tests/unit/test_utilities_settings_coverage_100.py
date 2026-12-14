@@ -69,11 +69,9 @@ class TestsFlextCoreUtilitiesSettings:
             snapshot = m.Tests.BootstrapSnapshot(
                 env_file=FlextSettings.resolve_env_file(),
                 process_environment=u.resolve_process_environment(),
-                log_level=str(
-                    u.resolve_logging_settings(
-                        debug=False, log_level=c.LogLevel.ERROR
-                    ).log_level,
-                ),
+                log_level=u.resolve_logging_settings(
+                    debug=False, log_level=c.LogLevel.ERROR
+                ).log_level,
             )
 
         tm.that(snapshot.env_file, eq=str(env_file.resolve()))
