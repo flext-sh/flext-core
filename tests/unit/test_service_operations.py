@@ -13,9 +13,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from typing import ClassVar, Self, override
+from typing import TYPE_CHECKING, ClassVar, Self, override
 
-from tests import c, h, m, p, r, s, t, tm, u
+import flext_infra
+
+from tests import c, h, lazy, m, p, r, s, t, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextCoreServiceOperations:
@@ -36,6 +41,7 @@ class TestsFlextCoreServiceOperations:
         )
 
         @override
+        @h.query()
         def execute(self) -> p.Result[bool]:
             """Execute is part of the kernel, never an operation.
 
@@ -57,6 +63,7 @@ class TestsFlextCoreServiceOperations:
             """
             return r[str].ok(self.response_prefix + request.command_name)
 
+        @h.query()
         def status(self) -> p.Result[bool]:
             """Report readiness.
 
@@ -114,6 +121,7 @@ class TestsFlextCoreServiceOperations:
     class ReadSide(OperationService):
         """Sibling declaring ``run``."""
 
+        @h.query()
         def run(self) -> p.Result[bool]:
             """Run the read side.
 
@@ -126,6 +134,7 @@ class TestsFlextCoreServiceOperations:
     class WriteSide(OperationService):
         """Sibling also declaring ``run``."""
 
+        @h.query()
         def run(self) -> p.Result[bool]:
             """Run the write side.
 
@@ -139,7 +148,7 @@ class TestsFlextCoreServiceOperations:
         """Composes two siblings that both declare ``run``."""
 
     class AliasedLeftSide(OperationService):
-        """Declare a query under its own name and a shared public alias."""
+        """Declare a query under its own name and an alias of it."""
 
         @h.query()
         def left_query(self) -> p.Result[bool]:
@@ -154,7 +163,7 @@ class TestsFlextCoreServiceOperations:
         shared_query: ClassVar[Callable[[Self], p.Result[bool]]] = left_query
 
     class AliasedRightSide(OperationService):
-        """Declare a different query under the same public alias."""
+        """Declare a different query under the same alias name."""
 
         @h.query()
         def right_query(self) -> p.Result[bool]:
@@ -169,12 +178,13 @@ class TestsFlextCoreServiceOperations:
         shared_query: ClassVar[Callable[[Self], p.Result[bool]]] = right_query
 
     class AliasedCollidingService(AliasedLeftSide, AliasedRightSide):
-        """Compose siblings whose public aliases collide."""
+        """Compose siblings whose aliases share one name."""
 
     class OverridingService(ReadSide):
         """Overrides its parent's operation: not a collision."""
 
         @override
+        @h.query()
         def run(self) -> p.Result[bool]:
             """Run the overriding side.
 
@@ -190,6 +200,7 @@ class TestsFlextCoreServiceOperations:
     class AsyncService(OperationService):
         """Operation declared async."""
 
+        @h.query()
         async def fetch(self) -> p.Result[bool]:
             """Fetch asynchronously.
 
@@ -202,6 +213,7 @@ class TestsFlextCoreServiceOperations:
     class GenericService(OperationService):
         """Operation declaring type parameters."""
 
+        @h.query()
         def echo[V: p.Base](self, request: V) -> p.Result[V]:
             """Echo the request generically.
 
@@ -216,6 +228,7 @@ class TestsFlextCoreServiceOperations:
     class TwoRequestService(OperationService):
         """Operation taking two requests."""
 
+        @h.query()
         def join(
             self,
             left: p.Tests.DispatchRequest,
@@ -232,6 +245,7 @@ class TestsFlextCoreServiceOperations:
     class KeywordOnlyService(OperationService):
         """Operation with a keyword-only request."""
 
+        @h.query()
         def send(self, *, request: p.Tests.DispatchRequest) -> p.Result[bool]:
             """Send a request.
 
@@ -244,6 +258,7 @@ class TestsFlextCoreServiceOperations:
     class DefaultRequestService(OperationService):
         """Operation whose request has a default."""
 
+        @h.query()
         def send(
             self,
             request: p.Tests.DispatchRequest | None = None,
@@ -259,16 +274,23 @@ class TestsFlextCoreServiceOperations:
     class UndocumentedService(OperationService):
         """Operation without a docstring."""
 
-        def _status(self) -> p.Result[bool]:
+        @h.query()
+        def status(self) -> p.Result[bool]:
+            """Report readiness; the summary is unset below.
+
+            Returns:
+                The resulting ``p.Result[bool]``.
+
+            """
             return r[bool].ok(self.ready)
 
-        # The public operation is bound to a non-public function, which needs
-        # no docstring: discovery reaches ``status`` with ``__doc__`` unset.
-        status: ClassVar[Callable[[Self], p.Result[bool]]] = _status
+        # The declared operation reaches discovery with ``__doc__`` unset.
+        status.__doc__ = None
 
     class PlainReturnService(OperationService):
         """Operation returning a plain value."""
 
+        @h.query()
         def status(self) -> bool:
             """Report readiness.
 
@@ -281,6 +303,7 @@ class TestsFlextCoreServiceOperations:
     class UnionRequestService(OperationService):
         """Operation whose union request is not a protocol."""
 
+        @h.query()
         def send(self, request: p.Tests.DispatchRequest | str) -> p.Result[bool]:
             """Send a request.
 
@@ -293,6 +316,7 @@ class TestsFlextCoreServiceOperations:
     class ScalarRequestService(OperationService):
         """Operation whose request is not a Pydantic model."""
 
+        @h.query()
         def lookup(self, request: str) -> p.Result[str]:
             """Look up a name.
 
@@ -301,18 +325,6 @@ class TestsFlextCoreServiceOperations:
 
             """
             return r[str].ok(self.response_prefix + request)
-
-    class MissingMetadataService(OperationService):
-        """A Protocol request without its explicit schema association."""
-
-        def send(self, request: p.Tests.DispatchRequest) -> p.Result[str]:
-            """Send the requested command.
-
-            Returns:
-                The requested command name in a successful result.
-
-            """
-            return r[str].ok(self.response_prefix + request.command_name)
 
     class AliasedRequestService(OperationService):
         """A quoted Protocol annotation resolves without eval."""
@@ -456,10 +468,9 @@ class TestsFlextCoreServiceOperations:
         tm.ok(operations[0].handler is self.CommandService.dispatch)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("service_type", "defect"),
         [
-            (MissingMetadataService, re.escape(c.ERR_SERVICE_OPERATION_METADATA)),
             (MetadataScalarRequestService, "Protocol"),
             (MismatchedMetadataService, "command_name"),
             (
@@ -477,7 +488,7 @@ class TestsFlextCoreServiceOperations:
         defect: str,
     ) -> None:
         """Invalid schema associations fail lazily without annotation inference."""
-        with u.Tests.raises(TypeError, match=defect):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError, match=defect):
             u.service_operations(service_type)
 
     def test_operations_are_frozen_models(self) -> None:
@@ -485,7 +496,7 @@ class TestsFlextCoreServiceOperations:
         operation = u.service_operations(self.CommandService)[0]
         field_name = next(iter(m.ServiceOperation.model_fields))
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             setattr(operation, field_name, operation.summary)
 
     def test_quoted_protocol_alias_uses_explicit_model_metadata(self) -> None:
@@ -568,7 +579,7 @@ class TestsFlextCoreServiceOperations:
     # --- Failures --------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("service_type", c.ContextScope.OPERATION, "defect"),
         [
             (AsyncService, "fetch", c.ERR_SERVICE_OPERATION_ASYNC),
@@ -588,7 +599,7 @@ class TestsFlextCoreServiceOperations:
         defect: str,
     ) -> None:
         """Each malformed shape names the operation, module and fix."""
-        with u.Tests.raises(TypeError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(service_type)
 
         message = str(raised.value)
@@ -598,7 +609,7 @@ class TestsFlextCoreServiceOperations:
 
     def test_sibling_name_collision_raises(self) -> None:
         """Two sibling classes declaring one operation name fail discovery."""
-        with u.Tests.raises(TypeError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(self.CollidingService)
 
         owners = f"{self.ReadSide.__qualname__}, {self.WriteSide.__qualname__}"
@@ -609,33 +620,26 @@ class TestsFlextCoreServiceOperations:
             eq=True,
         )
 
-    def test_aliased_sibling_name_collision_raises(self) -> None:
-        """Sibling aliases collide by their public binding, not function names."""
-        with u.Tests.raises(TypeError) as raised:
-            u.service_operations(self.AliasedCollidingService)
+    def test_alias_of_another_method_is_not_an_operation(self) -> None:
+        """An alias bound to another method's function names no operation.
 
-        message = str(raised.value)
-        tm.that(
-            message,
-            has=f"{self.AliasedCollidingService.__qualname__}.shared_query ",
-        )
-        owners = (
-            f"{self.AliasedLeftSide.__qualname__}, {self.AliasedRightSide.__qualname__}"
-        )
-        tm.that(
-            message.endswith(c.ERR_SERVICE_OPERATION_COLLISION.format(owners=owners)),
-            eq=True,
-        )
+        Identity is the defining module and name (ADR-028 Decision 20 item 7),
+        so sibling aliases sharing one public name never collide.
+        """
+        operations = u.service_operations(self.AliasedCollidingService)
+
+        tm.that([o.name for o in operations], eq=["left_query", "right_query"])
 
     class PlainWorker:
         """A class with a public method but no service ancestry."""
 
+        @h.query()
         def run(self) -> None:
             """Do nothing; this class is not a service."""
 
     def test_non_service_class_raises_typed_error(self) -> None:
         """A class outside the service hierarchy fails with a typed TypeError."""
-        with u.Tests.raises(TypeError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(self.PlainWorker)
 
         tm.that(
@@ -649,7 +653,7 @@ class TestsFlextCoreServiceOperations:
 
     def test_service_without_operations_raises(self) -> None:
         """A service whose only public method is the kernel's has no operation."""
-        with u.Tests.raises(TypeError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(self.EmptyService)
 
         tm.that(
@@ -659,3 +663,103 @@ class TestsFlextCoreServiceOperations:
                 module=__name__,
             ),
         )
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("module", "service", "names"),
+        [
+            ("service", "ListingService", ["fetch_items", "inherited", "status"]),
+            ("facade_service", "FacadeService", ["ping"]),
+            ("facade_child", "FacadeChild", ["ping", "pong"]),
+            (
+                "decorated_service",
+                "DecoratedService",
+                ["plain", "read_job", "run_job"],
+            ),
+            ("root_service", "RootService", ["root_op"]),
+            ("root_child", "RootChild", ["child_op", "root_op"]),
+            ("generic_service", "GenericService", ["generic_op"]),
+            ("nested_index_service", "NestedIndexService", ["nested_op"]),
+            ("shadow_child", "ShadowChild", ["kept"]),
+            ("alias_service", "AliasService", ["plain"]),
+            ("cell_generic_service", "CellGenericService", ["cell_op"]),
+            ("cache_service", "CacheService", ["plain"]),
+            ("override_service", "OverrideService", ["root_op"]),
+            ("comprehension_service", "ComprehensionService", ["run"]),
+            ("classvar_service", "ClassVarAliasService", ["run"]),
+            ("classvar_service", "FieldDefaultService", ["plain"]),
+            ("imported_alias_service", "ImportedAliasService", ["plain"]),
+            ("classmethod_child", "ClassmethodChild", ["child_op"]),
+            ("alias_op_service", "AliasOpService", ["run_report"]),
+            ("alias_base_service", "AliasBaseService", ["based"]),
+            ("self_named_service", "RootService", ["own_op", "root_op"]),
+        ],
+    )
+    def test_module_declared_service_operations(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        module: str,
+        service: str,
+        names: list[str],
+    ) -> None:
+        """Module-declared services expose only their declared operations."""
+        package = f"service_operations_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        with tm.scope(python_paths=[str(tmp_path)]):
+            operations = u.service_operations(
+                getattr(lazy.load(f"{package}.{module}"), service),
+            )
+            tm.that([o.name for o in operations], eq=names)
+
+    @staticmethod
+    def test_module_declared_operation_public_name_and_summary(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+    ) -> None:
+        """Operations carry their transport name and first docstring line."""
+        package = f"service_operations_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        with tm.scope(python_paths=[str(tmp_path)]):
+            operations = u.service_operations(
+                lazy.load(f"{package}.service").ListingService,
+            )
+            tm.that(operations[0].public_name, eq="fetch-items")
+            tm.that(operations[2].summary, eq="Report readiness.")
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("module", "service", "defect"),
+        [
+            ("undocumented_service", "UndocumentedService", "docstring"),
+            ("async_service", "AsyncService", "async"),
+            ("generic_op_service", "GenericOpService", "generic"),
+            ("empty_service", "EmptyService", "empty"),
+        ],
+    )
+    def test_module_declared_operation_rule_raises(
+        fixture_tree: p.Tests.FixtureTree,
+        tmp_path: Path,
+        module: str,
+        service: str,
+        defect: str,
+    ) -> None:
+        """A module-declared defect raises the operation rule's own message."""
+        package = f"service_operations_{tmp_path.name.replace('-', '_')}"
+        fixture_tree("lazy-service-listing", destination=tmp_path / package)
+        module_path = f"{package}.{module}"
+        message = {
+            "docstring": c.ERR_SERVICE_OPERATION_DOCSTRING,
+            "async": c.ERR_SERVICE_OPERATION_ASYNC,
+            "generic": c.ERR_SERVICE_OPERATION_GENERIC,
+            "empty": c.ERR_SERVICE_NO_OPERATIONS.format(
+                service=service,
+                module=module_path,
+            ),
+        }[defect]
+        with (
+            tm.scope(python_paths=[str(tmp_path)]),
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                TypeError, match=re.escape(message)
+            ),
+        ):
+            u.service_operations(getattr(lazy.load(module_path), service))

@@ -19,8 +19,8 @@ from typing import Annotated, ClassVar, Self, dataclass_transform, override
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
-from flext_core import c, p, t
-from flext_core._models import FlextModelsContainers, FlextModelsPydantic
+from flext_core import _models, c, p, t
+from flext_core._models import FlextModelsPydantic
 
 
 class FlextModelsBase:
@@ -234,7 +234,7 @@ class FlextModelsBase:
                 return payload
             # Native SDK serialization renders path-like and other JSON-able
             # values before the strict JSON container admits them.
-            normalized = FlextModelsContainers.ConfigMap.model_validate(
+            normalized = _models.FlextModelsContainers.ConfigMap.model_validate(
                 FlextModelsBase.Metadata.JSONABLE_MAPPING.dump_python(
                     dict(payload), mode="json"
                 )
@@ -285,8 +285,18 @@ class FlextModelsBase:
             return self_dump == other_dump
 
         def __hash__(self) -> int:
-            data = self.model_dump()
-            return hash(tuple(sorted(((k, str(v)) for k, v in data.items()))))
+            def component(value: t.JsonValue) -> int:
+                if isinstance(value, Mapping):
+                    return hash(frozenset((k, component(v)) for k, v in value.items()))
+                if isinstance(value, (list, tuple)):
+                    return hash(tuple(map(component, value)))
+                if isinstance(value, set):
+                    return hash(frozenset(value))
+                if isinstance(value, bytearray):
+                    return hash(bytes(value))
+                return hash(value)
+
+            return component(self.model_dump())
 
     @dataclass_transform(kw_only_default=True)
     class MutableConfiguredMixin:

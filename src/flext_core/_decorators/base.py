@@ -8,9 +8,14 @@ from __future__ import annotations
 
 import warnings
 from functools import wraps
-from typing import TYPE_CHECKING, ClassVar, TypeIs
+from typing import TYPE_CHECKING
 
-from flext_core import FlextContainer, FlextContext, c, m, p, t, u
+import flext_core
+from flext_core import FlextContainer, FlextContext, p
+
+if TYPE_CHECKING:
+    from typing import ClassVar, TypeIs
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -19,7 +24,9 @@ if TYPE_CHECKING:
 class FlextDecoratorsBase:
     """Base helpers shared by concrete decorator namespaces."""
 
-    type _LoggerCarrier = p.HasLogger | p.Logger | t.JsonPayload | m.BaseModel
+    type _LoggerCarrier = (
+        p.HasLogger | p.Logger | flext_core.t.JsonPayload | flext_core.m.BaseModel
+    )
     _CAUGHT_EXCEPTIONS: tuple[type[Exception], ...] = (
         AttributeError,
         TypeError,
@@ -46,8 +53,8 @@ class FlextDecoratorsBase:
             (
                 p.Logger,
                 p.HasLogger,
-                m.BaseModel,
-                *c.CONTAINER_TYPES,
+                flext_core.m.BaseModel,
+                *flext_core.c.CONTAINER_TYPES,
             ),
         )
 
@@ -74,7 +81,7 @@ class FlextDecoratorsBase:
             if isinstance(func_module, str)
             else (func.__module__ if callable(func) else __name__)
         )
-        logger: p.Logger = u.fetch_logger(
+        logger: p.Logger = flext_core.u.fetch_logger(
             module_name,
         )
         return logger

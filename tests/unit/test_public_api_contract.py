@@ -20,19 +20,18 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from typing import cast
 
+import flext_infra
+
 from tests import (
     FlextCore,
     FlextSettings,
     FlextVersion,
-    c,
     e,
     install_lazy_exports,
-    lazy,
     p,
     r,
     t,
     tm,
-    u,
 )
 
 
@@ -52,9 +51,8 @@ class TestsFlextCorePublicApiContract:
     @staticmethod
     def test_root_lazy_helpers_publish_a_consumer_export() -> None:
         """Generated consumers can compose lazy exports from the foundation root."""
-        build_map = lazy.build_map
         install = install_lazy_exports
-        imports = build_map({"collections": ("Counter",)})
+        imports = {"Counter": "collections"}
         namespace: t.ModuleGlobals = {"__name__": "flext_core_consumer"}
         install(
             "flext_core_consumer",
@@ -98,7 +96,7 @@ class TestsFlextCorePublicApiContract:
         # Arrange
         result: p.Result[int] = r[int].fail("boom")
         # Act / Assert
-        with u.Tests.raises(RuntimeError, match="boom"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
             _ = result.value
 
     @staticmethod
@@ -107,7 +105,7 @@ class TestsFlextCorePublicApiContract:
         # Arrange
         result: p.Result[int] = r[int].fail("boom")
         # Act / Assert
-        with u.Tests.raises(RuntimeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError):
             result.unwrap()
 
     @staticmethod
@@ -196,7 +194,9 @@ class TestsFlextCorePublicApiContract:
         tm.that(repr(r[int].fail("z")), eq="r[T].fail('z')")
 
     @staticmethod
-    @c.Tests.MARK.parametrize("exc_name", ["MroViolationError", "SmellViolationError"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "exc_name", ["MroViolationError", "SmellViolationError"]
+    )
     def test_exception_family_members_are_raisable_and_catchable(
         exc_name: str,
     ) -> None:
@@ -206,7 +206,7 @@ class TestsFlextCorePublicApiContract:
         tm.that(exc_type, where=Exception.__subclasscheck__)
         message = "broken invariant"
         # Act / Assert
-        with u.Tests.raises(exc_type, match="broken"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(exc_type, match="broken"):
             raise exc_type(message)
 
 
@@ -238,7 +238,9 @@ class TestsFlextCoreFacadeLifecycle:
         only admits ``Warning`` subclasses; the smell class is its own category.
         """
         for categoria in (e.MroViolationError, e.SmellViolationError):
-            with u.Tests.warns(categoria, match="contrato"):
+            with flext_infra.FlextInfraTestRunner.nodes.warns(
+                categoria, match="contrato"
+            ):
                 warnings.warn("contrato", categoria, stacklevel=1)
 
     @staticmethod

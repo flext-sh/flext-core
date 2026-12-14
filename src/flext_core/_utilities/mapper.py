@@ -6,17 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from itertools import starmap
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from flext_core import c, m, p, r, t
-from flext_core._utilities import (
-    FlextUtilitiesCollection,
-    FlextUtilitiesGuardsTypeCore,
-    FlextUtilitiesMapperExtract,
-    FlextUtilitiesPydantic,
-)
+import flext_core
+from flext_core import _utilities, p, t
+from flext_core._utilities import FlextUtilitiesMapperExtract, FlextUtilitiesPydantic
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
@@ -32,7 +31,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
             The resulting ``p.Result[t.JsonMapping]``.
 
         """
-        transform_result: p.Result[t.JsonMapping] = r[
+        transform_result: p.Result[t.JsonMapping] = flext_core.r[
             t.JsonMapping
         ].create_from_callable(
             pipeline,
@@ -43,7 +42,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
                 if isinstance(transform_result.exception, Exception)
                 else transform_result.error
             )
-            return r[t.JsonMapping].fail_op("transform", failure_reason)
+            return flext_core.r[t.JsonMapping].fail_op("transform", failure_reason)
         return transform_result
 
     @staticmethod
@@ -99,13 +98,13 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         result = step
         if strip_none:
             result = dict(
-                FlextUtilitiesCollection.filter(
+                _utilities.FlextUtilitiesCollection.filter(
                     result, FlextUtilitiesMapper._is_not_none
                 )
             )
         if strip_empty:
             return dict(
-                FlextUtilitiesCollection.filter(
+                _utilities.FlextUtilitiesCollection.filter(
                     result, FlextUtilitiesMapper._is_not_empty
                 )
             )
@@ -129,7 +128,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
             The resulting ``bool``.
 
         """
-        return not FlextUtilitiesGuardsTypeCore.empty_value(value)
+        return not _utilities.FlextUtilitiesGuardsTypeCore.empty_value(value)
 
     @staticmethod
     def agg[T](
@@ -151,7 +150,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
             numeric_values = []
             for item in items_list:
                 raw: p.AttributeProbe | None
-                if isinstance(item, m.BaseModel):
+                if isinstance(item, flext_core.m.BaseModel):
                     raw = getattr(item, field, None)
                 elif isinstance(item, Mapping):
                     raw = cast(
@@ -160,7 +159,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
                     ).get(field)
                 else:
                     continue
-                if isinstance(raw, c.NUMERIC_TYPES):
+                if isinstance(raw, flext_core.c.NUMERIC_TYPES):
                     numeric_values.append(raw)
         agg_fn = fn if fn is not None else sum
         return agg_fn(numeric_values) if numeric_values else 0
@@ -255,7 +254,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
             The resulting ``p.Result[t.JsonMapping]``.
 
         """
-        resolved = options if options is not None else (m.TransformOptions())
+        resolved = options if options is not None else (flext_core.m.TransformOptions())
         coerced: t.JsonMapping = (
             {
                 k: FlextUtilitiesPydantic.normalize_to_json_value(v)

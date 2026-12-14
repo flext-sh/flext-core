@@ -6,9 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from tests import c, t
+from tests import c
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from tests import t
 
 
 class TestsFlextUtilitiesRailwayCases:

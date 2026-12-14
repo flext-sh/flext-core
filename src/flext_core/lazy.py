@@ -18,20 +18,13 @@ def install_lazy_exports(
     lazy_imports: Mapping[str, str | tuple[str, str]],
     *,
     public_exports: Sequence[str] | None = None,
-    deferred_members: object = None,
 ) -> tuple[Any, Any]:
-    """Install a pure export map (name to module); reads and imports nothing.
-
-    ``deferred_members`` belongs to the exterminated stand-in design: it is
-    accepted and ignored while the fleet's generated initializers move to the
-    pure map (ADR-028 Decision 7 deprecated-signature window), and publishes
-    no stand-in.
+    """Install PEP 562 hooks without resolving any declared export.
 
     Returns:
-        The installed PEP 562 hooks.
+        The installed attribute lookup and directory hooks.
 
     """
-    del deferred_members
     return lazy.install(
         module_name,
         module_globals,
@@ -44,18 +37,4 @@ lazy = FlextLazyExports()
 """Shared lazy owner used by package-level exports: the single runtime owner."""
 
 
-LAZY_STATE: dict[str, object] = {}
-"""Empty lazy state: nothing is cached across installs."""
-
-
-def lazy_invalidate(module_name: str) -> None:
-    """Accept a module name and invalidate nothing (no caches exist)."""
-    del module_name
-
-
-__all__ = (
-    "LAZY_STATE",
-    "install_lazy_exports",
-    "lazy",
-    "lazy_invalidate",
-)
+__all__ = ("install_lazy_exports", "lazy")

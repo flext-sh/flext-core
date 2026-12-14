@@ -12,7 +12,8 @@ from typing import ClassVar
 
 from pydantic import field_validator as validate_field
 
-from flext_core import p, r, s
+import flext_core
+from flext_core import p, s
 
 
 def decorate(
@@ -34,12 +35,12 @@ class AnnotationMembers:
     @decorate(property)
     def positional(self) -> p.Result[bool]:
         """Keep a decorator argument."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     @decorate(marker=classmethod)
     def keyword(self) -> p.Result[bool]:
         """Keep a decorator keyword."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 class AliasedService(s[bool]):
@@ -75,12 +76,12 @@ class AliasedService(s[bool]):
     @decorate(property)
     def positional(self) -> p.Result[bool]:
         """Keep a decorator argument."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     @decorate(marker=classmethod)
     def keyword(self) -> p.Result[bool]:
         """Keep a decorator keyword."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 class ShadowBase(s[bool]):
@@ -88,19 +89,19 @@ class ShadowBase(s[bool]):
 
     def property_override(self) -> p.Result[bool]:
         """The child replaces this operation with a property."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     def class_override(self) -> p.Result[bool]:
         """The child replaces this operation with a classmethod."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     def assigned(self) -> p.Result[bool]:
         """The child replaces this operation with a value."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     def run(self) -> p.Result[bool]:
         """Keep the inherited operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 class ShadowService(ShadowBase):
@@ -131,7 +132,7 @@ class DeletedBindingService(ShadowService):
 
     def removed(self) -> p.Result[bool]:
         """This local operation is deleted before class creation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     del removed
 
@@ -141,14 +142,14 @@ class AliasedOperationsService(s[bool]):
 
     def run(self) -> p.Result[bool]:
         """Run the shared operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     alias = run
     _private_alias = run
 
     def _hidden(self) -> p.Result[bool]:
         """Expose the private implementation through its public alias."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     exposed = _hidden
 
@@ -174,4 +175,4 @@ class UndecodableService(service_base()):
 
     def run(self) -> p.Result[bool]:
         """Run the service."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
