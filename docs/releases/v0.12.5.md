@@ -12,6 +12,7 @@
 
 ## Pull requests since last release
 
+- docs: clarify service composition and runtime port guarantees (#891)
 - perf(core): defer imports across the core and settings boundary (#889)
 - chore(release): v0.12.4 (#886)
 - docs: clarify Result and service exception propagation (#888)
