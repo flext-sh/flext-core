@@ -2,8 +2,9 @@
 
 Publishes the concrete ``FlextResult`` facade and its canonical shorthand alias
 ``r``. Encapsulates either a typed success payload or a structured failure
-carrying causal exception metadata, error codes, and contextual data, preventing
-unhandled exceptions across platform boundaries.
+carrying causal exception metadata, error codes, and contextual data.
+Individual combinators and terminal unwrapping define whether exceptions are
+captured or propagated.
 
 Composes the internal ``_result`` hierarchy through C3 method resolution order,
 unifying construction, transformation, composition, and unwrapping capabilities.
