@@ -10,7 +10,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import d, tm, u
+import flext_infra
+
+from tests import d, tm
 
 
 class TestsFlextCoreDecorators:
@@ -24,7 +26,9 @@ class TestsFlextCoreDecorators:
         def legacy() -> str:
             return "still works"
 
-        with u.Tests.warns(DeprecationWarning, match="use the replacement"):
+        with flext_infra.FlextInfraTestRunner.nodes.warns(
+            DeprecationWarning, match="use the replacement"
+        ):
             tm.that(legacy(), eq="still works")
 
     @staticmethod

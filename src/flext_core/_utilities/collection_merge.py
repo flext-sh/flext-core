@@ -10,11 +10,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from typing import ClassVar, TypeGuard
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-from flext_core import c, p, r, t
-from flext_core._utilities import FlextUtilitiesGuardsTypeCore, FlextUtilitiesPydantic
+import flext_core
+from flext_core import _utilities, c, t
+from flext_core._utilities import FlextUtilitiesGuardsTypeCore
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import ClassVar, TypeGuard
+
+    from flext_core import p
 
 
 class FlextUtilitiesCollectionMerge:
@@ -50,11 +57,13 @@ class FlextUtilitiesCollectionMerge:
         ) and FlextUtilitiesCollectionMerge._is_json_mapping(value):
             nested = FlextUtilitiesCollectionMerge._merge_deep(current_val, value)
             if nested.failure:
-                return r[bool].from_failure(nested)
-            result[key] = FlextUtilitiesPydantic.normalize_to_json_value(nested.value)
-            return r[bool].ok(value=True)
+                return flext_core.r[bool].from_failure(nested)
+            result[key] = _utilities.FlextUtilitiesPydantic.normalize_to_json_value(
+                nested.value
+            )
+            return flext_core.r[bool].ok(value=True)
         result[key] = value
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     @staticmethod
     def _merge_replace(
@@ -69,7 +78,7 @@ class FlextUtilitiesCollectionMerge:
         """
         result: t.MutableJsonMapping = dict(other)
         result.update(base)
-        return r[t.JsonMapping].ok(result)
+        return flext_core.r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_filter_none(
@@ -84,7 +93,7 @@ class FlextUtilitiesCollectionMerge:
         """
         result: t.MutableJsonMapping = dict(other)
         result.update({k: v for k, v in base.items() if v is not None})
-        return r[t.JsonMapping].ok(result)
+        return flext_core.r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_filter_empty(
@@ -103,7 +112,7 @@ class FlextUtilitiesCollectionMerge:
             for k, v in base.items()
             if not FlextUtilitiesGuardsTypeCore.empty_value(v)
         })
-        return r[t.JsonMapping].ok(result)
+        return flext_core.r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_append(
@@ -122,13 +131,15 @@ class FlextUtilitiesCollectionMerge:
             if FlextUtilitiesCollectionMerge._is_json_list(
                 current_val,
             ) and FlextUtilitiesCollectionMerge._is_json_list(value):
-                result[key] = FlextUtilitiesPydantic.normalize_to_json_value([
-                    *current_val,
-                    *value,
-                ])
+                result[key] = (
+                    _utilities.FlextUtilitiesPydantic.normalize_to_json_value([
+                        *current_val,
+                        *value,
+                    ])
+                )
                 continue
             result[key] = value
-        return r[t.JsonMapping].ok(result)
+        return flext_core.r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_deep(
@@ -149,8 +160,8 @@ class FlextUtilitiesCollectionMerge:
                 value,
             )
             if merge_result.failure:
-                return r[t.JsonMapping].from_failure(merge_result)
-        return r[t.JsonMapping].ok(result)
+                return flext_core.r[t.JsonMapping].from_failure(merge_result)
+        return flext_core.r[t.JsonMapping].ok(result)
 
     _MERGE_STRATEGIES: ClassVar[
         Mapping[
@@ -192,7 +203,9 @@ class FlextUtilitiesCollectionMerge:
             raise TypeError(msg)
         handler = FlextUtilitiesCollectionMerge._MERGE_STRATEGIES.get(strategy)
         if handler is None:
-            return r[t.JsonMapping].fail(f"Unknown merge strategy: {strategy}")
+            return flext_core.r[t.JsonMapping].fail(
+                f"Unknown merge strategy: {strategy}"
+            )
         return handler(other, base)
 
 

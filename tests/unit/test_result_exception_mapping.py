@@ -15,7 +15,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import c, r, tm
+import flext_infra
+
+from tests import r, tm
 
 if TYPE_CHECKING:
     from typing import Literal, Never
@@ -126,7 +128,7 @@ class TestsFlextCoreResultExceptionMapping:
         tm.ok(recovered.exception is recovery_exc)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "combinator",
         [
             "map",
@@ -171,7 +173,7 @@ class TestsFlextCoreResultExceptionMapping:
         tm.that(result.error, eq=str(exc))
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "combinator", ["map_error", "recover", "lash", "tap_error"]
     )
     def test_error_callback_exception_becomes_carried_failure(

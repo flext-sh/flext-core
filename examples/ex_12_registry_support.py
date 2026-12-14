@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import override
 
-from examples import h, m, p, r, s, t
+import examples
+from examples import h, m, p, s, t
 
 
 @h.handler(command=m.Examples.CommandA, options=m.DecoratorConfig(priority=3))
@@ -34,8 +35,8 @@ def amount_handler(message: p.Routable) -> p.Result[t.JsonPayload]:
 
     """
     if not isinstance(message, m.Examples.CommandB):
-        return r[t.JsonPayload].fail("Expected CommandB")
-    return r[t.JsonPayload].ok(message.amount)
+        return examples.r[t.JsonPayload].fail("Expected CommandB")
+    return examples.r[t.JsonPayload].ok(message.amount)
 
 
 class RegistryLookup(s[p.RegisterableService], m.Examples.RegistryLookupOptions):

@@ -9,8 +9,10 @@ from __future__ import annotations
 import sys
 import traceback
 from types import TracebackType
+from typing import TYPE_CHECKING
 
-from flext_core import p, t
+if TYPE_CHECKING:
+    from flext_core import p, t
 
 
 class FlextUtilitiesLoggingExceptionInfo:

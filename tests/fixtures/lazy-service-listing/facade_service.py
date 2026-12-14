@@ -6,15 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import p, r, s
+import flext_core
+from flext_core import h, p, s
 
 
 class FacadeService(s[bool]):
     """Service whose base is the subscripted facade alias."""
 
+    @h.query()
     def ping(self) -> p.Result[bool]:
         """Answer the ping."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["FacadeService"]

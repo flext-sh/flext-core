@@ -34,7 +34,11 @@ from collections.abc import (
     Sequence,
 )
 from collections.abc import Callable
-from typing import TYPE_CHECKING, TypeAliasType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import TypeAliasType
+
 
 if TYPE_CHECKING:
     from pathlib import PurePath as DeferredPath

@@ -54,7 +54,6 @@ python = "3.13"
 "uv" = "latest"
 "github:direnv/direnv" = { version = "latest", bin = "direnv" }
 "taplo" = "latest"
-"aqua:ast-grep/ast-grep" = "latest"
 "gitleaks" = "latest"
 "aqua:boyter/scc" = "latest"
 "github:qltysh/qlty" = { version = "latest" }

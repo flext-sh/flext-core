@@ -23,16 +23,21 @@ from collections.abc import Callable, Mapping, Sequence, Sequence as _Sequence
 from functools import lru_cache
 from importlib.resources.abc import Traversable
 from pathlib import Path, Path as _Path
-from typing import IO, ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, cast, override
 
 from pydantic import JsonValue, TypeAdapter
 from pydantic.config import JsonDict
 from pydantic_settings import BaseSettings, YamlConfigSettingsSource
 from pydantic_settings.sources import ConfigFileSourceType, PathType
 from pydantic_settings.sources.utils import InitState
-from yaml import CSafeLoader, MappingNode, ScalarNode
+from yaml import CSafeLoader, ScalarNode
 from yaml.constructor import ConstructorError, SafeConstructor
 from yaml.resolver import BaseResolver
+
+if TYPE_CHECKING:
+    from typing import IO
+
+    from yaml import MappingNode
 
 
 class FlextStrictYamlConfigSource(YamlConfigSettingsSource):

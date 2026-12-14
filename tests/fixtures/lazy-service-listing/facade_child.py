@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import p, r
+import flext_core
+from flext_core import h, p
 
 from .facade_service import FacadeService
 
@@ -14,9 +15,10 @@ from .facade_service import FacadeService
 class FacadeChild(FacadeService):
     """Service adding one operation to the facade-based service."""
 
+    @h.query()
     def pong(self) -> p.Result[bool]:
         """Answer the pong."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["FacadeChild"]

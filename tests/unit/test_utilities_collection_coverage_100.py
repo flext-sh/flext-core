@@ -7,9 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import flext_infra
 
 from tests import c, m, t, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _is_same(expected: object) -> Callable[[object], bool]:
@@ -61,7 +66,7 @@ class TestsFlextCoreUtilitiesCollection:
     # --- map -------------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("items", "mapper", "expected"),
         [
             ([1, 2, 3], u.Tests.double, [2, 4, 6]),
@@ -83,7 +88,7 @@ class TestsFlextCoreUtilitiesCollection:
     # --- find ------------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("items", "predicate", "expected", "expect_found"),
         [
             ([1, 2, 3], (2).__eq__, 2, True),
@@ -119,7 +124,7 @@ class TestsFlextCoreUtilitiesCollection:
     # --- filter ----------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("items", "predicate", "mapper", "expected"),
         [
             ([1, 2, 3, 4], u.Tests.is_even, None, [2, 4]),
@@ -155,7 +160,7 @@ class TestsFlextCoreUtilitiesCollection:
     # --- count -----------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("items", "predicate", "expected"),
         [([1, 2, 3, 4], None, 4), ([1, 2, 3, 4], u.Tests.is_even, 2)],
     )
@@ -170,7 +175,7 @@ class TestsFlextCoreUtilitiesCollection:
     # --- process ---------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("items", "processor", "predicate", "expected"),
         [
             ([1, 2, 3], u.Tests.double, None, [2, 4, 6]),

@@ -9,30 +9,27 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from types import ModuleType
 
-from flext_core._typings import (
-    FlextTypesAnnotateds,
-    FlextTypesPydantic,
-    FlextTypingBase,
-)
+from flext_core import _typings
+from flext_core._typings import FlextTypesAnnotateds
 
 
 class FlextTypesCore(FlextTypesAnnotateds):
     """Type aliases for core scalar/container foundations."""
 
     type TextOrBinaryContent = (
-        FlextTypesPydantic.StrictStr | FlextTypesPydantic.StrictBytes
+        _typings.FlextTypesPydantic.StrictStr | _typings.FlextTypesPydantic.StrictBytes
     )
     type RegistryBindingKey = str | type
     type RegistryModule = ModuleType
 
     type FileContent = (
-        FlextTypesPydantic.StrictStr
-        | FlextTypesPydantic.StrictBytes
+        _typings.FlextTypesPydantic.StrictStr
+        | _typings.FlextTypesPydantic.StrictBytes
         | Sequence[Sequence[str]]
     )
     type GeneralValueTypeMapping = Mapping[
         str,
-        FlextTypingBase.Scalar,
+        _typings.FlextTypingBase.Scalar,
     ]
 
 

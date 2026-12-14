@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from tests import c, m, t, tm, u
+import flext_infra
+
+from tests import m, t, tm, u
 
 
 class TestsFlextCoreModels:
@@ -40,7 +42,28 @@ class TestsFlextCoreModels:
         tm.that(left, eq=right)
         tm.that(hash(left), eq=hash(right))
 
-    @c.Tests.MARK.parametrize(("x", "y"), [(2, "a"), (1, "b"), (9, "z")])
+    @staticmethod
+    def test_transform_options_preserve_mapping_key_semantics() -> None:
+        """Equivalent mappings must address the same set and dictionary entry."""
+        left = m.TransformOptions(map_keys={"a": "x", "b": "y"})
+        right = m.TransformOptions(map_keys={"b": "y", "a": "x"})
+        tm.that(left, eq=right)
+        tm.that(hash(left), eq=hash(right))
+        tm.that(u.hash_value_object_by_value(left), eq=hash(right))
+        tm.that({left, right}, length=1)
+        tm.that({left: "found"}[right], eq="found")
+
+    @staticmethod
+    def test_nested_values_follow_python_equality() -> None:
+        """Maps ignore insertion order and equivalent numbers share a key."""
+        left = m.ExtractResolvePathPartContext(default=[{"x": 1, "y": 2}])
+        right = m.ExtractResolvePathPartContext(default=[{"y": 2.0, "x": True}])
+        tm.that(left, eq=right)
+        tm.that({left: "found"}[right], eq="found")
+
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("x", "y"), [(2, "a"), (1, "b"), (9, "z")]
+    )
     def test_value_objects_with_different_fields_are_unequal(
         self,
         x: int,
@@ -69,7 +92,7 @@ class TestsFlextCoreModels:
 
     def test_value_object_rejects_wrong_field_type(self) -> None:
         """Test value object rejects wrong field type."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self._SampleValue.model_validate({"x": "not-an-int", "y": "a"})
 
     # ----- Entity: value equality, explicit identity ---------------------------
@@ -93,7 +116,7 @@ class TestsFlextCoreModels:
         """Test a mutable entity is not hashable."""
         entity = self._SampleEntity(name="a")
 
-        with u.Tests.raises(TypeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
             hash(entity)
 
     def test_entity_not_equal_to_non_entity_object(self) -> None:
@@ -157,7 +180,9 @@ class TestsFlextCoreModels:
     # ----- Pagination value object -------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(("page", "size"), [(1, 10), (3, 25), (5, 100)])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("page", "size"), [(1, 10), (3, 25), (5, 100)]
+    )
     def test_pagination_exposes_page_and_size(page: int, size: int) -> None:
         """Test pagination exposes page and size."""
         pagination = m.Pagination(page=page, size=size)

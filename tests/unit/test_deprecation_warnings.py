@@ -11,6 +11,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 from tests import p, r, tm, u
 
 
@@ -53,7 +55,7 @@ class TestsFlextCoreDeprecationWarnings:
         """Unwrapping a failed result raises instead of returning a value."""
         result: p.Result[int] = r[int].fail("boom")
 
-        with u.Tests.raises(RuntimeError, match="boom"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
             result.unwrap()
 
     @staticmethod

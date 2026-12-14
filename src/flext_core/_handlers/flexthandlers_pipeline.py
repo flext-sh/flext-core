@@ -11,8 +11,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import c, p, r, u
+from typing import TYPE_CHECKING
+
+import flext_core
+from flext_core import c
 from flext_core._handlers import FlextHandlersExecution
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextHandlersPipeline[MessageT_contra, ResultT](
@@ -52,24 +58,28 @@ class FlextHandlersPipeline[MessageT_contra, ResultT](
                 handler_mode=handler_mode,
                 operation=operation,
             )
-            return r[ResultT].fail_op("validate handler pipeline mode", error_msg)
+            return flext_core.r[ResultT].fail_op(
+                "validate handler pipeline mode", error_msg
+            )
         message_type = message.__class__
         if not self.can_handle(message_type):
             type_name = message_type.__name__
             error_msg = c.ERR_HANDLER_CANNOT_HANDLE_MESSAGE_TYPE.format(
                 type_name=type_name,
             )
-            return r[ResultT].fail_op("validate handler message type", error_msg)
+            return flext_core.r[ResultT].fail_op(
+                "validate handler message type", error_msg
+            )
         validation = self.validate_message(message)
         if validation.failure:
-            return r[ResultT].from_failure(validation)
-        self._runtime_state = u.start_execution(self._runtime_state)
+            return flext_core.r[ResultT].from_failure(validation)
+        self._runtime_state = flext_core.u.start_execution(self._runtime_state)
         _ = self.push_context(self._runtime_state.execution_context)
         try:
             result = self.handle(message)
         except c.EXC_BROAD_RUNTIME as exc:
             self._record_execution_metrics(success=False, error=str(exc))
-            return r[ResultT].fail_op(
+            return flext_core.r[ResultT].fail_op(
                 "run handler pipeline",
                 c.ERR_HANDLER_CRITICAL_FAILURE.format(error=str(exc)),
             )
@@ -134,7 +144,7 @@ class FlextHandlersPipeline[MessageT_contra, ResultT](
         """
         validation = self.validate_message(message)
         if validation.failure:
-            return r[ResultT].from_failure(validation)
+            return flext_core.r[ResultT].from_failure(validation)
         return self.handle(message)
 
 

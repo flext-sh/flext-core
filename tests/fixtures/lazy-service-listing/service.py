@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import override
 
-from flext_core import p, r
+import flext_core
+from flext_core import h, p
 
 from .base_service import BaseListingService
 
@@ -26,8 +27,9 @@ class ListingService(BaseListingService):
             The resulting ``p.Result[bool]``.
 
         """
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
+    @h.query()
     def status(self) -> p.Result[bool]:
         """Report readiness.
 
@@ -37,15 +39,16 @@ class ListingService(BaseListingService):
             The resulting ``p.Result[bool]``.
 
         """
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
+    @h.query()
     def fetch_items(self) -> p.Result[bool]:
         """Fetch the items."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
     def _hidden(self) -> p.Result[bool]:
         """Private, never an operation."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["ListingService"]

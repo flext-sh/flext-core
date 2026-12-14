@@ -6,13 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Literal, Protocol, overload, runtime_checkable
 
 from typing_extensions import TypeForm
 
 from flext_core import t
 from flext_core._protocols import FlextProtocolsPydantic
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
 
 if TYPE_CHECKING:
     from collections.abc import MutableSequence, Sequence

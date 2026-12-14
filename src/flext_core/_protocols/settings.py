@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, Self, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import t
 from flext_core._protocols import (
@@ -14,6 +14,10 @@ from flext_core._protocols import (
     FlextProtocolsPydantic,
     FlextProtocolsResult,
 )
+
+if TYPE_CHECKING:
+    from typing import Self
+
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
