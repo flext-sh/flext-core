@@ -276,6 +276,23 @@ class FlextUtilitiesGenerators:
         return datetime.now(FlextUtilitiesGenerators.configured_timezone())
 
     @staticmethod
+    def now_iso() -> str:
+        """Return the current ISO timestamp without microseconds.
+
+        The timestamp is in the configured timezone.
+
+        Returns:
+            The current ISO timestamp (no microseconds) in the configured timezone.
+
+        """
+        return (
+            datetime
+            .now(FlextUtilitiesGenerators.configured_timezone())
+            .replace(microsecond=0)
+            .isoformat()
+        )
+
+    @staticmethod
     def from_timestamp(timestamp: float) -> datetime:
         """Convert a POSIX timestamp to an aware datetime in the configured timezone.
 

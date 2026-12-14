@@ -11,14 +11,58 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+import flext_core
 
 if TYPE_CHECKING:
-    pass
+    from flext_core import p
 
 
 class FlextUtilitiesFiles:
     """Atomic file primitives owned once by flext-core ``u``."""
+
+    @staticmethod
+    def write_atomic(
+        path: Path,
+        data: str,
+        *,
+        encoding: str = "utf-8",
+    ) -> p.ResultView[int]:
+        """Atomically replace a file's contents via temp file + rename.
+
+        Returns:
+            The resulting ``p.ResultView[int]``.
+
+        """
+        payload = data.encode(encoding)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="wb",
+                dir=path.parent,
+                prefix=f".{path.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as tmp:
+                tmp.write(payload)
+                staged = Path(tmp.name)
+        except OSError as exc:
+            return cast(
+                "p.ResultView[int]",
+                flext_core.r.fail(f"atomic write stage failed: {exc}", exception=exc),
+            )
+        try:
+            staged.replace(path)
+        except OSError as exc:
+            staged.unlink(missing_ok=True)
+            return cast(
+                "p.ResultView[int]",
+                flext_core.r.fail(f"atomic write rename failed: {exc}", exception=exc),
+            )
+        return cast("p.ResultView[int]", flext_core.r[int].ok(len(payload)))
 
 
 __all__: list[str] = ["FlextUtilitiesFiles"]
