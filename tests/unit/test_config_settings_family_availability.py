@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from zoneinfo import ZoneInfo
 
-from tests import c, config, lazy, settings, tm
+import flext_infra
+
+from tests import config, lazy, settings, tm
 
 _FAMILY_SURFACES: tuple[str, ...] = (
     "flext_core.constants",
@@ -28,7 +30,9 @@ class TestsConfigSettingsFamilyAvailability:
     """Prove the layer-0 SSOT reaches every public family without reverse imports."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize("module_name", _FAMILY_SURFACES)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "module_name", _FAMILY_SURFACES
+    )
     def test_family_module_loads_alongside_config_settings(
         module_name: str,
     ) -> None:

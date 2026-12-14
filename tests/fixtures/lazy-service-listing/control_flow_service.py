@@ -6,7 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import p, r, s
+import flext_core
+from flext_core import s
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from flext_core import p
+
 
 ENABLED = False
 
@@ -18,13 +24,13 @@ class ConditionalService(s[bool]):
 
         def enabled(self) -> p.Result[bool]:
             """Run the enabled branch."""
-            return r[bool].ok(value=True)
+            return flext_core.r[bool].ok(value=True)
 
     else:
 
         def disabled(self) -> p.Result[bool]:
             """Run the disabled branch."""
-            return r[bool].ok(value=False)
+            return flext_core.r[bool].ok(value=False)
 
 
 class ExceptionalService(s[bool]):
@@ -34,7 +40,7 @@ class ExceptionalService(s[bool]):
 
         def run(self) -> p.Result[bool]:
             """Run the declared operation."""
-            return r[bool].ok(value=True)
+            return flext_core.r[bool].ok(value=True)
 
     finally:
         pass

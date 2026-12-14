@@ -9,21 +9,25 @@ from __future__ import annotations
 from collections.abc import Callable, MutableMapping, Sequence
 from types import ModuleType
 
-from flext_core._typings import FlextTypingBase
+from flext_core import _typings
 
 
 class FlextTypesLazy:
     """Typing namespace for lazy exports."""
 
     type ModuleGlobalValue = (
-        FlextTypingBase.JsonValue
-        | FlextTypingBase.LazyImportMap
+        _typings.FlextTypingBase.JsonValue
+        | _typings.FlextTypingBase.LazyImportMap
         | Sequence[str]
         | ModuleType
         | type
         | Callable[
             ...,
-            FlextTypingBase.JsonValue | Sequence[str] | ModuleType | type | None,
+            _typings.FlextTypingBase.JsonValue
+            | Sequence[str]
+            | ModuleType
+            | type
+            | None,
         ]
         | None
     )

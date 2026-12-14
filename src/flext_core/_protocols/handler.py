@@ -10,7 +10,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import c, t
@@ -19,6 +18,10 @@ from flext_core._protocols import (
     FlextProtocolsPydantic,
     FlextProtocolsResult,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -96,7 +99,7 @@ class FlextProtocolsHandler:
             ...
 
     @runtime_checkable
-    class DecoratorConfig(FlextProtocolsPydantic.BaseModel, Protocol):
+    class DecoratorConfig(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -271,7 +274,7 @@ class FlextProtocolsHandler:
     # ------------------------------------------------------------------
 
     @runtime_checkable
-    class HandlerRegistration(FlextProtocolsPydantic.BaseModel, Protocol):
+    class HandlerRegistration(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -290,7 +293,7 @@ class FlextProtocolsHandler:
             ...
 
     @runtime_checkable
-    class HandlerRegistrationReport(FlextProtocolsPydantic.BaseModel, Protocol):
+    class HandlerRegistrationReport(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -396,7 +399,7 @@ class FlextProtocolsHandler:
         ) -> FlextProtocolsResult.Result[TResult]: ...
 
     @runtime_checkable
-    class RegistrationDetails(FlextProtocolsPydantic.BaseModel, Protocol):
+    class RegistrationDetails(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

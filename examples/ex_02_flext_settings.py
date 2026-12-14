@@ -7,13 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
-from examples import c
+import examples
 from examples.ex_02_flext_settings_helpers import ExamplesFlextSettingsFieldChecks
 from flext_core import FlextSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class ExamplesFlextSettingsUsage(ExamplesFlextSettingsFieldChecks):
@@ -125,7 +127,7 @@ class ExamplesFlextSettingsUsage(ExamplesFlextSettingsFieldChecks):
         FlextSettings.reset_for_testing()
         env_path = Path(__file__).with_name("flext_settings_example.env")
         env_path.write_text("FLEXT_LOG_LEVEL=WARNING\n", encoding="utf-8")
-        previous = self._set_env(c.ENV_FILE_ENV_VAR, str(env_path))
+        previous = self._set_env(examples.c.ENV_FILE_ENV_VAR, str(env_path))
         try:
             resolved = FlextSettings.resolve_env_file()
             self.audit_check(
@@ -136,10 +138,10 @@ class ExamplesFlextSettingsUsage(ExamplesFlextSettingsFieldChecks):
             self.audit_check("Settings.fetch_global.type", type(created).__name__)
             self.audit_check(
                 "Settings.fetch_global.service_name",
-                created.model_dump().get(c.ContextKey.SERVICE_NAME),
+                created.model_dump().get(examples.c.ContextKey.SERVICE_NAME),
             )
         finally:
-            self._restore_env(c.ENV_FILE_ENV_VAR, previous)
+            self._restore_env(examples.c.ENV_FILE_ENV_VAR, previous)
             if env_path.exists():
                 env_path.unlink()
 

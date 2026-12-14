@@ -8,19 +8,21 @@ from __future__ import annotations
 
 import math
 
-from tests import c, m, t, tm, u
+import flext_infra
+
+from tests import c, m, t, tm
 
 
 class TestsFlextModelsExceptionParamsCore:
     @staticmethod
     def test_params_model_forbids_extra_fields() -> None:
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.ParamsModel.model_validate({"unknown_field": "value"})
 
     @staticmethod
     def test_strict_mode_rejects_type_coercion() -> None:
         """strict=True: a string is not coerced into an int port."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.ConnectionErrorParams.model_validate({"port": "5432"})
 
     @staticmethod
@@ -53,7 +55,7 @@ class TestsFlextModelsExceptionParamsCore:
         tm.that(params.value, eq="bad@")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("field", "value"),
         [
             ("username", "john"),
@@ -120,7 +122,7 @@ class TestsFlextModelsConnectionAndAuthenticationParams:
         tm.that(params.timeout, eq=5.5)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "timeout_val",
         [5, 5.5, 0, None],
         ids=["int-timeout", "float-timeout", "zero", "none"],
@@ -132,7 +134,7 @@ class TestsFlextModelsConnectionAndAuthenticationParams:
         tm.that(params.timeout, eq=timeout_val)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("host", "port", "expected"),
         [
             ("db.internal", 5432, "db.internal:5432"),
@@ -171,7 +173,7 @@ class TestsFlextModelsConnectionAndAuthenticationParams:
         tm.that(params.operation, eq="dispatch")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "seconds",
         [30, 30.0, 0.5],
         ids=["int", "float", "fraction"],

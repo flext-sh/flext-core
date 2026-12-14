@@ -1,16 +1,8 @@
-# Release v0.12.1
-
-<!-- TOC START -->
-
-- [Scope](#scope)
-- [Projects impacted](#projects-impacted)
-- [Pull requests since last release](#pull-requests-since-last-release)
-
-<!-- TOC END -->
+# Release v0.12.6
 
 ## Scope
 
-- Release version: 0.12.1
+- Release version: 0.12.6
 - Projects packaged: 2
 
 ## Projects impacted
@@ -20,6 +12,104 @@
 
 ## Pull requests since last release
 
+- chore(release): v0.12.5 (#890)
+- docs: clarify service composition and runtime port guarantees (#891)
+- perf(core): defer imports across the core and settings boundary (#889)
+- chore(release): v0.12.4 (#886)
+- docs: clarify Result and service exception propagation (#888)
+- fix(models): preserve equal value keys across nested mapping orders (#887)
+- test: distinguish serialized and numeric input types under strict pytest collection
+  (#885)
+- chore(release): v0.12.3 (#884)
+- fix(ci): adotar gerador sem renovação agendada de cache (#883)
+- chore(release): v0.12.2 (#882)
+- perf(ci): reuse locked Mise installs across Python updates (#881)
+- fix(discovery): expose only handler-declared service operations (#873)
+- test(examples): run every example module through one helper (#880)
+- docs(guides): reseal member guides as sealed link pages (#878)
+- build(deps): converge Core supplier pins (#877)
+- chore(merge): adopt the stuck merge of 3bc9fd0 into the 0.12.0-dev tip (#876)
+- fix(lazy): installer keeps the package's declared literal \_\_all\_\_ (#875)
+- chore(core): regenerate against the flext-infra tip (root \_\_all\_\_ helpers) (#874)
+- feat(core): FlextSettingsConfig lazy entry; m drops pydantic-settings types
+  (flext-v4rtx.4) (#871)
+- perf(core): the config singleton is a lazy entry, not an import effect (#869)
+- fix(core): rewire deprecated flext-cli runtime uses (flext-l7l8n) (#865)
+- fix(core): never publish an initializing module in place of its attribute (#868)
+- perf(core): O(1) lazy child cleanup and live-state initialization check (#867)
+- fix(core): a bare-string lazy entry serves its attribute, never the submodule (#866)
+- fix(core): forward lazy reads only for genuine in-flight cycles (#864)
+- refactor(core): one native rebinding helper for bind and unbind (#863)
+- fix(core): forward lazy reads across partial initialization cycles (#862)
+- chore(wip): flext-9yh3g work-in-progress save (#861)
+- refactor(core): lazy runtime resolves on first access with no stand-ins (#859)
+- fix(core): qualify Pyrefly 1.5 through native owners (#853)
+- chore(deps): preserve recovered dependency upgrades (#858)
+- fix(protocols): expose field metadata without configuration requirements (#857)
+- fix(logging): preserve native exception chains and notes (#856)
+- refactor(logging): pass causal failures to the canonical emitter (#855)
+- chore(wip): flext-vasqc work-in-progress save (#854)
+- feat(logging): expose info/error/fatal (Law 8 top-level u.\*) (#852)
+- fix(core): detect service operation collisions by public alias (#851)
+- refactor(utilities): retire unused Project and Value model aliases (#850)
+- fix(utilities): validate positive decimal text (#848)
+- test(lazy): exercise inherited utilities through the public facade (#849)
+- fix(lazy): invalidate descendant caches and preserve part failures (#847)
+- feat(discovery): listing level of the service-operation catalogue (#846)
+- refactor(lazy): keep the lookup helpers out of the public export map (#845)
+- test(lazy): record load-independent lazy counters as the E0 baseline (#844)
+- chore(fleet): re-project from flext-infra 2f6217808c; untrack .gemini/settings.json
+  (flext-s2ugf.3.13) (#842)
+- merge: integrate rig-merge-repair lane (flext-s2ugf.3.4) (#841)
+- chore(make): lints verb projection + lock bump (#840)
+- fix(models): preserve inherited generic model types in the Core facade (#839)
+- chore(wip): rig merge repair state 2026-11-29 (#837)
+- test(result): generate Unicode scalars without cold lookup (#835)
+- fix(protocols): preserve inherited generic result identity (#834)
+- fix(core): resolve the lazy global value alias at runtime (#833)
+- chore(make): remove tracked orphan base.mk (#832)
+- fix(protocols): expose native JSON computed-field exclusion (#831)
+- fix(collection): DEEP merge\_mappings recurses into every nested level (#824)
+- chore(converge): align flext-core projection and hooks with 0.12.0-dev (#823)
+- refactor(core): add LoggingProfile enum for data domain logging (#817)
+- chore(lock): mise.lock as setup installs it (flext-wggh0) (#821)
+- fix(core): rewire deep imports to package root (rewire-deep-import-to-package) (#815)
+- chore(gen): regenerate the runtime-bounded Git ceiling projections (#813)
+- test(handler): keep a nonpositive timeout at its Pydantic boundary (#812)
+- chore(gen): regenerate projections on the dynamic lazy runtime (#811)
+- fix(lazy): regenerate the initializers for the dynamic runtime (#810)
+- fix(envrc): restore host tool precedence before the mise evaluation (#807)
+- chore(gen): integrate 0.12.0-dev gen-tip alignment and local lanes (#806)
+- fix(protocols): keep one TYPE\_CHECKING block at the import header tail (flext-ogvdd)
+  (#805)
+- refactor(tests): read structured logs through json\_loads (#804)
+- chore(build): publish the four-GiB worker memory projection (#803)
+- refactor(core): consolidate logging parts and regenerate the lazy init (#802)
+- test(core): stop importing the exterminated version dunders (flext-smbnz) (#801)
+- refactor(utilities): split logging into single-responsibility parts (flext-oci7t)
+  (#800)
+- chore(codegen): publish the current generated fixed point (#799)
+- perf(core): resolve distribution import root from own metadata (#798)
+- test(core): consume only the generated tests namespace (#797)
+- test(core): consume lazy helpers and config source from the package root (#796)
+- test(core): import version metadata from the package root (#795)
+- test(core): exterminate schema-shape and declaration-internals assertions (#794)
+- test: update flext-core conftest.py with centralized c,t,p,m,u fixtures (#793)
+- fix(lazy): finish Phase 3 on the tip — rule-5 constants, regenerated projections, Rope
+  dc.7 (#792)
+- fix(lazy): plain type stand-ins, type-only bases, dotted ancestor routes, eager flag
+  (ADR-018 Phase 3) (#791)
+- docs: neutral consumer names in flext-core docstrings, docs and tests (#790)
+- test(core): compare TypeAlias annotations by identity (#789)
+- chore(deps): land the lane the root tip pins (workspace lock composition) (#788)
+- chore(gen): project the 14-code mypy ruling and the uv cache keys (#787)
+- fix(lazy): export defer\_lazy\_bases from the root; its test reads the MRO the checker
+  proves (#786)
+- feat(lazy): a stand-in shares its deferred bases through defer\_lazy\_b… (#785)
+- fix(lazy): a member-free facade part is a valid stand-in (#783)
+- chore(gen): propagate the flext-infra tip with the make admission prelude (#782)
+- chore(release): v0.12.1 (#780)
+- fix(models): the m presets defer schema builds again (#781)
 - fix(utilities): u stops inheriting the models facade; regenerate and relock (#779)
 - perf(result): hold each parametrized result class strongly (#778)
 - feat(lazy): defer a configuration root to its first attribute read (#777)
@@ -33,12 +123,7 @@
 - chore(lock): pin FLEXT upstreams to their 0.12.0-dev tips (#771)
 - chore(release): land upload-20261007 into 0.12.0-dev (#770)
 - fix(logging): bound the drain of a reconfigured async writer (#766)
-- Wip/sweep preserve/relock af9a2f9b (#769)
-- Wip/sweep preserve/algar updated at 20261108 416ea732 (#768)
-- Upload 20261007 (#767)
-- Land upload-20261007 into 0.12.0-dev (2026-11-08 convergence) (#765)
 - fix(imports): break the protocols/typings runtime cycle (#763)
-- Land upload-20261007 into 0.12.0-dev (2026-11-07 convergence) (#762)
 - fix(protocols): domain-event capability binds to the owned event model (#761)
 - chore(protocols): project effective fields declared on pydantic mixins (#760)
 - chore(tests): project the data-contract test into the namespace exports (#759)
@@ -47,53 +132,24 @@
   validation) (#757)
 - fix(protocols): p.BaseModel declares model\_validate/model\_validate\_json (#756)
 - fix(ci): drop the hardcoded bootstrap align step (#755)
-- Upload 20261007: integra a linha de upload em 0.12.0-dev (facades p.BaseModel) (#751)
 - fix: integrate upload-20261007 into 0.12.0-dev (#746)
-- Upload 20261007 (#745)
-- \[WIP\] upload-20261007: joint plan flext-1engx integration (#743)
-- Cadi 20261024 (#744)
-- Upload 20261007: validate\_value accepts read-only JSON containers (#742)
 - fix(core): pydantic empty facade and typing reuse (#741)
 - fix(core): pydantic empty facade and beartype memoization (#740)
 - fix: add empty facade to FlextModelsPydantic (#739)
 - fix: add empty facade to FlextModelsPydantic (#738)
 - fix: cache beartype AST traversals and modernize service handler signatures (#737)
 - fix: eliminate redundant beartype traversal and apply security remediation (#736)
-- Upload 20261007 (#735)
 - fix: integrate strict declaration and runtime repairs (#734)
-- Upload 20261007 (#733)
-- Upload 20261007 (#732)
 - merge: fleet stabilization and strict-test campaign into 0.12.0-dev (#731)
-- Fix/core u runtime bases 20261017 (#728)
-- Upload 20261007 (#729)
 - fix(runtime): compose the utility runtime owner and preserved histories (#727)
-- Integrate current Core contracts and reconcile native logging ownership (#726)
-- Fix/fleet converge 20261015 (#725)
 - chore(upload-audit-20261008): preserve upload-audit-20261008 changes … (#724)
 - chore(lazy-types-4pt43): preserve fix/lazy-types-4pt43 changes across… (#723)
-- Upload 20261007: fleet integration line into 0.12.0-dev (#719)
-- Upload 20261007 (#717)
-- WIP: stabilize upload lifecycle and native logging failures (#716)
-- Upload 20261007 → 0.12.0-dev: wave fixes (6603c2c6f4) (#715)
 - fix(config): flatten YAML merge keys in the unique-key loader (#713)
-- upload-20261007 → 0.12.0-dev: lane fixes wave (14 commits, 0 behind) (#714)
-- fixes (#712)
-- Stabilize Core contracts required by workspace automation (#711)
-- Upload 20261007 (#710)
-- Merge remote-tracking branch 'origin/0.12.0-dev' into upload-20261007 (#709)
-- Upload 20261007 (#708)
-- Land upload-20261007 on 0.12.0-dev: cured generator round, adapter facade cutover,
-  fleet cure wave (#707)
 - fix(core): zero the lint stragglers — long lines wrapped, docstring c… (#706)
-- Upload 20261007 (#705)
-- Fix/export pydantic settings source (#704)
 - feat(settings): re-export PydanticBaseSettingsSource for consumer settings sources
   (#703)
 - chore(integration): land the local integration state (operator-ordered full pouso)
   (#701)
-- \[WIP\] feat(pydantic): u.empty(TypeForm(contract)) canonical empty-collection default
-  (#700)
-- Wip/empty default law 20261010 (#702)
 - fix(beartype): drop the typing\_extensions patch; beartype 0.23 handles TE aliases
   natively (#699)
 - fix(enforcement): judge an accessor name at the class that introduces it (#698)
@@ -104,16 +160,10 @@
 - merge: absorb the upload lane tip into the dev branch (fleet convergence) (#694)
 - merge: absorb the upload stabilization wave into 0.12.0-dev (#693)
 - test(core): publish the u alias in the tests utilities facade (#692)
-- Upload 20261007 (#691)
-- Fix/result no shim 20261008 (#690)
-- \[WIP\] feat(logging): typed structlog processing stages (preservation,… (#689)
-- Stash preserve/flext core 0 20261007 (#688)
-- \[WIP\] upload-20261007 alignment — CI signal only, do not merge (#687)
 - fix(stabilize): land wave471 (#685) relocked on the stabilized producers (#686)
 - fix(core): remove the PartFinal compat alias and mark pydantic call protocols
   runtime-checkable (#684)
 - chore(unify): land upload-20261007 into 0.12.0-dev (#681)
-- fix/core baseline green 20261007 (#680)
 - fix(deps): restore the standalone git-pin render in the codegen/dev groups (#679)
 - fix(models): the 2.13.5 field-serializer cure — classmethod (cls, value) shape (#676)
 - fix(deps): republish the standalone pyproject — the member-shape rider returned over
@@ -130,7 +180,6 @@
   keyword-options extraction (#671)
 - fix(packaging): restore the canonical git-pin render for the fleet sibling groups
   (#669)
-- hotfix/upload 20261007 (#668)
 - fix(models): the plain field\_serializer takes a value-named parameter + the baseline
   wave's first pass (#667)
 - fix(tests): the undocumented-operation scenario without a class-binding mutation
@@ -148,7 +197,6 @@
 - fix(family-surface): skip members that publish no importable root (#657)
 - fix(family-surface): resolve the import module through the package index (#656)
 - merge: integrate the dd261005 stabilization wave into 0.12.0-dev (#655)
-- Dd261005 (#654)
 - fix(coretypings): flatten JsonValue to the concrete recursive union (#653)
 - integrate: wip/wt-sweep-20261005/flext-core-mise (#652)
 - integrate: feat/lazy-member-20261002 (#651)
@@ -161,16 +209,11 @@
 - integrate: dd261005 (#644)
 - fix(gen): repair the tests namespace restructuring blockers (gen fixed point) (#643)
 - wip: preserve lane WIP before worktree retirement sweep 20261005 (mer… (#634)
-- dd261005 (#642)
-- S2 sweep(core): safe autofix violations sweep — check findings 1863 -\> 1806 (-57)
-  (#641)
 - fix(core): complete the \_models extraction — facade re-exports, x base binding, lazy
   module restore, fleet relock (#640)
 - wip: preserve lane WIP before worktree retirement sweep 20261005 (mer… (#629)
-- Merge remote-tracking branch 'origin/0.12.0-dev' into docs/core-loggi… (#631)
 - chore(overlay): tool\_version\_pins overlay + preserved working state (#639)
 - merge: absorb origin/0.12.0-dev integration tip (flext-qwvb5 wave) (#630)
-- Merge origin/0.12.0-dev (flext-core#535 perf enforcement short-circui… (#626)
 - fix(config): reuse canonical safe YAML parser (flext-1xfks) (#623)
 - fix(lazy): regenerate the utilities initializer onto the direct import map (P0 gen
   deadlock) (#622)
@@ -181,16 +224,12 @@
 - wip(core): preserve superproject-checkout residue before integration … (#613)
 - feat(family-surface): admit consumer facades via dependency edge (#612)
 - fix(deps): relock uv.lock to structlog 26.1.0 (val202610042236) (#617)
-- WIP: restore typed executable service and retry guides (#615)
 - fix(utilities): publish TypeAdapter on the pydantic facade (#614)
 - fix(docs): cure the docs-audit issues blocking CI (#611)
-- Merge remote-tracking branch 'origin/fix/core-mise-pin-valid-release'… (#609)
-- \[WIP\] merge(integration): adopt #539 and #533 into the core stabiliza… (#608)
 - fix(constants): import datetime and Path for the runtime guard tuples (#607)
 - fix(lock): regenerate mise.lock so it parses (duplicate jscpd platform key) (#551)
 - fix(config): own StrictYamlConfigSource in a public module — restore the root export
   (#606)
-- Refactor/core strict imports (#605)
 - fix(enforcement): restore the beartype rule tag and finish the package-data catalog
   cutover (#604)
 - fix(enforcement): migrate catalog beartype sources to predicate\_kind
@@ -237,16 +276,10 @@
 - build(mise): converge the toolchain trio — v2 lock, coherent pin/laun… (#567)
 - chore(deps): absorb the cured fleet — floors, locks and projections aligned (#566)
 - test(core): define public root lazy helper contract (#562)
-- Chore/core repin regen 20261001 (#565)
 - build(mise): pin mise 2026.9.16 + regenerate lock (fixes CI setup failure) (#563)
 - chore(deps+gen): repin cli/infra/tests to their fixed tips and regenerate (#564)
-- Fix/exterminate class body aliases 20261001 (#561)
 - fix(core): recognize LibCST visitor metadata protocol (#552)
-- \[WIP\] fix(enforcement): delete the rule tables #558 restored; keep their guidance as
-  data (#560)
 - fix(logging): apply settings log level to every logger, cached ones included (#559)
-- \[WIP\] fix(core): replace class-body aliases with real types (#558)
-- \[WIP\] refactor(enforcement): rules are package data, not Python tables (#557)
 - chore(core): integrate the fmt-fixes line into 0.12.0-dev (#556)
 - fix(core): dedup the enforcement enums and land the canonical generated forms (#550)
 - fix(core): make u.dump fail loud on invalid inline options (V8 S8) (#555)
@@ -254,7 +287,6 @@
   (#549)
 - fix(enforcement): exempt libcst METADATA\_DEPENDENCIES from classvar relocation (#554)
 - fix(core): remove the duplicated mise.lock sections (TOML parse error) (#548)
-- \[WIP\] fix(core): one owner for the runtime type tuples (flext-hbq7n) (#547)
 - fix(core): project mypy wall-time budget + enum dedup (hbq7n follow-up) (#546)
 - fix(core): migrate the mise lock to the single-resolution era and prune duplicate
   enums (#545)
@@ -263,20 +295,14 @@
 - fix(core): restore the keyword constructors and YAML source that #516 broke
   (flext-hbq7n) (#543)
 - fix(core): relock onto the current flext-cli (fixes the red tip) (#532)
-- Recovery/p0 20260927/fleet closure lanes core regen flext core (#515)
 - fix(core): cure 19 runtime-census findings + strict pydantic JSON typing (flext-x8799)
   (#534)
-- Fix/exceptions root import cycle 20260929 (#537)
 - build(deps): update pydantic-settings requirement from \<2.15,\>=2.14.2 to
   \>=2.14.2,\<2.16 (#536)
 - fix(core): move the runtime type tuples to FlextConstantsGuards; lazy loader fails
   loud; relock (#538)
-- \[WIP\] fix(enforcement): retire the whole-file regex fix actions (flext-itpd1.6)
-  (#540)
 - fix(core): accept the regenerated projections and reach the gen fixed… (#541)
 - fix(core): restore importability and adopt the census-cure lane (#531)
-- \[WIP\] preserve flext-core primary-checkout dirty state (codemod/exception typing)
-  (#516)
 - fix(enforcement): correct the c.EnforcementRuleSeverity/SourceKind constant prefixes
   (#530)
 - fix(core): type config YAML payloads with the Pydantic JsonValue contract (#526)
@@ -289,8 +315,6 @@
   (#525)
 - fix(enforcement): report every class past the ENFORCE-069 depth budget (flext-blgw9)
   (#523)
-- Recovery/p0 20260927/flext work int flext core (#524)
-- \[WIP\] preserve flext-core state from lane flext (#519)
 - fix(enforcement): preserve actual import provenance (#518)
 - docs(agents): render the concrete raw parent URL in the standalone mode header (#522)
 - docs(agents): prescribe selector-free root verbs in the Commands block (#521)
@@ -317,57 +341,33 @@
 - feat(service): protocol ports, validated runtime seeds and typed runtime hook (V8 S1)
   (#499)
 - fix(gen): regenerate projections with the facade-parent-only alias planner (#498)
-- fixes (#497)
-- \[WIP\] chore(gen): project the phase-1 wave generator (flext-itpd1.3) (#496)
 - merge: absorb builder-flatten lane (flat builder DSL + lazy-map cache keyed by source
   map)
 - merge: land rope lane cures — facade letters on facade parents, retired hand-kept
   export registries, fix/fmt output (flext-3csgu, flext-w2iw4)
 - chore(gen): rope wave-7 generator fixed point and pydantic-settings cure (#492)
 - chore(gen): regenerate against the integrated flext-infra (#494)
-- fixes (#491)
 - merge(0.12.0-dev): land rope gen cures — FlextLazyPart01 rename + recovered
   enforcement work
 - fix(tests): type the beartype subprocess output local (#490)
 - merge(0.12.0-dev): land rope recovery type-stability fixes (no-ff)
 - merge: adopt integration tip (no-ff)
-- \[WIP\] absorb current Core integration into recovery (#488)
 - merge: absorb integration tip (dependabot cooldown propagation)
 - merge(0.12.0-dev): adopt published tip; keep D205 docstring from origin
-- chore(gen)+fix(enforcement): regenerate with the published generator; settings rule
-  reaches declared settings models (flext-0in0k C1/F0.3) (#483)
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge commit '6dc473d8d' into 0.12.0-dev
-- Wip/stabilize 0.12 flext core 20260919 (#481)
 - merge: bring this mirror checkout up to the published integration (fix-forward)
 - merge: absorb rope-modernize lane into 0.12.0-dev (core #479)
 - chore(deps): bump actions/upload-artifact from 4 to 7 (#476)
 - chore(deps): bump actions/cache from 4 to 6 (#477)
 - chore(deps): update structlog requirement from \<26,\>=25.5.0 to \>=25.5.0,\<27 (#478)
 - merge: absorb integration tip (validated green state) into core primary
-- \[WIP\] Preserve reconciliation work for handoff (#475)
-- \[WIP\] preserve generated residue policy and canonical verb documentation (#474)
 - merge: integrate workspace hygiene lane into 0.12.0-dev (no-ff)
-- \[WIP\] stabilize generated configuration and absorb checkout changes (#473)
-- Merge remote-tracking branch 'origin/feature/plan-reconciliation' into 0.12.0-dev
-- Merge remote-tracking branch 'refs/remotes/origin/0.12.0-dev' into 0.12.0-dev
 - chore(flext-core): preserve lane-r41 changes across 1 paths (#470)
 - chore(flext-core): preserve wip/duplicate/flext/flext-core changes across 2 paths
   (#469)
-- \[WIP\] fix(typings): m is the single owner of ConfigDict; t stops expo… (#468)
 - feat(models): re-export the pydantic names the abstraction boundary forces through
   (#467)
 - chore(gen): regenerate projections from the corrected generator (#465)
 - fix(tests): the proxy stand-in satisfies the type checker it is checked by (#464)
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge remote-tracking branch 'origin/0.12.0-dev' into 0.12.0-dev
-- Merge commit '8e96614be09736aa6d0b8b12ff78dd9bbd64836a' into 0.12.0-dev
-- \[WIP\] chore(docs): delete dead doc-example goldens carrying a machine-absolute path
-  (flext-uwhzz) (#431)
 - chore(fleet): sync toolchain config, regenerate lazy exports, migrate beads to shared
   symlink (#429)
 - chore(integration): adopt fleet toolchain lane #424 and pass the full gate chain

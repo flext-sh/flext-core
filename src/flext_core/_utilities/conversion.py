@@ -9,9 +9,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from flext_core import c, t
+import flext_core
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_core import t
 
 
 class FlextUtilitiesConversion:
@@ -93,7 +98,7 @@ class FlextUtilitiesConversion:
         """
         if value is None or isinstance(value, bool):
             return default
-        if isinstance(value, c.NUMERIC_TYPES):
+        if isinstance(value, flext_core.c.NUMERIC_TYPES):
             return (
                 int(value)
                 if isinstance(value, int) or math.isfinite(value)
@@ -120,7 +125,7 @@ class FlextUtilitiesConversion:
         """
         if value is None or isinstance(value, bool):
             return default
-        if isinstance(value, c.NUMERIC_TYPES):
+        if isinstance(value, flext_core.c.NUMERIC_TYPES):
             return float(value)
         if isinstance(value, str):
             try:

@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from flext_tests import api, td, tf, tk, tm
 
     from flext_core import (
-        LAZY_STATE,
         FlextCli,
         FlextConfig,
         FlextConstants,
@@ -35,6 +34,7 @@ if TYPE_CHECKING:
         FlextResult,
         FlextService,
         FlextSettings,
+        FlextSettingsConfig,
         FlextStrictYamlConfigSource,
         FlextTypes,
         FlextTypingNativeExport,
@@ -48,7 +48,6 @@ if TYPE_CHECKING:
         h,
         install_lazy_exports,
         lazy,
-        lazy_invalidate,
         r,
         settings,
         x,
@@ -63,7 +62,6 @@ if TYPE_CHECKING:
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "LAZY_STATE": "flext_core",
     "FlextCli": "flext_core",
     "FlextConfig": "flext_core",
     "FlextConstants": "flext_core",
@@ -83,6 +81,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextResult": "flext_core",
     "FlextService": "flext_core",
     "FlextSettings": "flext_core",
+    "FlextSettingsConfig": "flext_core",
     "FlextStrictYamlConfigSource": "flext_core",
     "FlextTypes": "flext_core",
     "FlextTypingNativeExport": "flext_core",
@@ -105,7 +104,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "h": "flext_core",
     "install_lazy_exports": "flext_core",
     "lazy": "flext_core",
-    "lazy_invalidate": "flext_core",
     "m": ".models",
     "p": ".protocols",
     "r": "flext_core",
@@ -120,7 +118,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "x": "flext_core",
 }
 __all__ = (
-    "LAZY_STATE",
     "FlextCli",
     "FlextConfig",
     "FlextConstants",
@@ -140,6 +137,7 @@ __all__ = (
     "FlextResult",
     "FlextService",
     "FlextSettings",
+    "FlextSettingsConfig",
     "FlextStrictYamlConfigSource",
     "FlextTypes",
     "FlextTypingNativeExport",
@@ -162,7 +160,6 @@ __all__ = (
     "h",
     "install_lazy_exports",
     "lazy",
-    "lazy_invalidate",
     "m",
     "p",
     "r",

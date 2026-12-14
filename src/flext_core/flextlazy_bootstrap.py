@@ -7,14 +7,9 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import importlib
-import inspect
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping
 from importlib.util import resolve_name
 from types import ModuleType
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from types import FrameType
 
 
 class FlextLazyBootstrap:
@@ -27,7 +22,7 @@ class FlextLazyBootstrap:
     the single dynamic import path.
     """
 
-    __slots__ = ("_import_module", "module_cache", "parts_imported")
+    __slots__ = ("_import_module", "module_cache")
 
     err_relative_path_requires_module: str = (
         "relative lazy-import paths require a parent module name"
@@ -38,24 +33,8 @@ class FlextLazyBootstrap:
     def __init__(self) -> None:
         """Initialize the empty module cache and the default module importer."""
         self.module_cache: MutableMapping[str, ModuleType] = {}
-        self.parts_imported: set[str] = set()
+
         self._import_module: Callable[[str], ModuleType] = importlib.import_module
-
-    @property
-    def cache_stats(self) -> Mapping[str, int]:
-        """Expose the size of the resettable module cache."""
-        return {"module_cache": len(self.module_cache)}
-
-    @property
-    def discovery_stats(self) -> Mapping[str, int]:
-        """Expose the runtime counters of first-access resolution.
-
-        ``standins`` is always zero: the runtime publishes none.
-        ``parts_imported`` counts the distinct modules ``load`` imported on a
-        real access. The state is kept for the life of the process, so
-        ``reset`` leaves it.
-        """
-        return {"standins": 0, "parts_imported": len(self.parts_imported)}
 
     def _norm_entry(
         self,
@@ -111,60 +90,28 @@ class FlextLazyBootstrap:
 
     @staticmethod
     def _module_is_initializing(module: ModuleType) -> bool:
-        """Return whether this thread is still executing ``module``'s body.
-
-        ``importlib.import_module`` waits on the per-module import lock while
-        another thread initializes a module, so the only partial module it can
-        hand back is one this thread is importing (a circular import). That
-        state is public runtime data: a ``<module>`` code frame on the current
-        stack whose globals are the module namespace.
+        """A partially initialized owner must never populate the export cache.
 
         Returns:
-            Whether this thread is still executing ``module``'s body.
-
-        Raises:
-            RuntimeError: If flext_core lazy exports require interpreter stack frames
-                (inspect.currentframe() returned None; CPython is required).
+            Whether the import machinery is still executing the module.
 
         """
-        frame: FrameType | None = inspect.currentframe()
-        if frame is None:
-            msg = (
-                "flext_core lazy exports require interpreter stack frames "
-                "(inspect.currentframe() returned None; CPython is required)"
-            )
-            raise RuntimeError(msg)
-        namespace = vars(module)
-        try:
-            while frame is not None:
-                if frame.f_code.co_name == "<module>" and frame.f_globals is namespace:
-                    return True
-                frame = frame.f_back
-            return False
-        finally:
-            del frame
+        return bool(getattr(module.__spec__, "_initializing", False))
 
     def load(self, module_path: str) -> ModuleType:
-        """Import ``module_path`` once and reuse it from the module cache.
-
-        This is the lazy machinery's single dynamic-import path: lazy exports
-        and data-driven discovery (module names read from published metadata)
-        all load through it. A module still initializing in this thread (a
-        circular import) is returned but never cached. A failing import
-        propagates unchanged.
+        """Cache only completely initialized owners.
 
         Returns:
-            The imported module.
+            The imported module, cached after initialization finishes.
 
         """
         cached = self.module_cache.get(module_path)
         if cached is not None:
             return cached
-        mod = self._import_module(module_path)
-        self.parts_imported.add(module_path)
-        if not self._module_is_initializing(mod):
-            self.module_cache[module_path] = mod
-        return mod
+        module = self._import_module(module_path)
+        if not self._module_is_initializing(module):
+            self.module_cache[module_path] = module
+        return module
 
     def _child_path(self, path: str, module_name: str | None) -> str:
         if not path.startswith("."):
@@ -172,33 +119,6 @@ class FlextLazyBootstrap:
         if module_name:
             return resolve_name(path, module_name)
         raise ValueError(self.err_relative_path_requires_module)
-
-    def reset(self) -> None:
-        """Reset the module cache to a clean state."""
-        self.module_cache.clear()
-
-    @staticmethod
-    def build_map(
-        module_groups: Mapping[str, Sequence[str]] | None = None,
-        *,
-        alias_groups: Mapping[str, Sequence[tuple[str, str]]] | None = None,
-        sort_keys: bool = True,
-    ) -> MutableMapping[str, str | tuple[str, str]]:
-        """Build one flat lazy-import map.
-
-        Returns:
-            The resulting ``MutableLazyImportMap``.
-
-        """
-        out: MutableMapping[str, str | tuple[str, str]] = {
-            name: module
-            for module, names in (module_groups or {}).items()
-            for name in names
-        }
-        for module, pairs in (alias_groups or {}).items():
-            for name, attr in pairs:
-                out[name] = (module, attr)
-        return {name: out[name] for name in sorted(out)} if sort_keys else out
 
 
 __all__: list[str] = ["FlextLazyBootstrap"]

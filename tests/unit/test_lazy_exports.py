@@ -13,6 +13,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
+import flext_infra
+
 from tests import c, install_lazy_exports, lazy, m, t, tm, u
 
 
@@ -36,7 +38,7 @@ def _install_alpha(
     return module_globals
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def registered_alpha_module() -> Iterator[tuple[str, type]]:
     """Register a real child module exposing ``Alpha`` and return its name.
 
@@ -44,7 +46,7 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
         Each ``tuple[str, type]``.
 
     """
-    lazy.reset()
+    lazy.module_cache.clear()
     module_name = "test_lazy_pkg.alpha"
     child = ModuleType(module_name)
 
@@ -61,11 +63,50 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
         sys.modules.pop(module_name, None)
 
 
+@flext_infra.FlextInfraTestRunner.nodes.fixture
+def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
+    """Write a real package whose export names match its child module names.
+
+    The child module exposes attributes with the same names it is declared
+    under, exactly like a ``__version__`` module publishing ``__version__``.
+
+    Yields:
+        The package name to import.
+
+    """
+    lazy.module_cache.clear()
+    package_name = "test_lazy_shadow_pkg"
+    package_dir = tmp_path / package_name
+    package_dir.mkdir()
+    (package_dir / "__init__.py").write_text(
+        "from flext_core import install_lazy_exports\n"
+        "install_lazy_exports(__name__, globals(), "
+        "{'shadow': '.shadow', 'title': '.shadow'})\n",
+        encoding="utf-8",
+    )
+    (package_dir / "shadow.py").write_text(
+        'shadow = "declared-shadow"\ntitle = "declared-title"\n',
+        encoding="utf-8",
+    )
+    sys.path.insert(0, str(tmp_path))
+    try:
+        yield package_name
+    finally:
+        sys.path.remove(str(tmp_path))
+        for name in [
+            name
+            for name in sys.modules
+            if name == package_name or name.startswith(f"{package_name}.")
+        ]:
+            sys.modules.pop(name)
+        lazy.module_cache.clear()
+
+
 class TestsFlextCoreLazyExports:
     """Behavioral contract: what the lazy export surface promises callers."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("module_name", "facade_name", "alias_name"),
         [
             ("flext_core.constants", "FlextConstants", "c"),
@@ -91,7 +132,7 @@ class TestsFlextCoreLazyExports:
         tm.ok(alias is facade)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_cold_loader_does_not_execute_generated_child_initializer(
         tmp_path: Path,
     ) -> None:
@@ -124,7 +165,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True True True\n")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_fresh_root_import_binds_version_without_loading_a_facade(
         tmp_path: Path,
     ) -> None:
@@ -148,7 +189,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True []\nPackageVersion True\n")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_fresh_root_supports_bootstrap_public_facade_dependency(
         tmp_path: Path,
     ) -> None:
@@ -181,8 +222,8 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True\nTrue True True True\nTrue\n")
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "first_import",
         [
             "from flext_core import t, p, m",
@@ -231,7 +272,7 @@ class TestsFlextCoreLazyExports:
         )
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_model_facade_does_not_import_web_runtime() -> None:
         """Loading model declarations must not import the web framework stack."""
         script = (
@@ -264,6 +305,24 @@ class TestsFlextCoreLazyExports:
         dir_fn = cast("Callable[[], list[str]]", module_globals["__dir__"])
         tm.that(callable(dir_fn), truth=True)
         tm.that(dir_fn(), eq=["Alpha"])
+
+    @staticmethod
+    def test_install_keeps_declared_dunder_all(
+        registered_alpha_module: tuple[str, type],
+    ) -> None:
+        """A package's literal ``__all__`` stays its published surface."""
+        module_name, _ = registered_alpha_module
+        package_name = module_name.rpartition(".")[0]
+        module_globals: t.ModuleGlobals = vars(sys.modules[package_name])
+        module_globals["__all__"] = ("Alpha", "install_lazy_exports")
+
+        install_lazy_exports(
+            package_name, module_globals, {"Alpha": (module_name, "Alpha")}
+        )
+
+        tm.that(module_globals["__all__"], eq=("Alpha", "install_lazy_exports"))
+        dir_fn = cast("Callable[[], list[str]]", module_globals["__dir__"])
+        tm.that(dir_fn(), eq=["Alpha", "install_lazy_exports"])
 
     @staticmethod
     def test_install_with_public_exports_filters_dunder_all(
@@ -349,7 +408,7 @@ class TestsFlextCoreLazyExports:
         # Arrange — a bare-string entry names a module whose same-named attr is used;
         # resolution must succeed without any '<pkg>.alias' child module existing.
         """Test installed getattr resolves bare string module entry."""
-        lazy.reset()
+        lazy.module_cache.clear()
         target_name = "test_lazy_alias_target"
         target = ModuleType(target_name)
         target.__dict__["alias"] = "resolved"
@@ -382,6 +441,18 @@ class TestsFlextCoreLazyExports:
             sys.modules.pop(package_name, None)
 
     @staticmethod
+    def test_declared_export_is_not_shadowed_by_its_loaded_submodule(
+        registered_shadowing_module: str,
+    ) -> None:
+        """An export keeps its declared value after a sibling loads its module."""
+        # Arrange — the child module is loaded through a sibling export first
+        package = lazy.load(registered_shadowing_module)
+        tm.that(package.title, eq="declared-title")
+
+        # Act / Assert — the same-named export is its attribute, never the module
+        tm.that(package.shadow, eq="declared-shadow")
+
+    @staticmethod
     def test_installed_getattr_raises_attribute_error_for_unknown_name(
         registered_alpha_module: tuple[str, type],
     ) -> None:
@@ -399,7 +470,9 @@ class TestsFlextCoreLazyExports:
         tm.that(callable(getattr_fn), truth=True)
 
         # Act / Assert
-        with u.Tests.raises(AttributeError, match="Missing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AttributeError, match="Missing"
+        ):
             getattr_fn("Missing")
 
     @staticmethod
@@ -463,7 +536,18 @@ class TestsFlextCoreLazyExportCaching:
     """In-progress import rebinding and completed export caching."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    def test_explicit_module_export_preserves_native_identity() -> None:
+        """An explicit empty attribute exports and caches the real module."""
+        namespace: t.ModuleGlobals = {}
+        install_lazy_exports(
+            "test_lazy_module_export", namespace, {"runtime": ("sys", "")}
+        )
+        getter = cast("Callable[[str], object]", namespace["__getattr__"])
+        tm.ok(getter("runtime") is sys)
+        tm.ok(namespace["runtime"] is sys)
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_cold_class_export_retains_identity_while_provider_initializes(
         tmp_path: Path,
     ) -> None:
@@ -503,7 +587,7 @@ class TestsFlextCoreLazyExportCaching:
         tm.that(observed.outcome.raw_return_code, eq=0, msg=observed.stderr)
         tm.that(observed.stdout, eq="class identity preserved\n")
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def rebinding_package(tmp_path: Path) -> Iterator[str]:
         """Write a real lazy package whose child rebinds ``u`` mid-body.
@@ -516,7 +600,7 @@ class TestsFlextCoreLazyExportCaching:
             Each ``str``.
 
         """
-        lazy.reset()
+        lazy.module_cache.clear()
         package_name = "flext_lazy_rebinding_pkg"
         package_dir = tmp_path / package_name
         package_dir.mkdir()
@@ -546,7 +630,7 @@ class TestsFlextCoreLazyExportCaching:
                 if name == package_name or name.startswith(f"{package_name}.")
             ]:
                 sys.modules.pop(name)
-            lazy.reset()
+            lazy.module_cache.clear()
 
     @staticmethod
     def test_get_serves_but_never_caches_symbol_of_initializing_module(
@@ -597,22 +681,10 @@ class TestsFlextCoreLazyExportCaching:
         module_globals: t.ModuleGlobals = {}
 
         # Act / Assert
-        with u.Tests.raises(AttributeError, match="Missing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AttributeError, match="Missing"
+        ):
             lazy.get("Missing", {}, module_globals, "test_pkg")
-
-    @staticmethod
-    def test_build_map_produces_flat_sorted_import_map() -> None:
-        # Act
-        """Test build map produces flat sorted import map."""
-        result = lazy.build_map(
-            {"pkg.mod": ("Beta", "Alpha")},
-            alias_groups={"pkg.aliases": (("Zeta", "ZetaImpl"),)},
-        )
-
-        # Assert — module-group names map to the module; alias-groups keep target+attr
-        tm.that(list(result), eq=["Alpha", "Beta", "Zeta"])
-        tm.that(result["Alpha"], eq="pkg.mod")
-        tm.that(result["Zeta"], eq=("pkg.aliases", "ZetaImpl"))
 
     @staticmethod
     def test_normalize_map_resolves_relative_paths_against_module() -> None:
@@ -626,27 +698,3 @@ class TestsFlextCoreLazyExportCaching:
         # Assert
         tm.that(normalized["Rel"], eq=("pkg.sub.child", "Rel"))
         tm.that(normalized["Abs"], eq="other.mod")
-
-    @staticmethod
-    def test_reset_clears_caches_observed_via_cache_stats(
-        registered_alpha_module: tuple[str, type],
-    ) -> None:
-        # Arrange — perform an install to populate caches
-        """Test reset clears caches observed via cache stats."""
-        module_name, _ = registered_alpha_module
-        module_globals: t.ModuleGlobals = {}
-        install_lazy_exports(
-            "test_lazy_pkg",
-            module_globals,
-            {"Alpha": (module_name, "Alpha")},
-        )
-        getattr_fn = cast("Callable[[str], object]", module_globals["__getattr__"])
-        tm.that(callable(getattr_fn), truth=True)
-        getattr_fn("Alpha")
-        tm.that(any(size > 0 for size in lazy.cache_stats.values()), truth=True)
-
-        # Act
-        lazy.reset()
-
-        # Assert — all caches empty after reset
-        tm.that(all(size == 0 for size in lazy.cache_stats.values()), truth=True)

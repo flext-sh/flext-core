@@ -20,7 +20,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from tests import FlextSettings, c, m, t, tm, u
+import flext_infra
+
+from tests import FlextSettings, FlextSettingsConfig, m, t, tm
 
 
 class TestsFlextCoreSettingsValidationAlias:
@@ -32,7 +34,9 @@ class TestsFlextCoreSettingsValidationAlias:
         No ``populate_by_name``.
         """
 
-        model_config = m.SettingsConfigDict(extra="forbid", populate_by_name=False)
+        model_config = FlextSettingsConfig.SettingsConfigDict(
+            extra="forbid", populate_by_name=False
+        )
 
         pandoc_bin: Annotated[
             str,
@@ -61,7 +65,7 @@ class TestsFlextCoreSettingsValidationAlias:
         tm.that(settings.pandoc_bin, eq="pandoc")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "override_value",
         ["custom_pandoc", "/usr/bin/pandoc", "pandoc-3.1", "pandoc"],
     )
@@ -181,7 +185,9 @@ class TestsFlextCoreSettingsValidationAlias:
     def test_unknown_override_key_raises_value_error() -> None:
         # Act / Assert — typo guard rejects undeclared fields at the boundary.
         """Test unknown override key raises value error."""
-        with u.Tests.raises(ValueError, match="Unknown settings override"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Unknown settings override"
+        ):
             TestsFlextCoreSettingsValidationAlias._AliasFieldSettings.update_global(
                 not_a_field="x",
             )

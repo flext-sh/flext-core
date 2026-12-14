@@ -32,14 +32,14 @@ class FlextLazyExports(FlextLazyBootstrap):
         module_globals: t.ModuleGlobals,
         module_name: str,
     ) -> t.ModuleGlobalValue:
-        """Resolve one lazy symbol and cache it.
+        """Resolve a declared export and cache only the completed value.
 
         Returns:
-            The resulting ``t.ModuleGlobalValue``.
+            The value exported by the declared module.
 
         Raises:
-            AttributeError: If module.
-            ImportError: If lazy import of.
+            AttributeError: If the export or its target attribute is absent.
+            ImportError: If loading the owner fails during attribute resolution.
 
         """
         declared = lazy_imports.get(name)
@@ -47,40 +47,15 @@ class FlextLazyExports(FlextLazyBootstrap):
             msg = f"module {module_name!r} has no attribute {name!r}"
             raise AttributeError(msg)
         entry = self._norm_entry(module_name, name, declared)
-        module_path, attr = (entry, name) if isinstance(entry, str) else entry
-
+        path, attribute = (entry, name) if isinstance(entry, str) else entry
         try:
-            mod = self.load(module_path)
+            module = self.load(path)
         except AttributeError as exc:
-            # CPython's from-import swallows an AttributeError escaping a module
-            # __getattr__ together with its cause; a target module that fails
-            # to execute is a defect, never a missing name, so it fails loud.
-            msg = (
-                f"lazy import of {module_path!r} for {name!r} in {module_name!r} failed"
-            )
-            raise ImportError(msg, name=module_path) from exc
-        self.cleanup(module_name, lazy_imports)
-        if not attr:
-            if not self._module_is_initializing(mod):
-                module_globals[name] = mod
-            return mod
-
-        try:
-            value: t.ModuleGlobalValue = getattr(mod, attr)
-        except AttributeError as exc:
-            if isinstance(entry, str) and module_path.rsplit(".", 1)[-1] == name:
-                if not self._module_is_initializing(mod):
-                    module_globals[name] = mod
-                return mod
-            reason = (
-                "is still initializing (circular lazy import) and lacks"
-                if self._module_is_initializing(mod)
-                else "has no attribute"
-            )
-            msg = f"module {module_path!r} {reason} {attr!r}"
-            raise AttributeError(msg) from exc
-
-        if not self._module_is_initializing(mod):
+            msg = f"lazy import of {path!r} for {name!r} in {module_name!r} failed"
+            raise ImportError(msg, name=path) from exc
+        self._cleanup_child(module_name, path, lazy_imports)
+        value: t.ModuleGlobalValue = getattr(module, attribute) if attribute else module
+        if not self._module_is_initializing(module):
             module_globals[name] = value
         return value
 
@@ -103,16 +78,41 @@ class FlextLazyExports(FlextLazyBootstrap):
             sub = path[len(prefix) :].partition(".")[0]
             if sub and sub not in seen and isinstance(mod_dict.get(sub), ModuleType):
                 declared = lazy_imports.get(sub)
-                declared_path = (
-                    (declared if isinstance(declared, str) else declared[0])
-                    if declared is not None
-                    else None
-                )
-                if declared_path is not None and declared_path.startswith("."):
-                    declared_path = f"{module_name}{declared_path}"
-                if declared_path != f"{prefix}{sub}":
+                # Only an explicit module export ((path, "")) is served by the
+                # submodule binding itself; every other entry serves an
+                # attribute, so the binding would shadow the declared value.
+                exports_module = isinstance(declared, tuple) and not declared[1]
+                if not exports_module:
                     seen.add(sub)
                     mod_dict.pop(sub, None)
+
+    @staticmethod
+    def _cleanup_child(
+        module_name: str,
+        module_path: str,
+        lazy_imports: Mapping[str, str | tuple[str, str]],
+    ) -> None:
+        """Remove the one child binding the just-finished import added.
+
+        The full cleanup scans every declared entry; on a resolution only the
+        first segment of the loaded module can have been bound, so the hot
+        path inspects exactly that child.
+        """
+        prefix = f"{module_name}."
+        if not module_path.startswith(prefix):
+            return
+        current = sys.modules.get(module_name)
+        if current is None:
+            return
+        sub = module_path[len(prefix) :].partition(".")[0]
+        mod_dict = vars(current)
+        if not sub or not isinstance(mod_dict.get(sub), ModuleType):
+            return
+        declared = lazy_imports.get(sub)
+        # Only an explicit module export ((path, "")) is served by the
+        # submodule binding itself; every other entry serves an attribute.
+        if not (isinstance(declared, tuple) and not declared[1]):
+            mod_dict.pop(sub, None)
 
     def install(
         self,
@@ -131,6 +131,10 @@ class FlextLazyExports(FlextLazyBootstrap):
         It reads and imports nothing; every export, class or module, resolves
         on its first access through ``get``.
 
+        The published ``__all__``/``__dir__`` surface is ``public_exports``
+        when given, else the package's own literal ``__all__`` (which may
+        name eager helpers outside the map), else the map's keys.
+
         Returns:
             The installed PEP 562 hooks.
 
@@ -138,8 +142,11 @@ class FlextLazyExports(FlextLazyBootstrap):
         normalized = self.normalize_map(module_name, lazy_imports)
         for name in normalized:
             module_globals.pop(name, None)
+        declared = module_globals.get("__all__")
         if public_exports is not None:
             names = tuple(dict.fromkeys(public_exports))
+        elif isinstance(declared, (tuple, list)):
+            names = tuple(dict.fromkeys(str(name) for name in declared))
         else:
             names = tuple(normalized)
 

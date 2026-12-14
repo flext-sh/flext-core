@@ -10,16 +10,21 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import c, t
+from flext_core import t
 from flext_core._protocols import (
     FlextProtocolsBase,
     FlextProtocolsPydantic,
     FlextProtocolsSettings,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from contextlib import AbstractContextManager
+
+    from flext_core import c
+
 
 if TYPE_CHECKING:
     from flext_core._protocols import (
@@ -228,7 +233,7 @@ class FlextProtocolsService:
             ...
 
     @runtime_checkable
-    class ServiceRuntime(FlextProtocolsPydantic.BaseModel, Protocol):
+    class ServiceRuntime(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -262,7 +267,7 @@ class FlextProtocolsService:
             ...
 
     @runtime_checkable
-    class RuntimeBootstrapOptions(FlextProtocolsPydantic.BaseModel, Protocol):
+    class RuntimeBootstrapOptions(FlextProtocolsBase.ArbitraryTypesModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

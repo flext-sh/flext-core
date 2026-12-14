@@ -38,19 +38,19 @@ if TYPE_CHECKING:
     from flext_core.flextlazy_exports import FlextLazyExports
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
     from flext_core.handlers import FlextHandlers, h
-    from flext_core.lazy import LAZY_STATE, lazy, lazy_invalidate
+    from flext_core.lazy import lazy
     from flext_core.mixins import FlextMixins, x
     from flext_core.models import FlextModels, m
     from flext_core.protocols import FlextProtocols, p
     from flext_core.registry import FlextRegistry
     from flext_core.result import FlextResult, r
     from flext_core.service import FlextService, s
+    from flext_core.settings_config import FlextSettingsConfig
     from flext_core.typings import FlextTypes, t
     from flext_core.utilities import FlextUtilities, u
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "LAZY_STATE": ".lazy",
     "FlextCli": ".cli",
     "FlextConfig": "._config",
     "FlextConstants": ".constants",
@@ -70,6 +70,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextResult": ".result",
     "FlextService": ".service",
     "FlextSettings": "._settings",
+    "FlextSettingsConfig": ".settings_config",
     "FlextStrictYamlConfigSource": ".config_sources",
     "FlextTypes": ".typings",
     "FlextTypingNativeExport": ".flextlazy_native_export",
@@ -91,7 +92,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "e": ".exceptions",
     "h": ".handlers",
     "lazy": ".lazy",
-    "lazy_invalidate": ".lazy",
     "m": ".models",
     "p": ".protocols",
     "r": ".result",
@@ -102,7 +102,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "x": ".mixins",
 }
 __all__ = (
-    "LAZY_STATE",
     "FlextCli",
     "FlextConfig",
     "FlextConstants",
@@ -122,6 +121,7 @@ __all__ = (
     "FlextResult",
     "FlextService",
     "FlextSettings",
+    "FlextSettingsConfig",
     "FlextStrictYamlConfigSource",
     "FlextTypes",
     "FlextTypingNativeExport",
@@ -142,8 +142,8 @@ __all__ = (
     "d",
     "e",
     "h",
+    "install_lazy_exports",
     "lazy",
-    "lazy_invalidate",
     "m",
     "p",
     "r",

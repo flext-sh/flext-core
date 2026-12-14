@@ -7,9 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import m, p, t
+from flext_core import m
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
+    from flext_core import p, t
 
 
 class FlextExceptionsMetrics:

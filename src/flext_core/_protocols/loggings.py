@@ -6,11 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Protocol, Self, runtime_checkable
-
-from structlog.types import BindableLogger
-from structlog.typing import Processor
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import t
 from flext_core._protocols import (
@@ -20,6 +17,13 @@ from flext_core._protocols import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import Self
+
+
+if TYPE_CHECKING:
+    from structlog.typing import Processor
+
     from flext_core._protocols import FlextProtocolsConfig
 
 
@@ -34,13 +38,11 @@ class FlextProtocolsLogging:
     type LogResult = FlextProtocolsResult.Result[bool]
 
     @runtime_checkable
-    class Logger(BindableLogger, Protocol):
-        """Protocol for structlog logger with all logging methods.
+    class Logger(Protocol):
+        """Context binding and logging methods exposed by the public adapter."""
 
-        Extends BindableLogger to add explicit method signatures for
-        logging methods (debug, info, warning, error, etc.) that are
-        available via __getattr__ at runtime.
-        """
+        @property
+        def _context(self) -> FlextProtocolsLogging.LoggingContext: ...
 
         @property
         def name(self) -> str:

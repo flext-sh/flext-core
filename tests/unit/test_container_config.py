@@ -8,14 +8,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from tests import FlextContainer, FlextSettings, c, m, p, t, tm
+import flext_infra
+
+from tests import FlextContainer, FlextSettings, m, p, t, tm
 
 
 class TestsFlextCoreContainerConfig:
     """Exercise the public container configuration contract."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "settings",
         m.Tests.ContainerScenarios.CONFIG_SCENARIOS,
         ids=str,

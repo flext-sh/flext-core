@@ -17,15 +17,20 @@ if TYPE_CHECKING:
     from flext_core._protocols import FlextProtocolsService
 
 
-from collections.abc import Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
-from flext_core import c, t
+from flext_core import c
 from flext_core._protocols import (
     FlextProtocolsBase,
     FlextProtocolsEntity,
     FlextProtocolsPydantic,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from flext_core import t
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
