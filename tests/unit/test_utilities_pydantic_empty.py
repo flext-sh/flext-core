@@ -22,10 +22,11 @@ from collections.abc import (
 from types import ModuleType
 from typing import Annotated
 
+import flext_infra
 import pytest
 from typing_extensions import TypeForm
 
-from tests import c, m, t, tm, u
+from tests import m, t, tm, u
 
 
 class TestsFlextUtilitiesPydanticEmpty:
@@ -123,26 +124,32 @@ class TestsFlextUtilitiesPydanticEmpty:
         tm.that(defaults.model_copy(deep=True), eq=defaults)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "factory",
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(_AnnotatedList)),
                 id="annotated-list",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 u.empty(
                     TypeForm(_AnnotatedMapping),
                 ),
                 id="annotated-mapping",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(_AnnotatedSet)),
                 id="annotated-set",
             ),
-            u.Tests.param(u.empty(TypeForm(tuple[int, str])), id="fixed-tuple"),
-            u.Tests.param(u.empty(TypeForm(_NonEmptyAlias)), id="nested-alias"),
-            u.Tests.param(u.empty(TypeForm(_NonEmptyValues[int])), id="generic-alias"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(tuple[int, str])), id="fixed-tuple"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(_NonEmptyAlias)), id="nested-alias"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(_NonEmptyValues[int])), id="generic-alias"
+            ),
         ],
     )
     def test_full_contract_rejects_invalid_empty_input(
@@ -151,7 +158,7 @@ class TestsFlextUtilitiesPydanticEmpty:
         ],
     ) -> None:
         """Constraints and fixed arity survive outer collection classification."""
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             factory()
 
     @staticmethod
@@ -183,7 +190,7 @@ class TestsFlextUtilitiesPydanticEmpty:
             TypeForm(list[TestsFlextUtilitiesPydanticEmpty._Item]),
         )
         tm.that(factory(), eq=[])
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydanticEmpty._Item.model_validate({"unexpected": True})
 
     @staticmethod
@@ -208,25 +215,33 @@ class TestsFlextUtilitiesPydanticEmpty:
             ),
         )
 
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             factory()
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "factory",
         [
-            u.Tests.param(u.empty(TypeForm(int)), id="scalar"),
-            u.Tests.param(u.empty(TypeForm(str)), id="text"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(int)), id="scalar"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(str)), id="text"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 u.empty(contract_factory=lambda: TypeForm(int)),
                 id="deferred-scalar",
             ),
-            u.Tests.param(u.empty(TypeForm(_Item)), id="model"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(_Item)), id="model"
+            ),
         ],
     )
     def test_non_collection_contract_fails_loud(
         factory: Callable[[], int | str | TestsFlextUtilitiesPydanticEmpty._Item],
     ) -> None:
         """A contract with no empty collection value raises ``TypeError``."""
-        with u.Tests.raises(TypeError, match="requires a collection contract"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="requires a collection contract"
+        ):
             factory()

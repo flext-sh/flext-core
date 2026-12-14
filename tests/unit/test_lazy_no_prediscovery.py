@@ -12,7 +12,9 @@ import importlib.util
 import sys
 from typing import TYPE_CHECKING, cast
 
-from tests import install_lazy_exports, lazy, tm, u
+import flext_infra
+
+from tests import install_lazy_exports, lazy, tm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -124,7 +126,9 @@ class TestsFlextCoreLazyNoPrediscovery:
         """An obsolete caller must fail before publishing any bindings."""
         package_globals: t.ModuleGlobals = {}
         install = cast("Callable[..., object]", install_lazy_exports)
-        with u.Tests.raises(TypeError, match="deferred_members"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="deferred_members"
+        ):
             install("lazy_no_deferred", package_globals, {}, deferred_members=("Part",))
         tm.that(package_globals, eq={})
 
@@ -195,11 +199,13 @@ class TestsFlextCoreLazyNoPrediscovery:
                     "PartA": (part_a, "PartA"),
                 },
             )
-            with u.Tests.raises(
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
                 ModuleNotFoundError, match="lazy_missing_dependency_for_test"
             ):
                 hooks[0]("Broken")
-            with u.Tests.raises(ModuleNotFoundError, match="no_such_part"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                ModuleNotFoundError, match="no_such_part"
+            ):
                 hooks[0]("Absent")
             tm.fail(part_a in sys.modules)
 
@@ -216,12 +222,18 @@ class TestsFlextCoreLazyNoPrediscovery:
                     "Wrong": (f"{package}.part_a", "NotThere"),
                 },
             )
-            with u.Tests.raises(ImportError, match="lazy import of") as caught:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                ImportError, match="lazy import of"
+            ) as caught:
                 hooks[0]("Failing")
             tm.that(isinstance(caught.value.__cause__, AttributeError), truth=True)
-            with u.Tests.raises(AttributeError, match="NotThere"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                AttributeError, match="NotThere"
+            ):
                 hooks[0]("Wrong")
-            with u.Tests.raises(AttributeError, match="Unknown"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                AttributeError, match="Unknown"
+            ):
                 hooks[0]("Unknown")
 
 

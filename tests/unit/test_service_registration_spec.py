@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import FlextContainer, c, e, m, tm, u
+import flext_infra
+
+from tests import FlextContainer, c, e, m, tm
 
 if TYPE_CHECKING:
     from tests import p
@@ -24,13 +26,13 @@ class TestsFlextServiceRegistrationSpecOwner:
     @staticmethod
     def test_spec_rejects_non_mapping_services() -> None:
         """A service collection that is not a mapping fails validation."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             _ = m.ServiceRegistrationSpec.model_validate({"services": ["invalid"]})
 
     @staticmethod
     def test_spec_rejects_non_callable_factory() -> None:
         """A factory declaration that is not callable fails validation."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             _ = m.ServiceRegistrationSpec.model_validate({
                 "factories": {"factory": "not-callable"},
             })
@@ -59,7 +61,7 @@ class TestsFlextServiceRegistrationSpecOwner:
         """A spec declares raw values only; a registration record is not one."""
         record = m.FactoryRegistration(name="factory", factory=_factory)
 
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             _ = m.ServiceRegistrationSpec.model_validate({
                 "factories": {"factory": record},
             })
@@ -72,7 +74,9 @@ class TestsFlextServiceRegistrationSpecOwner:
         spec = m.ServiceRegistrationSpec(services={"service": "value"})
         _ = clean_container.bind("service", "first")
 
-        with u.Tests.raises(e.ValidationError, match="service"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            e.ValidationError, match="service"
+        ):
             _ = FlextContainer(registration=spec)
 
         tm.ok(clean_container.resolve("service"), eq="first")

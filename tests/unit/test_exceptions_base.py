@@ -9,14 +9,16 @@ from __future__ import annotations
 import time
 from typing import cast
 
-from tests import c, e, m, p, tm, u
+import flext_infra
+
+from tests import c, e, m, p, tm
 
 
 class TestsFlextCoreExceptionsBase:
     """Tests for ``FlextCoreExceptionsBase``."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "subclass",
         [
             e.ValidationError,
@@ -67,7 +69,7 @@ class TestsFlextCoreExceptionsBase:
     def test_typed_exception_raises_and_is_caught_as_base_error() -> None:
         """Test typed exception raises and is caught as base error."""
         error = e.ValidationError("bad", field="email")
-        with u.Tests.raises(e.BaseError) as excinfo:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(e.BaseError) as excinfo:
             raise error
         raised = excinfo.value
         tm.ok(raised is error)
@@ -133,7 +135,7 @@ class TestsFlextCoreExceptionsBase:
         tm.that(cast("dict[str, object]", result.error_data)["actual_type"], eq="str")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("field", "value", "cause"),
         [("name", "", "empty"), ("email", "bad", "invalid")],
     )

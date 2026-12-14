@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import flext_infra
+
 from tests import c, m, tm, u, utilities
 
 
@@ -15,12 +17,18 @@ class TestsFlextUtilitiesText(utilities.u.Tests.Contract):
     """Tests for ``FlextUtilitiesText``."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "message"),
         [
-            u.Tests.param(None, c.ERR_TEXT_NONE_NOT_ALLOWED, id="none"),
-            u.Tests.param("", c.ERR_TEXT_EMPTY_NOT_ALLOWED, id="empty"),
-            u.Tests.param("   ", c.ERR_TEXT_EMPTY_NOT_ALLOWED, id="blank"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                None, c.ERR_TEXT_NONE_NOT_ALLOWED, id="none"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "", c.ERR_TEXT_EMPTY_NOT_ALLOWED, id="empty"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "   ", c.ERR_TEXT_EMPTY_NOT_ALLOWED, id="blank"
+            ),
         ],
     )
     def test_public_text_helpers_reject_blank_bootstrap_inputs(
@@ -28,21 +36,25 @@ class TestsFlextUtilitiesText(utilities.u.Tests.Contract):
         message: str,
     ) -> None:
         """Bootstrap inputs must fail fast when text is absent or blank."""
-        with u.Tests.raises(ValueError, match=message):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=message):
             u.safe_string(value)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw", "expected_id", "expected_key"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "  Fleet Sync_App v2  ",
                 "fleet-sync-app-v2",
                 "fleetsyncappv2",
                 id="mixed-space-underscore",
             ),
-            u.Tests.param("A B", "a-b", "ab", id="uppercase-space"),
-            u.Tests.param("__x__", "--x--", "x", id="underscore-padding"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "A B", "a-b", "ab", id="uppercase-space"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "__x__", "--x--", "x", id="underscore-padding"
+            ),
         ],
     )
     def test_public_text_helpers_derive_stable_identifiers(
@@ -64,12 +76,16 @@ class TestsFlextUtilitiesText(utilities.u.Tests.Contract):
         tm.that(normalized_key.isalnum() or not normalized_key, truth=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [
-            u.Tests.param("  spaced  ", id="surrounding-space"),
-            u.Tests.param("a b", id="inner-space"),
-            u.Tests.param("Fleet Sync_App v2", id="app-name"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "  spaced  ", id="surrounding-space"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param("a b", id="inner-space"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "Fleet Sync_App v2", id="app-name"
+            ),
         ],
     )
     def test_public_text_helpers_are_idempotent(value: str) -> None:

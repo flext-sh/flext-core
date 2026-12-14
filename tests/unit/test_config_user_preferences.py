@@ -22,7 +22,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tests import FlextStrictYamlConfigSource, c, lazy, tm, u
+import flext_infra
+
+from tests import FlextStrictYamlConfigSource, lazy, tm, u
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -77,7 +79,7 @@ def _install_package(root: Path, package: str, defaults: str) -> ModuleType:
     return lazy.load(f"{package}._config")
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def isolate_import_state() -> Iterator[None]:
     """Drop synthetic packages from the import cache between tests."""
     original_path = list(sys.path)
@@ -94,7 +96,9 @@ def isolate_import_state() -> Iterator[None]:
 class TestPackagedConfigWithUserPreferences:
     """Packaged defaults plus optional user overlay, keyed by package namespace."""
 
-    pytestmark = c.Tests.MARK.usefixtures("isolate_import_state")
+    pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
+        "isolate_import_state"
+    )
 
     @staticmethod
     def _install_packaged(
@@ -203,7 +207,9 @@ class TestPackagedConfigWithUserPreferences:
             tm.that(epsilon.SynthConfig.fetch_global().greeting, eq="packaged")
 
     @staticmethod
-    @c.Tests.MARK.parametrize("layout", ["site-packages", "src", "member/src"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "layout", ["site-packages", "src", "member/src"]
+    )
     def test_nested_mro_declaration_uses_its_package_resource(
         tmp_path: Path,
         layout: str,
@@ -237,7 +243,9 @@ class TestPackagedConfigWithUserPreferences:
             tm.that(config is not parent.SynthConfig.fetch_global(), truth=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("layout", ["site-packages", "src", "member/src"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "layout", ["site-packages", "src", "member/src"]
+    )
     def test_inherited_yaml_and_child_overrides_share_one_source_chain(
         tmp_path: Path,
         layout: str,
@@ -341,13 +349,17 @@ class TestPackagedConfigWithUserPreferences:
                 encoding="utf-8",
             )
             module = lazy.load("synthpkg_missing.declared")
-            with u.Tests.raises(FileNotFoundError, match="declared config directory"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                FileNotFoundError, match="declared config directory"
+            ):
                 module.DeclaredConfig.fetch_global()
 
     @staticmethod
-    @c.Tests.MARK.parametrize("layout", ["site-packages", "src"])
-    @c.Tests.MARK.parametrize("installed", [True, False])
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "layout", ["site-packages", "src"]
+    )
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("installed", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "owner_names",
         [("resource-owner",), ("resource-owner", "competing-owner")],
     )

@@ -18,9 +18,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+import flext_infra
 import pydantic
 
-from tests import c, m, p, t, tm, u
+from tests import c, m, p, t, tm
 
 
 class TestsFlextCoreTypingsAliases:
@@ -55,7 +56,7 @@ class TestsFlextCoreTypingsAliases:
         )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "is_primitive", "is_numeric", "is_scalar"),
         [
             ("text", True, False, True),
@@ -80,7 +81,7 @@ class TestsFlextCoreTypingsAliases:
         tm.that(isinstance(value, c.SCALAR_TYPES), eq=is_scalar)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [
             "text",
@@ -115,11 +116,13 @@ class TestsFlextCoreTypingsAliases:
             value: t.Port[pydantic.JsonValue]
 
         tm.that(Holder(value="texto").value, eq="texto")
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             Holder.model_validate({"value": object()})
 
     @staticmethod
-    @c.Tests.MARK.parametrize("mode", ["validation", "serialization"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "mode", ["validation", "serialization"]
+    )
     def test_shared_skipped_alias_is_omitted_from_json_schema(
         mode: Literal["validation", "serialization"],
     ) -> None:

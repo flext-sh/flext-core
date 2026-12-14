@@ -17,7 +17,9 @@ from __future__ import annotations
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Annotated, ClassVar
 
-from tests import c, m, t, tm, u
+import flext_infra
+
+from tests import m, t, tm, u
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -94,7 +96,9 @@ class TestsFlextCoreEnumUtilities:
         ),
     ]
 
-    @c.Tests.MARK.parametrize("scenario", PARSE, ids=lambda s: s.name)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "scenario", PARSE, ids=lambda s: s.name
+    )
     def test_parse_returns_expected_outcome(self, scenario: ParseScenario) -> None:
         """Parse yields success with the member, or a failure carrying the reason."""
         result = u.parse(scenario.value, self.Status)

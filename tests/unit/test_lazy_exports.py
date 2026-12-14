@@ -13,6 +13,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
+import flext_infra
+
 from tests import c, install_lazy_exports, lazy, m, t, tm, u
 
 
@@ -36,7 +38,7 @@ def _install_alpha(
     return module_globals
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def registered_alpha_module() -> Iterator[tuple[str, type]]:
     """Register a real child module exposing ``Alpha`` and return its name.
 
@@ -61,7 +63,7 @@ def registered_alpha_module() -> Iterator[tuple[str, type]]:
         sys.modules.pop(module_name, None)
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def registered_shadowing_module(tmp_path: Path) -> Iterator[str]:
     """Write a real package whose export names match its child module names.
 
@@ -104,7 +106,7 @@ class TestsFlextCoreLazyExports:
     """Behavioral contract: what the lazy export surface promises callers."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("module_name", "facade_name", "alias_name"),
         [
             ("flext_core.constants", "FlextConstants", "c"),
@@ -130,7 +132,7 @@ class TestsFlextCoreLazyExports:
         tm.ok(alias is facade)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_cold_loader_does_not_execute_generated_child_initializer(
         tmp_path: Path,
     ) -> None:
@@ -163,7 +165,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True True True\n")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_fresh_root_import_binds_version_without_loading_a_facade(
         tmp_path: Path,
     ) -> None:
@@ -187,7 +189,7 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True []\nPackageVersion True\n")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_fresh_root_supports_bootstrap_public_facade_dependency(
         tmp_path: Path,
     ) -> None:
@@ -220,8 +222,8 @@ class TestsFlextCoreLazyExports:
         tm.that(result.value.stdout, eq="True\nTrue True True True\nTrue\n")
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "first_import",
         [
             "from flext_core import t, p, m",
@@ -270,7 +272,7 @@ class TestsFlextCoreLazyExports:
         )
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_model_facade_does_not_import_web_runtime() -> None:
         """Loading model declarations must not import the web framework stack."""
         script = (
@@ -468,7 +470,9 @@ class TestsFlextCoreLazyExports:
         tm.that(callable(getattr_fn), truth=True)
 
         # Act / Assert
-        with u.Tests.raises(AttributeError, match="Missing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AttributeError, match="Missing"
+        ):
             getattr_fn("Missing")
 
     @staticmethod
@@ -532,7 +536,7 @@ class TestsFlextCoreLazyExportCaching:
     """In-progress import rebinding and completed export caching."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_cold_class_export_retains_identity_while_provider_initializes(
         tmp_path: Path,
     ) -> None:
@@ -572,7 +576,7 @@ class TestsFlextCoreLazyExportCaching:
         tm.that(observed.outcome.raw_return_code, eq=0, msg=observed.stderr)
         tm.that(observed.stdout, eq="class identity preserved\n")
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def rebinding_package(tmp_path: Path) -> Iterator[str]:
         """Write a real lazy package whose child rebinds ``u`` mid-body.
@@ -666,7 +670,9 @@ class TestsFlextCoreLazyExportCaching:
         module_globals: t.ModuleGlobals = {}
 
         # Act / Assert
-        with u.Tests.raises(AttributeError, match="Missing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AttributeError, match="Missing"
+        ):
             lazy.get("Missing", {}, module_globals, "test_pkg")
 
     @staticmethod

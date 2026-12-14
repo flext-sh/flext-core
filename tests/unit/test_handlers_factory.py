@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+import flext_infra
+
 from tests import c, h, m, r, t, tm, u
 
 if TYPE_CHECKING:
@@ -95,7 +97,7 @@ class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
             )
 
         # Act / Assert
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             h.create_from_callable(
                 invalid_handler,
                 handler_name="invalid_handler",
@@ -143,7 +145,7 @@ class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
         tm.that(handler.mode, eq=c.HandlerType.EVENT)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "scenario",
         u.TestsFlextFlextHandlers.HANDLER_TYPES,
     )
@@ -274,7 +276,7 @@ class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
         # Act / Assert
         tm.that(handler.mode, eq=c.HandlerType.COMMAND)
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("payload", "expected_success"),
         [("non_empty", True), ("", False)],
     )

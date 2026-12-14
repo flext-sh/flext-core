@@ -11,6 +11,8 @@ from contextlib import redirect_stderr
 from functools import partial
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 from tests import c, p, tm, u
 
 if TYPE_CHECKING:
@@ -42,8 +44,10 @@ class TestsFlextLoggings:
 
     # Exercise all standard severities, including trace, then restore the policy.
     pytestmark: ClassVar[list[t.Tests.MarkDecorator]] = [
-        c.Tests.MARK.usefixtures("restore_logging"),
-        c.Tests.MARK.parametrize("logging_trace", [True]),
+        flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging"),
+        flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+            "logging_trace", [True]
+        ),
     ]
 
     @classmethod
@@ -68,7 +72,7 @@ class TestsFlextLoggings:
             tm.that(output, eq="")
         return result
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def logger() -> p.Logger:
         """Provide ``logger``.
@@ -116,13 +120,13 @@ class TestsFlextLoggings:
     def test_unbind_missing_key_fails_loud(logger: p.Logger) -> None:
         """Test unbind missing key fails loud."""
         bound = logger.bind(a=c.ParserBooleanToken.ONE)
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             bound.unbind("missing")
 
     @staticmethod
     def test_unbind_without_safe_raises_on_missing_key(logger: p.Logger) -> None:
         """Test unbind without safe raises on missing key."""
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             logger.unbind("missing")
 
     def test_unbind_with_safe_ignores_missing_key(self, logger: p.Logger) -> None:
@@ -181,7 +185,9 @@ class TestsFlextLoggings:
         _ = self._assert_log_output(emit, contains="operation_under_test success")
         tm.that(result, eq=2)
 
-    @c.Tests.MARK.parametrize(("level", "expect_output"), LOG_LEVELS)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("level", "expect_output"), LOG_LEVELS
+    )
     def test_every_log_level_returns_success_result_with_value_true(
         self,
         logger: p.Logger,
@@ -198,7 +204,9 @@ class TestsFlextLoggings:
         tm.ok(result)
         tm.ok(result.value)
 
-    @c.Tests.MARK.parametrize(("level", "expect_output"), LOG_LEVELS)
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("level", "expect_output"), LOG_LEVELS
+    )
     def test_every_log_level_accepts_structured_kwargs_and_returns_success(
         self,
         logger: p.Logger,

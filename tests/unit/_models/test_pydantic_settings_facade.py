@@ -14,9 +14,10 @@ import sys
 from pathlib import Path
 from typing import override
 
+import flext_infra
 from typing_extensions import TypeForm
 
-from tests import FlextSettingsConfig, c, m, t, tm, u
+from tests import FlextSettingsConfig, m, t, tm, u
 
 
 class TestsFlextCorePydanticSettingsFacade:
@@ -86,7 +87,7 @@ class TestsFlextCorePydanticSettingsFacade:
             tm.that(self._TopicSettings(topic="explicit").topic, eq="explicit")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_settings_entry_loads_pydantic_settings_only_on_access(
         tmp_path: Path,
     ) -> None:

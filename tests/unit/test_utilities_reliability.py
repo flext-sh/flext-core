@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import c, m, r, tm, u
+import flext_infra
+
+from tests import m, r, tm, u
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -155,7 +157,9 @@ class TestsFlextCoreUtilitiesReliability:
         tm.that("still broken" in (result.error or ""), truth=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("invalid_attempts", [0, -1])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "invalid_attempts", [0, -1]
+    )
     def test_retry_rejects_non_positive_max_attempts(
         invalid_attempts: int,
     ) -> None:
@@ -209,7 +213,7 @@ class TestsFlextCoreUtilitiesReliability:
     @staticmethod
     def test_try_propagates_exception_outside_configured_catch() -> None:
         """Test try propagates exception outside configured catch."""
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             u.try_(_raising_value_operation(KeyError("k")), catch=ValueError)
 
     # -- guard_result -----------------------------------------------------
@@ -246,7 +250,7 @@ class TestsFlextCoreUtilitiesReliability:
     @staticmethod
     def test_guard_result_propagates_exception_outside_configured_catch() -> None:
         """Test guard result propagates exception outside configured catch."""
-        with u.Tests.raises(KeyError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
             u.guard_result(_raising_result_operation(KeyError("k")), catch=ValueError)
 
     # -- RetryOptions model ----------------------------------------------

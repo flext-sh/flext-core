@@ -6,14 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import c, m, tm
+import flext_infra
+
+from tests import m, tm
 
 
 class TestsFlextCoreContractBytes:
     """JSON persistence retains the exact bytes supplied by a caller."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [b"", b"source content\n", bytes(range(256))],
         ids=["empty", "text", "binary"],

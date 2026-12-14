@@ -13,7 +13,9 @@ import sys
 from types import ModuleType
 from typing import TYPE_CHECKING
 
-from tests import lazy, tm, u
+import flext_infra
+
+from tests import lazy, tm
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -49,7 +51,7 @@ class TestsFlextCoreLazyCycle:
         )
         sys.path.insert(0, str(tmp_path))
         try:
-            with u.Tests.raises(ImportError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(ImportError):
                 lazy.load("cycle_permanent.a")
         finally:
             sys.path.remove(str(tmp_path))
@@ -81,7 +83,9 @@ class TestsFlextCoreLazyCycle:
         sys.path.insert(0, str(tmp_path))
         try:
             package = importlib.import_module("cycle_protocol")
-            with u.Tests.raises(ImportError, match="still initializing"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                ImportError, match="still initializing"
+            ):
                 pending = package.Export
                 del pending
         finally:
