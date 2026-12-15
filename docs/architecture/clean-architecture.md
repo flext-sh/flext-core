@@ -1,6 +1,6 @@
 # Clean Architecture
 
-<!-- Revision 2026-12-14.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-12-14.2; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -86,13 +86,13 @@ contract; do not infer runtime behavior from an obsolete path or a policy name.
 
 The following observations are bound to Core `246a8ac9`:
 
-- [`api.py`](../../src/flext_core/api.py) composes `FlextServiceRegistry` and
+- [`api.py`](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/src/flext_core/api.py) composes `FlextServiceRegistry` and
   `FlextServiceDispatcher` through MRO. Access to `core` resolves
   `FlextCore.fetch_global()` through module `__getattr__`; the instance is not
   assigned in the module body.
-- [`service.py`](../../src/flext_core/service.py) still provides a per-class
+- [`service.py`](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/src/flext_core/service.py) still provides a per-class
   `fetch_global()` singleton. Lazy resolution does not remove that lifecycle.
-- [`container.py`](../../src/flext_core/container.py) uses
+- [`container.py`](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/src/flext_core/container.py) uses
   `options.container or cls.shared()` in `build_service_runtime()`. Core-service
   registration preserves a supplied dispatcher and otherwise constructs
   `flext_core.FlextDispatcher()`.
@@ -119,7 +119,7 @@ before acceptance.
 - [Architecture Overview](overview.md): related topology and execution-flow guide;
   its older module map is not proof of the current dependency graph.
 - [Architecture Patterns](patterns.md): related implementation patterns.
-- [README](../../README.md): package entrypoint.
+- [README](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/README.md): package entrypoint.
 - [Documentation Standards](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/standards/documentation.md):
   source ownership, generation and publication.
 
