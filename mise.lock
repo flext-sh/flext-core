@@ -2,6 +2,35 @@
 
 lockfile_version = 5
 
+[[tools."aqua:ast-grep/ast-grep"]]
+version = "0.51.3"
+backend = "aqua:ast-grep/ast-grep"
+specifiers = ["latest"]
+
+[tools."aqua:ast-grep/ast-grep"."platforms.linux-x64"]
+checksum = "sha256:22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47"
+checksum_source = "mise-versions"
+url = "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-unknown-linux-gnu.zip"
+url_api = "https://api.github.com/repos/ast-grep/ast-grep/releases/assets/753396224"
+
+[tools."aqua:ast-grep/ast-grep"."platforms.linux-x64-musl"]
+checksum = "sha256:22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47"
+checksum_source = "mise-versions"
+url = "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-unknown-linux-gnu.zip"
+url_api = "https://api.github.com/repos/ast-grep/ast-grep/releases/assets/753396224"
+
+[tools."aqua:ast-grep/ast-grep"."platforms.macos-arm64"]
+checksum = "sha256:7954eab1e2803d1485f263377be7f359db6d3915312b5d773cd575eb009330b1"
+checksum_source = "mise-versions"
+url = "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-aarch64-apple-darwin.zip"
+url_api = "https://api.github.com/repos/ast-grep/ast-grep/releases/assets/753396910"
+
+[tools."aqua:ast-grep/ast-grep"."platforms.windows-x64"]
+checksum = "sha256:1f27ff60ee033bdfe5d7ea781a869e410b2d882d6c84a6afea8280fc4bbf0716"
+checksum_source = "mise-versions"
+url = "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/ast-grep/ast-grep/releases/assets/753401129"
+
 [[tools."aqua:boyter/scc"]]
 version = "4.1.0"
 backend = "aqua:boyter/scc"
@@ -114,6 +143,35 @@ url = "https://github.com/direnv/direnv/releases/download/v2.38.2/direnv.windows
 url_api = "https://api.github.com/repos/direnv/direnv/releases/assets/627455613"
 provenance = "github-attestations"
 
+[[tools."github:gastownhall/beads"]]
+version = "1.4.0-rc.4"
+backend = "github:gastownhall/beads"
+specifiers = ["1.4.0-rc.4"]
+
+[tools."github:gastownhall/beads"."platforms.linux-x64"]
+checksum = "sha256:d4b7634583c533d88f23a56b155bda53b9fe0d975973cd278c1d7ea9863478e6"
+url = "https://github.com/gastownhall/beads/releases/download/v1.4.0-rc.4/beads_1.4.0-rc.4_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/773477306"
+provenance = "github-attestations"
+
+[tools."github:gastownhall/beads"."platforms.linux-x64-musl"]
+checksum = "sha256:d4b7634583c533d88f23a56b155bda53b9fe0d975973cd278c1d7ea9863478e6"
+url = "https://github.com/gastownhall/beads/releases/download/v1.4.0-rc.4/beads_1.4.0-rc.4_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/773477306"
+provenance = "github-attestations"
+
+[tools."github:gastownhall/beads"."platforms.macos-arm64"]
+checksum = "sha256:1948043516832458f8cb06203acde618a7966c0f61176b2d4352e5b3dd5c3365"
+url = "https://github.com/gastownhall/beads/releases/download/v1.4.0-rc.4/beads_1.4.0-rc.4_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/773502563"
+provenance = "github-attestations"
+
+[tools."github:gastownhall/beads"."platforms.windows-x64"]
+checksum = "sha256:0797a5ed50620f4f1baab724103863958d6c819cbe9ae93e80190609e0095fdd"
+url = "https://github.com/gastownhall/beads/releases/download/v1.4.0-rc.4/beads_1.4.0-rc.4_windows_amd64.zip"
+url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/773477982"
+provenance = "github-attestations"
+
 [[tools."github:jdx/mise"]]
 version = "2026.12.1"
 backend = "github:jdx/mise"
@@ -170,35 +228,6 @@ provenance = "github-attestations"
 checksum = "sha256:1e9416d179c54cbaf1f8854c764b2bc774a1a15850043160b7e58e63948ffb9d"
 url = "https://github.com/kucherenko/jscpd/releases/download/v5.4.3/jscpd-windows-x64-msvc.tar.gz"
 url_api = "https://api.github.com/repos/kucherenko/jscpd/releases/assets/723169167"
-provenance = "github-attestations"
-
-[[tools."github:marlon-costa-dc/beads"]]
-version = "1.3.4-dc.1"
-backend = "github:marlon-costa-dc/beads"
-specifiers = ["1.3.4-dc.1"]
-
-[tools."github:marlon-costa-dc/beads"."platforms.linux-x64"]
-checksum = "sha256:61c0d78e7b6912eb3dd3940f0df888a9433998c7fa75b2ea06dbe8191add15da"
-url = "https://github.com/marlon-costa-dc/beads/releases/download/v1.3.4-dc.1/beads_1.3.4-dc.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/marlon-costa-dc/beads/releases/assets/813211947"
-provenance = "github-attestations"
-
-[tools."github:marlon-costa-dc/beads"."platforms.linux-x64-musl"]
-checksum = "sha256:61c0d78e7b6912eb3dd3940f0df888a9433998c7fa75b2ea06dbe8191add15da"
-url = "https://github.com/marlon-costa-dc/beads/releases/download/v1.3.4-dc.1/beads_1.3.4-dc.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/marlon-costa-dc/beads/releases/assets/813211947"
-provenance = "github-attestations"
-
-[tools."github:marlon-costa-dc/beads"."platforms.macos-arm64"]
-checksum = "sha256:c84edd807298af0df5b9d470198ed8e5677bcb1dfc0cec3337f5ceac45e771dd"
-url = "https://github.com/marlon-costa-dc/beads/releases/download/v1.3.4-dc.1/beads_1.3.4-dc.1_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/marlon-costa-dc/beads/releases/assets/813254370"
-provenance = "github-attestations"
-
-[tools."github:marlon-costa-dc/beads"."platforms.windows-x64"]
-checksum = "sha256:476acfaef34773147933afc05dff06d98508d71227f052453736e9f5738bfe3a"
-url = "https://github.com/marlon-costa-dc/beads/releases/download/v1.3.4-dc.1/beads_1.3.4-dc.1_windows_amd64.zip"
-url_api = "https://api.github.com/repos/marlon-costa-dc/beads/releases/assets/813211980"
 provenance = "github-attestations"
 
 [[tools."github:microsoft/waza"]]
@@ -370,30 +399,30 @@ url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-x
 url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257323062"
 
 [[tools.uv]]
-version = "0.13.12"
+version = "0.13.13"
 backend = "aqua:astral-sh/uv"
 specifiers = ["latest"]
 
 [tools.uv."platforms.linux-x64"]
-checksum = "sha256:0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508815"
+checksum = "sha256:f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/832744071"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-x64-musl"]
-checksum = "sha256:0161ae6528adaf5e9d4520bdbe8d55f88de35a3ee6e1ec2db6da9b0358e859f1"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508840"
+checksum = "sha256:926d1122d4033fc7ff0d710d65430d98fdb2fad1fd527ee7fb78ad244910a271"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/832744094"
 provenance = "github-attestations"
 
 [tools.uv."platforms.macos-arm64"]
-checksum = "sha256:d905e1a64548255c3ed1235fc933e5f7d0d5b7351d2b458c715d47577fe1412c"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508470"
+checksum = "sha256:9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/832743768"
 provenance = "github-attestations"
 
 [tools.uv."platforms.windows-x64"]
-checksum = "sha256:12c4aa5774d2924cbc8b9b7a6b351951f9dfc5d7f11995742ed558434114bd1d"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/819508799"
+checksum = "sha256:b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/832744048"
 provenance = "github-attestations"

@@ -62,10 +62,10 @@ jobs:
   # A pull_request run whose merge commit has the exact tree of a commit an
   # earlier successful same-repository CI run validated (a re-run, reopen or
   # rebase without content change) reuses that proof instead of repeating
-  # every gate. Any other event, or no proof, runs the ci job.
+  # every gate. Explicit candidates, other events, or no proof run the ci job.
   proof:
     name: proof
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && inputs.ref == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -155,14 +155,15 @@ jobs:
     # Only the checkout job needs repository contents; packages: read is
     # granted solely to distributions declared in codegen
     # ci_package_registry_read, whose gates resolve GitHub Packages.
-    # actions: write lets the job evict a cache that broke setup and prune
-    # the superseded entries of its own ref after saving.
+    # actions: write permits eviction of restored tool keys owned by this
+    # run's ref after failed setup, and pruning of superseded cache entries
+    # on that ref after saving.
     permissions:
       actions: write
       contents: read
     needs: proof
-    # A skipped proof job (any non-PR event) still admits the gates; only a
-    # proven tree skips them.
+    # A skipped proof job (non-PR event or explicit candidate) still admits
+    # the gates; only a proven tree skips them.
     if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.proven != 'true' && github.event_name != 'issue_comment' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -311,6 +312,16 @@ jobs:
             .reports/gates/**/original-receipt.json
             .reports/gates/**/check/**/*.sarif
             .reports/gates/**/check/**/*.md
+            .reports/tests/**/junit.xml
+            .reports/tests/**/run-context.json
+            .reports/tests/**/run-accounting.json
+            .reports/tests/**/selection-plan.json
+            .reports/tests/**/testmon-selection.json
+            .reports/tests/**/testmon-inventory.json
+            .reports/tests/**/selection-outcome.json
+            .reports/tests/**/suite-outcome.json
+            .reports/tests/**/cache-before.json
+            .reports/tests/**/cache-after.json
             .reports/codegen-plan.json
             .reports/codegen-publication.json
             .reports/codegen-publication/**/*.json
@@ -319,7 +330,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # Preserve the declared gate receipts and the JUnit test receipt after
+      # Preserve the declared gate and structured pytest receipts after
       # the primary check or a custom step fails. Only these structured
       # receipts are archived, never the raw test report tree (logs, profiles,
       # coverage). A setup failure alone leaves no gate receipts and must not
@@ -334,6 +345,15 @@ jobs:
             .reports/gates/**/check/**/*.sarif
             .reports/gates/**/check/**/*.md
             .reports/tests/**/junit.xml
+            .reports/tests/**/run-context.json
+            .reports/tests/**/run-accounting.json
+            .reports/tests/**/selection-plan.json
+            .reports/tests/**/testmon-selection.json
+            .reports/tests/**/testmon-inventory.json
+            .reports/tests/**/selection-outcome.json
+            .reports/tests/**/suite-outcome.json
+            .reports/tests/**/cache-before.json
+            .reports/tests/**/cache-after.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -348,7 +368,18 @@ jobs:
             ${{ steps.tool-cache.outputs.cache-matched-key }}
         run: |
           for key in ${RESTORED}; do
-            gh api --method DELETE "repos/${REPOSITORY}/actions/caches?key=${key}"
+            entries="$(gh api --method GET "repos/${REPOSITORY}/actions/caches" \
+              --raw-field "key=${key}" \
+              --raw-field "ref=${GITHUB_REF}" \
+              --field per_page=100 \
+              --paginate \
+              --jq '.actions_caches[] | [.id, .ref, .key] | @tsv')" || exit "$?"
+            while IFS=$'\t' read -r id cache_ref matched_key; do
+              [ "${cache_ref}" = "${GITHUB_REF}" ] &&
+                [ "${matched_key}" = "${key}" ] || continue
+              gh api --method DELETE \
+                "repos/${REPOSITORY}/actions/caches/${id}" || exit "$?"
+            done <<< "${entries}"
           done
       # Native pruning keeps only what the next run reuses: uv drops wheels it
       # can download again (`uv cache prune --ci`), Mise drops tool versions no

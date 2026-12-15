@@ -14,7 +14,8 @@
 
 <!-- TOC END -->
 
-**Status**: Source-reviewed; DI transition incomplete | **Version**: 0.12.0-dev | **Date**: 2026-12-14
+**Status**: Source-reviewed; DI transition incomplete
+**Version**: 0.12.0-dev | **Date**: 2026-12-14
 
 This guide helps Core consumers locate the owners of CQRS orchestration, domain
 models and runtime composition. Its source observations use
@@ -30,12 +31,12 @@ graph of the current implementation. The source owners are listed separately bel
 the observed container-to-dispatcher construction is recorded under
 [Current Composition](#current-composition).
 
-| Layer | Responsibility |
-| ----- | -------------- |
-| L3 | Application orchestration |
-| L2 | Domain behavior and runtime infrastructure |
-| L1 | Results and typed failures |
-| L0 | Configuration, constants, type declarations and ports |
+| Layer | Responsibility                                        |
+| ----- | ----------------------------------------------------- |
+| L3    | Application orchestration                             |
+| L2    | Domain behavior and runtime infrastructure            |
+| L1    | Results and typed failures                            |
+| L0    | Configuration, constants, type declarations and ports |
 
 ## Dependency Rules
 
@@ -63,18 +64,18 @@ remain implementation observations, not evidence that the target is complete.
 Paths below are relative to `src/flext_core/`. They identify current owners; this
 review does not decide the layer placement of `container.py` or `registry.py`.
 
-| Concern | Current source owner | Responsibility |
-| ------- | -------------------- | -------------- |
-| Constants, types and ports | `constants.py`, `typings.py`, `protocols.py`; `_constants/`, `_typings/`, `_protocols/` | Public facade families expose defaults, aliases and collaborator contracts from their canonical declarations. |
-| Results and failures | `result.py`, `exceptions.py`, `_exceptions/` | `r` carries success or failure; exception types retain failure context. Failure terminals such as `unwrap()` can raise. |
-| Domain and services | `models.py`, `_models/`, `mixins.py`, `service.py` | Pydantic models, entities and domain events support typed service behavior and runtime access. |
-| Runtime composition | `container.py`, `_settings.py`, `context.py` | Settings, context, named registrations and scoped service runtimes. |
-| Runtime helpers | `_utilities/model_runtime.py` | Registry comparison, handler metadata and settings election; runtime construction stays in `FlextContainer.build_service_runtime`. |
-| Logging | `_utilities/logging.py`, `_utilities/_logging/`, exposed through `utilities.py` | Structured logging, context propagation and supplied logging settings. |
-| Dispatch | `dispatcher.py`, `_utilities/dispatcher_execute.py` | Atomic handler registration, immutable route snapshots and execution of the selected handler. |
-| Registration | `registry.py` | Coordinates registrations and dispatch through its supplied runtime. |
-| Handlers and decorators | `handlers.py`, `_handlers/`, `decorators.py`, `_decorators/` | Handler execution and explicitly selected decorators. |
-| Reliability | `_utilities/reliability.py`, `_decorators/runtime.py` | Explicit retry utilities and timeout decorators; these are not an automatic dispatcher pipeline. |
+| Concern                    | Current source owner                                                                    | Responsibility                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Constants, types and ports | `constants.py`, `typings.py`, `protocols.py`; `_constants/`, `_typings/`, `_protocols/` | Public facade families expose defaults, aliases and collaborator contracts from their canonical declarations.                      |
+| Results and failures       | `result.py`, `exceptions.py`, `_exceptions/`                                            | `r` carries success or failure; exception types retain failure context. Failure terminals such as `unwrap()` can raise.            |
+| Domain and services        | `models.py`, `_models/`, `mixins.py`, `service.py`                                      | Pydantic models, entities and domain events support typed service behavior and runtime access.                                     |
+| Runtime composition        | `container.py`, `_settings.py`, `context.py`                                            | Settings, context, named registrations and scoped service runtimes.                                                                |
+| Runtime helpers            | `_utilities/model_runtime.py`                                                           | Registry comparison, handler metadata and settings election; runtime construction stays in `FlextContainer.build_service_runtime`. |
+| Logging                    | `_utilities/logging.py`, `_utilities/_logging/`, exposed through `utilities.py`         | Structured logging, context propagation and supplied logging settings.                                                             |
+| Dispatch                   | `dispatcher.py`, `_utilities/dispatcher_execute.py`                                     | Atomic handler registration, immutable route snapshots and execution of the selected handler.                                      |
+| Registration               | `registry.py`                                                                           | Coordinates registrations and dispatch through its supplied runtime.                                                               |
+| Handlers and decorators    | `handlers.py`, `_handlers/`, `decorators.py`, `_decorators/`                            | Handler execution and explicitly selected decorators.                                                                              |
+| Reliability                | `_utilities/reliability.py`, `_decorators/runtime.py`                                   | Explicit retry utilities and timeout decorators; these are not an automatic dispatcher pipeline.                                   |
 
 At the observed revision, `handler_metadata()` in `_utilities/model_runtime.py`
 rejects non-empty middleware or a timeout in handler metadata. The dispatcher does

@@ -357,7 +357,7 @@ CLAUDE.local.md
 !requirements-infra.txt
 !.github/ci-template/
 !.github/ci-template/ci.yml
-!.github/dependabot.yml
+!.github/renovate.json
 !.github/scripts/
 !.github/scripts/check-beads-policy.sh
 !.github/scripts/check-cqrs-compliance.sh
