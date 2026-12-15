@@ -22,11 +22,12 @@ from flext_core._protocols import (
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableMapping
 
+    from flext_core import p
+
 
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from flext_core import p
     from flext_core._protocols import FlextProtocolsContainers
 
 

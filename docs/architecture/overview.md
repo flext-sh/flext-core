@@ -13,7 +13,8 @@
 
 <!-- TOC END -->
 
-**Status**: Source-reviewed; migration status recorded in Clean Architecture | **Version**: 0.12.0-dev | **Date**: 2026-12-14
+**Status**: Source-reviewed; migration status recorded in Clean Architecture
+**Version**: 0.12.0-dev | **Date**: 2026-12-14
 
 FLEXT-Core provides CQRS routing, typed service contracts and Pydantic domain
 models on Python 3.13+. This overview explains their execution flows. Source

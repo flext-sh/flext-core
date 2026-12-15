@@ -55,7 +55,6 @@ jobs:
           # never a persisted checkout credential.
           persist-credentials: false
 
-
       - name: Initialize submodules (shallow)
         run: git submodule update --init --recursive --depth 1 --single-branch --jobs 1
       # An attached member builds from its workspace checkout, whose root lock
@@ -95,7 +94,6 @@ jobs:
           # never a persisted checkout credential.
           persist-credentials: false
 
-
       - name: Initialize submodules (shallow)
         run: git submodule update --init --recursive --depth 1 --single-branch --jobs 1
       # The ordered public acceptance steps (make.lifecycle_steps, ci
@@ -120,7 +118,6 @@ jobs:
           # Dependency authentication uses the declared process configuration,
           # never a persisted checkout credential.
           persist-credentials: false
-
 
       - name: Initialize submodules (shallow)
         run: git submodule update --init --recursive --depth 1 --single-branch --jobs 1

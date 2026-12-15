@@ -7,12 +7,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable
+from enum import StrEnum
 from typing import Annotated, ClassVar
 
 import flext_infra
 from typing_extensions import TypeForm
 
-from tests import m, t, tm, u
+from tests import c, m, t, tm, u
 
 
 class TestsFlextUtilitiesPydantic:
@@ -393,3 +394,34 @@ class TestsFlextUtilitiesPydantic:
         tm.that(first.reads_standard_input, truth=True)
         tm.that(second.reads_standard_input, truth=True)
         tm.that(first.model_dump() == {"label": "first"}, truth=True)
+
+    class _DocumentMember(StrEnum):
+        """Members elected only from a declared document."""
+
+        ALPHA = "alpha"
+        BRAVO = "bravo"
+
+    class _DocumentTupleContract(m.BaseModel):
+        """A document tuple decodes the enum members nested in it."""
+
+        members: t.DocumentInput[
+            tuple[TestsFlextUtilitiesPydantic._DocumentMember, ...]
+        ] = ()
+
+    @staticmethod
+    def test_document_input_decodes_enum_members_inside_a_tuple() -> None:
+        """A YAML list of member names becomes the declared enum tuple."""
+        contract = TestsFlextUtilitiesPydantic._DocumentTupleContract
+        document = contract.model_validate(
+            {"members": ["alpha", "bravo"]},
+            context={"kind": c.ValidationInputKind.DOCUMENT, "metadata": {}},
+        )
+        tm.that(
+            document.members,
+            eq=(
+                TestsFlextUtilitiesPydantic._DocumentMember.ALPHA,
+                TestsFlextUtilitiesPydantic._DocumentMember.BRAVO,
+            ),
+        )
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+            contract.model_validate({"members": ["alpha"]}, strict=True)
