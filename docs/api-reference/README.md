@@ -29,6 +29,6 @@ This section is generated from public exports and real docstrings.
 
 - Primary facades: `FlextVersion`, `FlextConfig`, `FlextSettings`, `FlextCore`,
   `FlextCli`, `FlextStrictYamlConfigSource` (+19 more)
-- Generated module pages: `22`
+- Generated module pages: `23`
 
 Back to [project docs](../index.md).

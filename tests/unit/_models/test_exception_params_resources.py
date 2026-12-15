@@ -6,7 +6,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import c, m, tm, u
+import flext_infra
+
+from tests import c, m, tm
 
 
 class TestsFlextModelsExceptionParamsResources:
@@ -50,7 +52,7 @@ class TestsFlextModelsExceptionParamsResources:
 
     @staticmethod
     def test_authorization_error_params_forbids_extra_field() -> None:
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.AuthorizationErrorParams.model_validate({"role": "admin"})
 
     @staticmethod
@@ -68,7 +70,7 @@ class TestsFlextModelsExceptionParamsResources:
         tm.that(params.resource_id, eq="42")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("resource_type", "resource_id"),
         [
             (c.ContextScope.USER, "42"),
@@ -91,7 +93,7 @@ class TestsFlextModelsExceptionParamsResources:
 
     @staticmethod
     def test_not_found_error_params_forbids_extra_field() -> None:
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.NotFoundErrorParams.model_validate({"resource_name": "x"})
 
     @staticmethod
@@ -143,7 +145,7 @@ class TestsFlextModelsResourceLimitParams:
         tm.that(params.retry_after, eq=1.5)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "retry_after",
         [1, 1.5, 0, None],
         ids=["int", "float", "zero", "none"],
@@ -157,7 +159,7 @@ class TestsFlextModelsResourceLimitParams:
     @staticmethod
     def test_rate_limit_error_params_strict_rejects_string_limit() -> None:
         """strict=True: a numeric string is not coerced into an int limit."""
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.RateLimitErrorParams.model_validate({"limit": "100"})
 
     @staticmethod
@@ -198,5 +200,5 @@ class TestsFlextModelsResourceLimitParams:
 
     @staticmethod
     def test_circuit_breaker_error_params_forbids_extra_field() -> None:
-        with u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.CircuitBreakerErrorParams.model_validate({"threshold": 1})

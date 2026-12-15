@@ -9,7 +9,7 @@
 <!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Package: `flext_core`
-- Version: `0.12.1`
+- Version: `0.12.7`
 - Description: Enterprise Foundation Framework - Modern Python 3.13 + Clean Architecture
 - Doc summary: Flext Core package.
 - Classifiers: Development Status :: 3 - Alpha, Framework :: Pydantic :: 2, Framework ::
@@ -23,9 +23,9 @@
 - Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
 - Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
   `PydanticBaseSettingsSource`, `settings`, `FlextCore`, `core`, `FlextCli`,
-  `FlextStrictYamlConfigSource` (+21 more)
+  `FlextStrictYamlConfigSource` (+19 more)
 - Exported module shortcuts: `lazy`
-- Generated module pages: `22`
+- Generated module pages: `23`
 
 ## Next Pages
 

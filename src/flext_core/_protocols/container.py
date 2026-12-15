@@ -6,26 +6,28 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Protocol, Self, overload, override, runtime_checkable
 
-from flext_core import t
+from flext_core import _protocols, t
 from flext_core._protocols import (
     FlextProtocolsBase,
     FlextProtocolsContext,
     FlextProtocolsHandler,
-    FlextProtocolsLogging,
     FlextProtocolsPydantic,
-    FlextProtocolsRegistry,
     FlextProtocolsResult,
-    FlextProtocolsService,
     FlextProtocolsSettings,
 )
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    from collections.abc import Mapping, MutableMapping
 
     from flext_core import p
+
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
     from flext_core._protocols import FlextProtocolsContainers
 
 
@@ -34,7 +36,7 @@ class FlextProtocolsContainer:
 
     type RegistryCollaborator = t.Port[
         FlextProtocolsPydantic.BaseModel
-        | FlextProtocolsLogging.Logger
+        | _protocols.FlextProtocolsLogging.Logger
         | FlextProtocolsSettings.Settings
         | FlextProtocolsContext.Context
         | FlextProtocolsHandler.Dispatcher
@@ -269,10 +271,10 @@ class FlextProtocolsContainer:
         | FlextProtocolsHandler.Dispatcher
         | FlextProtocolsHandler.Handle
         | FlextProtocolsHandler.Middleware
-        | FlextProtocolsLogging.Logger
+        | _protocols.FlextProtocolsLogging.Logger
         | FlextProtocolsResult.Result[t.JsonPayload]
         | FlextProtocolsSettings.Settings
-        | FlextProtocolsService.Service[t.JsonPayload]
+        | _protocols.FlextProtocolsService.Service[t.JsonPayload]
         | None
     )
 
@@ -282,9 +284,9 @@ class FlextProtocolsContainer:
         | Container
         | FlextProtocolsHandler.Handle
         | FlextProtocolsHandler.Middleware
-        | FlextProtocolsLogging.HasLogger
+        | _protocols.FlextProtocolsLogging.HasLogger
         | FlextProtocolsResult.HasModelDump
-        | FlextProtocolsRegistry.Registry
+        | _protocols.FlextProtocolsRegistry.Registry
         | FlextProtocolsResult.Result[FlextProtocolsContainer.ServiceValue]
     ]
 

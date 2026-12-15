@@ -6,12 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from flext_core import t
-from flext_core._utilities import FlextUtilitiesTypingAdapterJson
+from flext_core import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_core import t
 
 
 class FlextUtilitiesMetadata:
@@ -113,7 +117,7 @@ class FlextUtilitiesMetadata:
             The text with embedded protected keys and secret values redacted.
 
         """
-        adapter = FlextUtilitiesTypingAdapterJson.json_value_adapter()
+        adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_value_adapter()
         try:
             decoded = adapter.validate_json(text)
         except ValidationError:

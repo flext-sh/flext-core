@@ -6,7 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import p, r, s
+import flext_core
+from flext_core import s
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from flext_core import p
+
 
 
 class TypeFactory:
@@ -35,7 +41,7 @@ class ComputedService[T](s[TypeFactory()]):
 
     def ping(self) -> p.Result[bool]:
         """Answer the computed ping."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)
 
 
 class ComputedAttributeService[T](s[FactoryNamespace.Index()]):
@@ -43,4 +49,4 @@ class ComputedAttributeService[T](s[FactoryNamespace.Index()]):
 
     def ping(self) -> p.Result[bool]:
         """Answer the computed attribute ping."""
-        return r[bool].ok(value=True)
+        return flext_core.r[bool].ok(value=True)

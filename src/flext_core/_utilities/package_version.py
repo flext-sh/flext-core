@@ -11,9 +11,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from email.utils import parseaddr
-from importlib.metadata import PackageMetadata
+from typing import TYPE_CHECKING
 
 from packaging.version import Version
+
+if TYPE_CHECKING:
+    from importlib.metadata import PackageMetadata
 
 
 class FlextUtilitiesPackageVersion:

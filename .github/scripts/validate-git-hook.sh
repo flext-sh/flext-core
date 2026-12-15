@@ -17,9 +17,9 @@ if [[ "${stage}" = pre-push ]]; then
   while read -r _local_ref _local_sha remote_ref _remote_sha; do
     in_namespace=0
     for namespace in "${preservation_namespaces[@]}"; do
-      case "${remote_ref}" in
-        "${namespace}"*) in_namespace=1 ;;
-      esac
+      if [[ "${remote_ref}" == "${namespace}"* ]]; then
+        in_namespace=1
+      fi
     done
     if [[ "${in_namespace}" -eq 0 ]]; then
       preservation_only=0

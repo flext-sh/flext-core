@@ -13,13 +13,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import GenericAlias, NoneType, UnionType
 from typing import (
     TYPE_CHECKING,
     Annotated,
-    Never,
     TypeAliasType,
     TypedDict,
     TypeVar,
@@ -30,12 +29,17 @@ from typing import (
 
 import pydantic
 import pydantic_core
-import pydantic_settings
 import typing_extensions
 from pydantic import JsonValue, json_schema as pydantic_json_schema
 from pydantic_core import core_schema
 
-from flext_core import c
+import flext_core
+from flext_core._constants import FlextConstantsValidation
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import Never
+
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -50,9 +54,11 @@ class FlextTypesPydantic:
 
     # String constraints
     type ConfigDict = pydantic.ConfigDict
-    type SettingsConfigDict = pydantic_settings.SettingsConfigDict
-    type PydanticBaseSettings = pydantic_settings.BaseSettings
-    type PydanticBaseSettingsSource = pydantic_settings.PydanticBaseSettingsSource
+    type SettingsConfigDict = flext_core.FlextSettingsConfig.SettingsConfigDict
+    type PydanticBaseSettings = flext_core.FlextSettingsConfig.BaseSettings
+    type PydanticBaseSettingsSource = (
+        flext_core.FlextSettingsConfig.PydanticBaseSettingsSource
+    )
     type ComputedFieldInfo = pydantic.fields.ComputedFieldInfo
     type FieldInfo = pydantic.fields.FieldInfo
     type StrictStr = pydantic.StrictStr
@@ -204,7 +210,7 @@ class FlextTypesPydantic:
     class DocumentInputContext[MetadataT](TypedDict):
         """Typed source selection and separately validated operational metadata."""
 
-        kind: c.ValidationInputKind
+        kind: FlextConstantsValidation.ValidationInputKind
         metadata: MetadataT
 
     @staticmethod
@@ -229,11 +235,13 @@ class FlextTypesPydantic:
         resolved = handler.resolve_ref_schema(domain)
         codec: core_schema.CoreSchema
         if resolved["type"] == "tuple":
+            items = FlextTypesPydantic._document_input_tuple_items(resolved)
             codec = core_schema.union_schema(
                 [
                     core_schema.is_instance_schema(tuple),
                     core_schema.no_info_after_validator_function(
-                        tuple, core_schema.list_schema(strict=True)
+                        tuple if items is None else items,
+                        core_schema.list_schema(strict=True),
                     ),
                 ],
                 mode="left_to_right",
@@ -269,7 +277,8 @@ class FlextTypesPydantic:
             return (
                 decoder.validate_python(value, strict=True)
                 if isinstance(context, Mapping)
-                and context.get("kind") is c.ValidationInputKind.DOCUMENT
+                and context.get("kind")
+                is FlextConstantsValidation.ValidationInputKind.DOCUMENT
                 else value
             )
 
@@ -279,6 +288,75 @@ class FlextTypesPydantic:
                 decode, domain
             ),
         )
+
+    @staticmethod
+    def _document_input_item(
+        resolved: core_schema.CoreSchema,
+    ) -> core_schema.CoreSchema | None:
+        """Return the document decoder of one resolved item schema, if any.
+
+        Returns:
+            The item decoder, or ``None`` when the item needs no decoding.
+
+        """
+        if resolved["type"] == "enum":
+            adapter = pydantic.TypeAdapter(resolved["cls"])
+            return core_schema.no_info_after_validator_function(
+                partial(adapter.validate_strings, strict=True),
+                core_schema.str_schema(strict=True),
+            )
+        if resolved["type"] == "tuple":
+            items = FlextTypesPydantic._document_input_tuple_items(resolved)
+            if items is None:
+                return None
+            return core_schema.no_info_after_validator_function(
+                items, core_schema.list_schema(strict=True)
+            )
+        return None
+
+    @staticmethod
+    def _document_input_tuple_items(
+        resolved: core_schema.CoreSchema,
+    ) -> Callable[[Sequence[p.GuardInput]], tuple[p.GuardInput, ...]] | None:
+        """Decode the items of one document tuple by their resolved schemas.
+
+        Returns:
+            The item decoder, or ``None`` when no item needs decoding.
+
+        """
+        schemas = resolved.get("items_schema")
+        if not isinstance(schemas, list):
+            return None
+        variadic = resolved.get("variadic_item_index")
+        variadic_index = variadic if isinstance(variadic, int) else None
+        decoders: list[pydantic_core.SchemaValidator | None] = []
+        for schema in schemas:
+            codec = FlextTypesPydantic._document_input_item(schema)
+            decoders.append(
+                None if codec is None else pydantic_core.SchemaValidator(codec)
+            )
+        if not any(decoders):
+            return None
+
+        def decode_items(values: Sequence[p.GuardInput]) -> tuple[p.GuardInput, ...]:
+            """Decode each document item with its declared position's schema.
+
+            Returns:
+                The decoded items in declaration order.
+
+            """
+            decoded: list[p.GuardInput] = []
+            for position, value in enumerate(values):
+                index = variadic_index if variadic_index is not None else position
+                decoder = decoders[index] if index < len(decoders) else None
+                decoded.append(
+                    value
+                    if decoder is None
+                    else decoder.validate_python(value, strict=True)
+                )
+            return tuple(decoded)
+
+        return decode_items
 
     type DocumentInput[ValueT] = Annotated[
         ValueT,

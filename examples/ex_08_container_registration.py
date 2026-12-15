@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from examples import ExamplesFlextShared, c, e, p, r, t
+import examples
+from examples import ExamplesFlextShared
+
+if TYPE_CHECKING:
+    from examples import p, t
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -30,8 +35,8 @@ class ExamplesFlextContainerRegistration(ExamplesFlextShared):
         self._registered_resource_name = ""
         self._registered_missing_name = ""
         self._registered_bad_factory_name = ""
-        self._factory_calls = {c.Aggregation.COUNT: 0}
-        self._resource_calls = {c.Aggregation.COUNT: 0}
+        self._factory_calls = {examples.c.Aggregation.COUNT: 0}
+        self._resource_calls = {examples.c.Aggregation.COUNT: 0}
 
     @staticmethod
     def _write_outcome(write: Callable[[], p.Container]) -> p.Result[bool]:
@@ -43,9 +48,9 @@ class ExamplesFlextContainerRegistration(ExamplesFlextShared):
         """
         try:
             _ = write()
-        except e.ValidationError as exc:
-            return r[bool].fail_op("container write", exc)
-        return r[bool].ok(value=True)
+        except examples.e.ValidationError as exc:
+            return examples.r[bool].fail_op("container write", exc)
+        return examples.r[bool].ok(value=True)
 
     _registered_factory_name: str
     _registered_resource_name: str
@@ -96,14 +101,17 @@ class ExamplesFlextContainerRegistration(ExamplesFlextShared):
         empty = self._write_outcome(lambda: container.bind("", self.rand_int(1, 1000)))
         self.audit_check(
             "register.service.empty_name_rejected",
-            c.ERR_CONTAINER_NAME_EMPTY in (empty.error or ""),
+            examples.c.ERR_CONTAINER_NAME_EMPTY in (empty.error or ""),
         )
         reserved = self._write_outcome(
-            lambda: container.bind(c.ServiceName.LOGGER, self.rand_int(1, 1000)),
+            lambda: container.bind(
+                examples.c.ServiceName.LOGGER, self.rand_int(1, 1000)
+            ),
         )
         self.audit_check(
             "register.service.reserved_name_rejected",
-            reserved.failure and c.ServiceName.LOGGER in (reserved.error or ""),
+            reserved.failure
+            and examples.c.ServiceName.LOGGER in (reserved.error or ""),
         )
 
     def _register_factory_entry(self, container: p.Container) -> None:
@@ -113,8 +121,8 @@ class ExamplesFlextContainerRegistration(ExamplesFlextShared):
         factory_calls = self._factory_calls
 
         def _factory_counter() -> int:
-            factory_calls[c.Aggregation.COUNT] += 1
-            return factory_calls[c.Aggregation.COUNT]
+            factory_calls[examples.c.Aggregation.COUNT] += 1
+            return factory_calls[examples.c.Aggregation.COUNT]
 
         register_factory_ok = container.factory(factory_name, _factory_counter)
         factory_duplicate = self._write_outcome(
@@ -147,8 +155,8 @@ class ExamplesFlextContainerRegistration(ExamplesFlextShared):
         resource_calls = self._resource_calls
 
         def _resource_data() -> t.IntMapping:
-            resource_calls[c.Aggregation.COUNT] += 1
-            return {self.rand_str(4): resource_calls[c.Aggregation.COUNT]}
+            resource_calls[examples.c.Aggregation.COUNT] += 1
+            return {self.rand_str(4): resource_calls[examples.c.Aggregation.COUNT]}
 
         register_resource_ok = container.resource(resource_name, _resource_data)
         cross_kind = self._write_outcome(
@@ -182,12 +190,12 @@ class ExamplesFlextContainerRegistration(ExamplesFlextShared):
         self.audit_check("get.factory.success", get_factory.success)
         self.audit_check(
             "get.factory.invoked_per_resolve",
-            self._factory_calls[c.Aggregation.COUNT],
+            self._factory_calls[examples.c.Aggregation.COUNT],
         )
         self.audit_check("get.resource.success", get_resource.success)
         self.audit_check(
             "get.resource.invoked_per_resolve",
-            self._resource_calls[c.Aggregation.COUNT],
+            self._resource_calls[examples.c.Aggregation.COUNT],
         )
         self.audit_check("get.missing.failure", get_missing.failure)
         self.audit_check("get.bad_factory.failure", get_bad_factory.failure)

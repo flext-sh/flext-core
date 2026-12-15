@@ -1,5 +1,7 @@
 # Architecture Overview
 
+<!-- Revision 2026-12-14.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Layered Topology](#layered-topology)
@@ -11,121 +13,86 @@
 
 <!-- TOC END -->
 
-**Status**: Current | **Version**: 0.12.0-dev | **Date**: 2026-04-14
+**Status**: Source-reviewed; migration status recorded in Clean Architecture
+**Version**: 0.12.0-dev | **Date**: 2026-12-14
 
-FLEXT-Core implements CQRS on top of a clean-architecture skeleton. The outline below
-mirrors the `src/flext_core` layout (Python 3.13+, Pydantic v2) and references
-`clean-architecture.md` for the dependency rules and rationale.
-
-Canonical references:
-
-- `./clean-architecture.md`
-- `./cqrs.md`
-- `../../README.md`
+FLEXT-Core provides CQRS routing, typed service contracts and Pydantic domain
+models on Python 3.13+. This overview explains their execution flows. Source
+observations were checked against
+[Core `6ee7fd6b`](https://github.com/flext-sh/flext-core/tree/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee).
+[Clean Architecture](clean-architecture.md) maintains the physical owner map,
+dependency rules and the distinction between current composition and the DI target.
 
 ## Layered Topology
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│              Application / Orchestration (L3)               │
-│  dispatcher.py, handlers.py, decorators.py, registry.py     │
-│  _dispatcher/reliability.py, _dispatcher/timeout.py         │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│             Domain & Infrastructure Services (L2)           │
-│  models.py, models/*, mixins.py, service.py                │
-│  utilities.py, _utilities/*, _settings.py, context.py          │
-│  loggings.py, container.py                                  │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│                Foundation & Bridge Layers (L1)              │
-│  result.py, exceptions.py, registry.py                      │
-│  runtime.py (runtime normalization and validation)          │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│                    Pure Contracts (L0)                      │
-│  constants.py, typings.py, protocols.py                     │
-└─────────────────────────────────────────────────────────────┘
-```
+The [L0-L3 vocabulary](clean-architecture.md#layer-hierarchy) groups contracts,
+results, domain behavior and application orchestration. It describes
+responsibilities; it does not certify a strict import graph for every current
+module. The [dependency rules](clean-architecture.md#dependency-rules) define the
+required direction and placement.
+
+Read [Current Composition](clean-architecture.md#current-composition) for the
+observed container-to-dispatcher construction and lazy singleton lifecycle.
+Those observations remain distinct from acceptance of the proposed DI migration.
 
 ## Layer Catalog (source-aligned)
 
-- **L0 – contracts and primitives**
-
-  - `constants.py` centralizes error codes, retry defaults, cache TTLs, and logging keys
-    as immutable data.
-  - `typings.py` provides structured aliases for handler callables, cache payloads,
-    configuration shapes, and message generics.
-  - `protocols.py` exposes runtime-checkable interfaces for configuration, contexts,
-    containers, and handlers.
-
-- **L1 – runtime bridge and results**
-
-  - `runtime.py` normalizes runtime payloads and validates metadata so higher layers
-    never handle raw third-party types.
-  - `result.py` delivers the railway-oriented `r`; `exceptions.py` contains the CQRS
-    exception hierarchy consumed by handlers.
-  - `registry.py` offers the shared registration helpers reused by dispatcher,
-    container, and decorators.
-
-- **L2 – domain and infrastructure services**
-
-  - Domain façade modules (`models.py`, `models/*`, `mixins.py`, `service.py`) host
-    Pydantic-backed DDD entities, aggregates, validators, and mixins for timestamps,
-    versioning, and domain events.
-    - Infrastructure sits beside the domain types: `_settings.py` (`FlextSettings` via
-      `BaseSettings`), `context.py` (contextvars metadata propagation), `loggings.py`
-      (`FlextUtilitiesLogging`), `utilities.py`/`_utilities/*` (validation, pagination,
-      caching, data mappers, reliability helpers), and `container.py` (the core runtime
-      registry: one validated write path, singleton plus scopes).
-
-- **L3 – application orchestration**
-
-  - `dispatcher.py` drives CQRS routing with reliability policies from
-    `_dispatcher/reliability.py` (circuit breakers, retries, rate limiting) and
-    `_dispatcher/timeout.py` (deadline enforcement).
-  - `handlers.py`, `decorators.py`, and the application `registry.py` define the handler
-    pipeline, middleware hooks, and registration helpers consumed by services.
+The [source-owner catalog](clean-architecture.md#layer-responsibilities) is the
+single maintained map for constants, types, ports, results, failures, domain
+models, service runtimes, logging, registration, dispatch and reliability.
+Update source paths and owner assignments there; this overview does not maintain
+a second module inventory or assign another layer to the container or registry.
 
 ## Key Execution Flows
 
-- **Command/query dispatch** — `FlextDispatcher.dispatch` enriches the `FlextContext`,
-  applies rate limiting, circuit breaking, retries, and timeout enforcement, then
-  executes the registered handler with structured logging and optional query caching.
-- **Dependency injection** — a service declares each collaborator as a port
-  (`t.Port[p.X]`, validated with `isinstance` on construction and assignment), and the
-  project's `api.py` composes adapters into services by constructor. `FlextContainer` is
-  the registry of the core runtime (settings, context, command bus, logger); services
-  and adapters never call it. See [Service Patterns](../guides/service-patterns.md).
-- **Domain validation** — `FlextModels` exposes Pydantic entities, values, and
-  aggregates. Domain events collected on aggregates can be published through dispatcher
-  subscribers.
+- **Registration and command/query dispatch** —
+  [`FlextDispatcher`](https://github.com/flext-sh/flext-core/blob/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee/src/flext_core/dispatcher.py)
+  validates a registration batch before atomically publishing its route snapshot.
+  `dispatch()` reads one snapshot, selects the matching handler and returns its
+  result or a routing failure. Handler execution does not hold the publication
+  lock. See [CQRS Architecture](cqrs.md) for executable usage.
+- **Event publication** — `publish()` uses one snapshot for the supplied events
+  and invokes subscribers in input/registration order. It stops at the first
+  failure; effects already produced by earlier subscribers remain.
+- **Dependency injection** — services declare collaborator ports through
+  `t.Port[p.X]`, validated on construction and assignment. Under the required
+  [route-composition contract](clean-architecture.md#dependency-rules), a command
+  route declares its owning service and resolves only that service, its ports
+  and the config domains it reads. `api.py` composes services for consumers that
+  need the aggregate. The
+  [current runtime observations](clean-architecture.md#current-composition)
+  record the remaining shared-container and singleton paths; they do not certify
+  completion of that contract.
+- **Domain validation** —
+  [`Entity`, `Value` and `AggregateRoot`](https://github.com/flext-sh/flext-core/blob/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee/src/flext_core/_models/entity.py)
+  provide Pydantic-backed domain models. Entities carry identity, timestamps,
+  version information and an in-process domain-event buffer. Values use the frozen
+  value-model base; `AggregateRoot` marks the consistency boundary. Publishing
+  buffered events is an explicit dispatcher operation.
 
-These flows keep orchestration decoupled from infrastructure concerns while preserving
-the unidirectional boundaries described in the clean-architecture guide.
+Dispatch does not provide the earlier guide's claimed automatic context
+enrichment, query caching, rate-limiting, circuit-breaking, retry or timeout
+pipeline. Consult the
+[current capability owners](clean-architecture.md#layer-responsibilities)
+for explicitly selected logging, retry and timeout behavior and the restrictions
+on handler metadata.
 
 ## Next Steps
 
-1. **Clean Architecture**: Deep dive into Clean Architecture for dependency rules
-1. **CQRS Patterns**: Explore CQRS Architecture for handler and dispatcher patterns
-1. **Architecture Patterns**: See Architecture Patterns for common patterns
-1. **Decision Records**: Review Architecture Decisions for design rationale
-1. **Guides**: Check Getting Started for practical usage
+1. Read [Clean Architecture](clean-architecture.md) for dependency rules, owners
+   and current composition.
+1. Use [CQRS Architecture](cqrs.md) for handler and dispatcher usage.
+1. Consult [Architecture Patterns](patterns.md) for related patterns.
+1. Review [Architecture Decisions](decisions.md) for the recorded rationale.
+1. Follow [Getting Started](../guides/getting-started.md) for practical usage.
 
 ## Related Documentation
 
 **Within Project**:
 
-- Clean Architecture - Dependency rules and layer responsibilities
-- CQRS Architecture - Handler pipeline and dispatcher orchestration
-- Architecture Patterns - Common patterns and best practices
-- Architecture Decisions - ADRs documenting design choices
-- Getting Started Guide - Practical implementation guide
-- Service Patterns - Domain service patterns
-- API Reference - Foundation layer APIs
+- [Service Patterns](../guides/service-patterns.md): domain service contracts.
+- [API Reference](../api-reference/README.md): public API navigation.
+- [README](https://github.com/flext-sh/flext-core/blob/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee/README.md): package entrypoint.
 
 **External Resources**:
 
@@ -134,13 +101,14 @@ the unidirectional boundaries described in the clean-architecture guide.
 
 ## Verification Commands
 
-Run from `flext-core/`:
+Check links and source revisions when editing this page. Follow the
+[existing validation route](clean-architecture.md#verification-commands).
+On the shared host, run from `flext-core/`:
 
 ```bash
-make check
-make test
+ai-hub run -- make check
+ai-hub run -- make tests
 ```
 
-```text
-
-```
+Record the executed scope. A primary check and a selected test population do not
+prove the site build; verify documentation links through the declared build.

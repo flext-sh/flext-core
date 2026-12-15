@@ -7,18 +7,22 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
-import structlog
+import flext_core
+from flext_core import p
+from flext_core._utilities import _logging
+from flext_core._utilities._logging import FlextUtilitiesLoggingState
 
-from flext_core import c, p, t
-from flext_core._utilities._logging.state import FlextUtilitiesLoggingState
+if TYPE_CHECKING:
+    from flext_core import t
 
 
 class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
     """Own log severity validation, threshold admission and level resolution."""
 
     @classmethod
-    def log_threshold(cls) -> int:
+    def _log_threshold(cls) -> int:
         """Return the elected minimum severity applied before enrichment.
 
         Raises:
@@ -47,13 +51,13 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             if isinstance(level, int)
             else logging.getLevelNamesMapping().get(level.strip().upper())
         )
-        if value is None or logging.getLevelName(value) not in c.LogLevel:
+        if value is None or logging.getLevelName(value) not in flext_core.c.LogLevel:
             msg = f"Invalid log level: {level}"
             raise ValueError(msg)
         return value
 
     @staticmethod
-    def resolve_effective_log_level(
+    def _resolve_effective_log_level(
         *,
         debug: bool,
         log_level: t.LogLevel,
@@ -65,7 +69,11 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             The effective severity without changing trace detail.
 
         """
-        return c.LogLevel.DEBUG if debug and not log_level_explicit else log_level
+        return (
+            flext_core.c.LogLevel.DEBUG
+            if debug and not log_level_explicit
+            else log_level
+        )
 
     @staticmethod
     def drop_below_threshold(
@@ -77,17 +85,17 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
     ) -> p.LoggingEvent:
         """Apply the elected threshold before native enrichment and hooks.
 
+        Events below the threshold raise structlog.DropEvent.
+
         Returns:
             The admitted event.
 
-        Raises:
-            DropEvent: If the event falls below the elected threshold.
-
         """
+        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         _ = logger, method_name
         level = logging.getLevelNamesMapping()[str(event_dict["level"]).upper()]
         admitted_level = (
-            FlextUtilitiesLoggingLevels.log_threshold()
+            FlextUtilitiesLoggingLevels._log_threshold()
             if threshold is None
             else threshold
         )
@@ -125,8 +133,8 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             if value is not None
         }
         selected = current.clone(**overrides)
-        level = cls.resolve_effective_log_level(
-            log_level=c.LogLevel(
+        level = cls._resolve_effective_log_level(
+            log_level=flext_core.c.LogLevel(
                 logging.getLevelName(cls.level_number(selected.log_level))
             ),
             debug=selected.debug,

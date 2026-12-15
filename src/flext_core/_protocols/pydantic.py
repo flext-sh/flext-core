@@ -14,7 +14,10 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Literal, Protocol, Self, overload, runtime_checkable
 
 import pydantic
-from pydantic_core import PydanticUndefinedType
+
+if TYPE_CHECKING:
+    from pydantic_core import PydanticUndefinedType
+
 
 if TYPE_CHECKING:
     from flext_core import t
@@ -235,10 +238,6 @@ class FlextProtocolsPydantic:
             default_factory: None = ...,
             init: Literal[False] = ...,
         ) -> FlextProtocolsPydantic.UnsetPrivateAttribute: ...
-
-    @runtime_checkable
-    class BaseSettings(BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
 
     @runtime_checkable
     class RootModel[RootValueT](BaseModel, Protocol):

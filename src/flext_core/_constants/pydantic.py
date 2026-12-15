@@ -1,7 +1,8 @@
 """Pydantic v2 constants and exceptions exported via FlextConstants.
 
-Including: ValidationError, sentinels, deprecations. Model configuration types
-live on the models facade (``m.ConfigDict``, ``m.SettingsConfigDict``).
+Including: ValidationError, sentinels, deprecations. Model configuration
+types live on the models facade (``m.ConfigDict``) and the package lazy entry
+(``FlextSettingsConfig``).
 
 Architecture: Abstraction boundary - constants layer
 
@@ -11,9 +12,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from pydantic.errors import (
     PydanticErrorCodes,
@@ -50,6 +50,10 @@ from pydantic_core import (
     ValidationError,
     ValidationError as CoreValidationError,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import ClassVar
 
 
 class FlextConstantsPydantic:

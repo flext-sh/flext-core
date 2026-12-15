@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from tests import c, m, tm, u
+import flext_infra
+
+from tests import c, m, tm
 
 
 class TestsFlextCoreModelsExternalContract:
@@ -28,7 +30,9 @@ class TestsFlextCoreModelsExternalContract:
 
     def test_validates_strictly(self) -> None:
         """A consumed field rejects lax coercion of the external payload."""
-        with u.Tests.raises(c.ValidationError) as failure:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            c.ValidationError
+        ) as failure:
             self._External.model_validate({"number": "7"})
         tm.that(failure.value.errors()[0]["type"], eq="int_type")
 

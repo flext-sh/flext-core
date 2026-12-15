@@ -11,10 +11,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, MutableMapping
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import c, p, r, t
+import flext_core
+from flext_core import c
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, MutableMapping
+    from typing import ClassVar
+
+    from flext_core import p, t
 
 
 class FlextUtilitiesParserCoerce:
@@ -56,11 +62,13 @@ class FlextUtilitiesParserCoerce:
                 case="lower",
             )
             if normalized_val in c.PARSER_BOOLEAN_TRUTHY:
-                return r[bool].ok(value=True)
+                return flext_core.r[bool].ok(value=True)
             if normalized_val in c.PARSER_BOOLEAN_FALSY:
-                return r[bool].ok(value=False)
-            return r[bool].fail(c.ERR_PARSER_COERCE_BOOL_FAILED.format(value=value))
-        return r[bool].ok(bool(value))
+                return flext_core.r[bool].ok(value=False)
+            return flext_core.r[bool].fail(
+                c.ERR_PARSER_COERCE_BOOL_FAILED.format(value=value)
+            )
+        return flext_core.r[bool].ok(bool(value))
 
     @staticmethod
     def _coerce_to_float(value: t.JsonPayload) -> p.Result[float]:
@@ -71,11 +79,11 @@ class FlextUtilitiesParserCoerce:
 
         """
         if isinstance(value, (str, int)):
-            return r[float].create_from_callable(
+            return flext_core.r[float].create_from_callable(
                 lambda: float(value),
                 error_code="FLOAT_COERCE_ERROR",
             )
-        return r[float].fail(
+        return flext_core.r[float].fail(
             c.ERR_PARSER_COERCE_FLOAT_FAILED.format(type_name=value.__class__.__name__),
             error_code="FLOAT_COERCE_TYPE_ERROR",
         )
@@ -89,11 +97,11 @@ class FlextUtilitiesParserCoerce:
 
         """
         if isinstance(value, (str, float)):
-            return r[int].create_from_callable(
+            return flext_core.r[int].create_from_callable(
                 lambda: int(float(value)),
                 error_code="INT_COERCE_ERROR",
             )
-        return r[int].fail(
+        return flext_core.r[int].fail(
             c.ERR_PARSER_COERCE_INT_FAILED.format(type_name=value.__class__.__name__),
             error_code="INT_COERCE_TYPE_ERROR",
         )
@@ -110,10 +118,10 @@ class FlextUtilitiesParserCoerce:
 
         """
         if options.default is not None:
-            return r[T].ok(options.default)
+            return flext_core.r[T].ok(options.default)
         if options.default_factory is not None:
-            return r[T].ok(options.default_factory())
-        return r[T].fail(error_msg)
+            return flext_core.r[T].ok(options.default_factory())
+        return flext_core.r[T].fail(error_msg)
 
     @staticmethod
     def norm_str(

@@ -7,10 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from tests import c, m, t, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextCoreUtilitiesTypeGuards:

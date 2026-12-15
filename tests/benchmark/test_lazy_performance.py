@@ -10,55 +10,67 @@ import json
 import sys
 from pathlib import Path
 
-from tests import c, m, p, tm, u
+import flext_infra
+
+from tests import m, p, tm, u
 
 
 class TestsFlextLazyPerformance:
     """Records load-independent counters of the lazy runtime."""
 
-    COUNTER_KEYS = ("module_cache", "standins", "parts_imported")
+    COUNTER_KEYS = ("standins", "parts_imported")
     OWNER_MODULE = "flext_core._utilities.text"
-    PROBE = """
-import json
-import sys
+    PROBE = (
+        "\n"
+        "import json\n"
+        "import sys\n"
+        "\n"
+        "import flext_core\n"
+        "from flext_core.lazy import lazy\n"
+        "\n"
+        "def stats():\n"
+        "    return {\n"
+        '        "parts_imported": len(lazy.module_cache),\n'
+        '        "standins": sum(owner is not sys.modules[name]\n'
+        "                        for name, owner in lazy.module_cache.items()),\n"
+        "    }\n"
+        "\n"
+        "\n"
+        "before_modules = set(sys.modules)\n"
+        'before = {"modules": len(before_modules), "stats": stats()}\n'
+        'flext_core.u.normalize_alnum("Lazy Baseline")\n'
+        'after = {"modules": len(sys.modules), "stats": stats()}\n'
+        "imported = sorted(\n"
+        "    name\n"
+        "    for name in set(sys.modules) - before_modules\n"
+        '    if name.startswith("flext_core._utilities.")\n'
+        ")\n"
+        "print(json.dumps({\n"
+        '    "accessed": "u.normalize_alnum",\n'
+        '    "before_access": before,\n'
+        '    "after_access": after,\n'
+        '    "utilities_imported": imported,\n'
+        "}))\n"
+    )
 
-import flext_core
-from flext_core import lazy, u
-
-def stats():
-    return {**lazy.cache_stats, **lazy.discovery_stats}
-
-
-before_modules = set(sys.modules)
-before = {"modules": len(before_modules), "stats": stats()}
-u.normalize_alnum("Lazy Baseline")
-after = {"modules": len(sys.modules), "stats": stats()}
-imported = sorted(
-    name
-    for name in set(sys.modules) - before_modules
-    if name.startswith("flext_core._utilities.")
-)
-print(json.dumps({
-    "accessed": "u.normalize_alnum",
-    "before_access": before,
-    "after_access": after,
-    "utilities_imported": imported,
-}))
-"""
-
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.benchmark
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
     def test_lazy_counters_baseline(self) -> None:
         """Record the lazy counters before and after one utility access."""
         project_root = Path(__file__).resolve().parents[2]
         output: p.Cli.CommandOutput = tm.ok(
             u.Cli.run(
                 [sys.executable, "-c", self.PROBE],
-                m.Cli.RunRequest(
-                    check=False,
-                    cwd=project_root,
-                    **dict(m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",))),
-                ),
+                m.Cli.RunRequest.model_validate({
+                    **dict(
+                        m.Cli.ProcessOptions.model_validate(
+                            m.Cli.ProcessOptions(remove_env_keys=("PYTHONPATH",)),
+                            from_attributes=True,
+                        )
+                    ),
+                    "cwd": project_root,
+                    "check": False,
+                }),
             ),
         )
         tm.that(u.Cli.process_succeeded(output.outcome), eq=True, msg=output.stderr)

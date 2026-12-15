@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-from tests import c, p, r, tm, u
+import flext_infra
+
+from tests import p, r, tm, u
 
 
 def _floor_divide(dividend: int, divisor: int) -> int:
@@ -189,7 +191,7 @@ class TestsFlextResultTransforms:
         tm.that(result.error, eq="stop")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "fallback", "expected"),
         [(r[int].ok(7), 42, 7), (r[int].fail("missing"), 42, 42)],
     )

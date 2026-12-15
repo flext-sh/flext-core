@@ -14,7 +14,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import c, e, m, t, tm, u
+import flext_infra
+
+from tests import c, e, m, t, tm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -24,7 +26,7 @@ class TestsFlextCoreExceptionsTypedMetrics:
     """Tests for ``FlextCoreExceptionsTypedMetrics``."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("factory", "expected_type"),
         [
             (
@@ -93,13 +95,13 @@ class TestsFlextCoreExceptionsTypedMetrics:
         tm.that(isinstance(error, expected_type), truth=True)
         tm.that(error, is_=Exception)
         tm.that(error.message, eq="Test message")
-        with u.Tests.raises(expected_type) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(expected_type) as caught:
             raise error
         tm.that(caught.value is error, truth=True)
         tm.that(caught.value.message, eq="Test message")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("factory", "expected_domain"),
         [
             (lambda: e.ValidationError("m", field="email"), "VALIDATION"),
@@ -144,7 +146,7 @@ class TestsFlextCoreExceptionsTypedMetrics:
         tm.that(rendered, eq=f"[{error.error_code}] {error.message}")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("factory", "attribute", "expected_value"),
         [
             (lambda: e.ValidationError("m", field="email"), "field", "email"),

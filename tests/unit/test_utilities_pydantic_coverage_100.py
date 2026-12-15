@@ -7,8 +7,10 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable
+from enum import StrEnum
 from typing import Annotated, ClassVar
 
+import flext_infra
 from typing_extensions import TypeForm
 
 from tests import c, m, t, tm, u
@@ -54,7 +56,7 @@ class TestsFlextUtilitiesPydantic:
         optional: str | None = m.Field(default=None)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("invalid_data", "expected_errors"),
         [
             (
@@ -77,7 +79,7 @@ class TestsFlextUtilitiesPydantic:
         tm.that(label, eq="native")
         tm.that(attempts, eq=3)
         tm.ok(optional is None)
-        with u.Tests.raises(m.ValidationError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
             TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate(
                 invalid_data,
             )
@@ -97,7 +99,7 @@ class TestsFlextUtilitiesPydantic:
         utility_label: str = model.utility_label
         tm.that(model_label == "model", truth=True)
         tm.that(utility_label == "utility", truth=True)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._RequiredFieldContract.model_validate({})
 
     @staticmethod
@@ -120,7 +122,7 @@ class TestsFlextUtilitiesPydantic:
             == first,
             truth=True,
         )
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._FieldFactoryContract.model_validate({})
 
     class _AnnotatedFactoryContract(m.BaseModel):
@@ -169,12 +171,14 @@ class TestsFlextUtilitiesPydantic:
         ]
 
     @staticmethod
-    @c.Tests.MARK.parametrize("missing_name", ["model_values", "utility_values"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "missing_name", ["model_values", "utility_values"]
+    )
     def test_required_collections_reject_missing_values(missing_name: str) -> None:
         """Required fields reject omission and retain the supplied values."""
         partial: t.JsonDict = {"model_values": {}, "utility_values": {}}
         del partial[missing_name]
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._RequiredCollectionContract.model_validate(
                 partial,
             )
@@ -257,7 +261,7 @@ class TestsFlextUtilitiesPydantic:
             return self._reader is input
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_name", "expected_name"),
         [
             ("  ada lovelace ", "Ada Lovelace"),
@@ -337,7 +341,7 @@ class TestsFlextUtilitiesPydantic:
             return doubled
 
         tm.that(double_positive(4), eq=8)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             double_positive(-1)
 
     @staticmethod
@@ -353,7 +357,7 @@ class TestsFlextUtilitiesPydantic:
 
         checksum: int = positive_checksum(value="  value  ")
         tm.that(checksum == sum(ord(character) for character in "value"), truth=True)
-        with u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             positive_checksum(value="  ")
 
     @staticmethod
@@ -390,3 +394,34 @@ class TestsFlextUtilitiesPydantic:
         tm.that(first.reads_standard_input, truth=True)
         tm.that(second.reads_standard_input, truth=True)
         tm.that(first.model_dump() == {"label": "first"}, truth=True)
+
+    class _DocumentMember(StrEnum):
+        """Members elected only from a declared document."""
+
+        ALPHA = "alpha"
+        BRAVO = "bravo"
+
+    class _DocumentTupleContract(m.BaseModel):
+        """A document tuple decodes the enum members nested in it."""
+
+        members: t.DocumentInput[
+            tuple[TestsFlextUtilitiesPydantic._DocumentMember, ...]
+        ] = ()
+
+    @staticmethod
+    def test_document_input_decodes_enum_members_inside_a_tuple() -> None:
+        """A YAML list of member names becomes the declared enum tuple."""
+        contract = TestsFlextUtilitiesPydantic._DocumentTupleContract
+        document = contract.model_validate(
+            {"members": ["alpha", "bravo"]},
+            context={"kind": c.ValidationInputKind.DOCUMENT, "metadata": {}},
+        )
+        tm.that(
+            document.members,
+            eq=(
+                TestsFlextUtilitiesPydantic._DocumentMember.ALPHA,
+                TestsFlextUtilitiesPydantic._DocumentMember.BRAVO,
+            ),
+        )
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+            contract.model_validate({"members": ["alpha"]}, strict=True)

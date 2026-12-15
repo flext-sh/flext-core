@@ -6,10 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
-from flext_core._utilities import FlextUtilitiesPydantic
+import flext_core
+from flext_core import _utilities, p, t
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextExceptionsHelpers:
@@ -40,7 +43,9 @@ class FlextExceptionsHelpers:
                 if value is not None:
                     entries.append((
                         key,
-                        FlextUtilitiesPydantic.normalize_to_json_value(value),
+                        _utilities.FlextUtilitiesPydantic.normalize_to_json_value(
+                            value
+                        ),
                     ))
         return tuple(entries)
 
@@ -54,10 +59,10 @@ class FlextExceptionsHelpers:
             The resulting ``m.Metadata | None``.
 
         """
-        if value is None or isinstance(value, m.Metadata):
+        if value is None or isinstance(value, flext_core.m.Metadata):
             return value
-        return m.Metadata.model_validate({
-            c.FIELD_ATTRIBUTES: (
+        return flext_core.m.Metadata.model_validate({
+            flext_core.c.FIELD_ATTRIBUTES: (
                 value.model_dump(mode="json")
                 if isinstance(value, p.HasModelDump)
                 else value

@@ -370,8 +370,7 @@ class TestsFlextUtilities(FlextTestsUtilities):
 
             """
             result = u.Cli.run(
-                [sys.executable, "-c", script],
-                m.Cli.RunRequest(check=False, cwd=cwd),
+                [sys.executable, "-c", script], m.Cli.RunRequest(cwd=cwd, check=False)
             )
             if result.success:
                 output: p.Cli.CommandOutput = result.value

@@ -7,31 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from typing import TYPE_CHECKING, TypeIs
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel as PydanticBaseModel
 
-from flext_core import p, t
-
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from typing import TypeIs
+
+    from flext_core import p, t
 
 
 class FlextUtilitiesGuardsTypeModel:
     """Pydantic and data model type guards."""
-
-    @staticmethod
-    def has_model_dump(
-        value: p.GuardInput | p.HasModelDump | p.BaseModel | t.JsonValue | None,
-    ) -> TypeIs[p.HasModelDump]:
-        """Narrow value to objects exposing a callable ``model_dump``.
-
-        Returns:
-            The resulting ``TypeIs[pr.HasModelDump]``.
-
-        """
-        model_dump = getattr(value, "model_dump", None)
-        return callable(model_dump)
 
     @staticmethod
     def model_type(
@@ -44,18 +31,6 @@ class FlextUtilitiesGuardsTypeModel:
 
         """
         return isinstance(value, type) and issubclass(value, PydanticBaseModel)
-
-    @staticmethod
-    def object_tuple(
-        value: p.GuardInput | Callable[[t.JsonValue], bool] | None,
-    ) -> TypeIs[tuple[t.JsonValue, ...]]:
-        """Narrow value to a container tuple.
-
-        Returns:
-            The resulting ``TypeIs[tuple[t.JsonValue, ...]]``.
-
-        """
-        return isinstance(value, tuple)
 
     @staticmethod
     def pydantic_model(
