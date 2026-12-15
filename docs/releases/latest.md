@@ -1,16 +1,8 @@
-# Release v0.12.6
-
-<!-- TOC START -->
-
-- [Scope](#scope)
-- [Projects impacted](#projects-impacted)
-- [Pull requests since last release](#pull-requests-since-last-release)
-
-<!-- TOC END -->
+# Release v0.12.7
 
 ## Scope
 
-- Release version: 0.12.6
+- Release version: 0.12.7
 - Projects packaged: 2
 
 ## Projects impacted
@@ -20,6 +12,13 @@
 
 ## Pull requests since last release
 
+- fix(typings): decode enum members nested in document tuples (#900)
+- docs(architecture): keep one owner map and source-aligned overview (#899)
+- docs(architecture): fix source links in the strict site build (#898)
+- docs(architecture): align Core guide with current source owners (#897)
+- chore(release): v0.12.6 (#896)
+- test(core): migrate the remaining Cli calls to the request surface (#892)
+- chore(release): v0.12.6 (#895)
 - chore(fleet): re-project from flext-infra 1dca7f4b14; untrack .gemini/settings.json
   (flext-s2ugf.3.13) (#843)
 - chore(release): v0.12.5 (#890)
