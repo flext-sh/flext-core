@@ -1,6 +1,6 @@
 # Clean Architecture
 
-<!-- Revision 2026-12-14.2; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-12-14.3; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -116,8 +116,8 @@ before acceptance.
 
 ## See Also
 
-- [Architecture Overview](overview.md): related topology and execution-flow guide;
-  its older module map is not proof of the current dependency graph.
+- [Architecture Overview](overview.md): entrypoint for the topology vocabulary,
+  execution flows and navigation.
 - [Architecture Patterns](patterns.md): related implementation patterns.
 - [README](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/README.md): package entrypoint.
 - [Documentation Standards](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/standards/documentation.md):
