@@ -1,8 +1,8 @@
-# Release v0.12.7
+# Release v0.12.8
 
 ## Scope
 
-- Release version: 0.12.7
+- Release version: 0.12.8
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,9 @@
 
 ## Pull requests since last release
 
+- build: align Rope and the managed toolchain (#904)
+- chore(merge-null): retire abandoned WIP snapshot (#902) from pending (#903)
+- chore(release): v0.12.7 (#901)
 - fix(typings): decode enum members nested in document tuples (#900)
 - docs(architecture): keep one owner map and source-aligned overview (#899)
 - docs(architecture): fix source links in the strict site build (#898)
