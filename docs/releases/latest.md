@@ -1,8 +1,8 @@
-# Release v0.12.8
+# Release v0.12.9
 
 ## Scope
 
-- Release version: 0.12.8
+- Release version: 0.12.9
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,8 @@
 
 ## Pull requests since last release
 
+- chore(deps): align locks with released flext-core and flext-infra (#906)
+- chore(release): v0.12.8 (#905)
 - build: align Rope and the managed toolchain (#904)
 - chore(merge-null): retire abandoned WIP snapshot (#902) from pending (#903)
 - chore(release): v0.12.7 (#901)
