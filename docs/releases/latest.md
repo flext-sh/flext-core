@@ -1,8 +1,8 @@
-# Release v0.12.10
+# Release v0.12.11
 
 ## Scope
 
-- Release version: 0.12.10
+- Release version: 0.12.11
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,9 @@
 
 ## Pull requests since last release
 
+- fix(codemod): elect an empty ast-grep plan and authenticate native rope rule IDs
+  (#910)
+- chore(release): v0.12.10 (#909)
 - chore(deps): converge shared dependency pins for the integration tip (#908)
 - chore(release): v0.12.9 (#907)
 - chore(deps): align locks with released flext-core and flext-infra (#906)
