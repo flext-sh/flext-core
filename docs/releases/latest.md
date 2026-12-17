@@ -1,8 +1,8 @@
-# Release v0.12.9
+# Release v0.12.10
 
 ## Scope
 
-- Release version: 0.12.9
+- Release version: 0.12.10
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,8 @@
 
 ## Pull requests since last release
 
+- chore(deps): converge shared dependency pins for the integration tip (#908)
+- chore(release): v0.12.9 (#907)
 - chore(deps): align locks with released flext-core and flext-infra (#906)
 - chore(release): v0.12.8 (#905)
 - build: align Rope and the managed toolchain (#904)
