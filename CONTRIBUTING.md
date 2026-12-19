@@ -32,9 +32,8 @@ This file is the fast entrypoint. Canonical contributor guidance lives in:
 Run these commands from the repository root:
 
 ```bash
-make lint
-make type-check
-make test-fast
+make lints
+make tests
 ```
 
 Before merge, run the full gate:
