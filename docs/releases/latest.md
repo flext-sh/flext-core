@@ -1,8 +1,8 @@
-# Release v0.12.11
+# Release v0.12.12
 
 ## Scope
 
-- Release version: 0.12.11
+- Release version: 0.12.12
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,8 @@
 
 ## Pull requests since last release
 
+- docs: alinhar docs autorais aos verbos make atuais (#912)
+- chore(release): v0.12.11 (#911)
 - fix(codemod): elect an empty ast-grep plan and authenticate native rope rule IDs
   (#910)
 - chore(release): v0.12.10 (#909)
