@@ -38,13 +38,13 @@ Notable files:
 ## Running the Suite
 
 ```bash
-make test
+make tests
 ```
 
 For dispatcher pilots, run the focused marker:
 
 ```bash
-make test
+make tests
 ```
 
 ---

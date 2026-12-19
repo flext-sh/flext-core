@@ -31,7 +31,7 @@ overlay. Generated universal-core bodies are retired. **Do not duplicate rules h
 keep only project-specific notes below.
 
 - **Task tracking:** `bd` (beads). Run `bd prime`.
-- **Validation:** prefer `make` targets (`make lint` / `make typecheck` / `make test`).
+- **Validation:** prefer `make` targets (`make lints` / `make check` / `make tests`).
 - **Tools:** `ast-grep` (`sg`) for structural search; never `rm` / `sed -i` (use the
   Edit tool or `trash-put`).
 
