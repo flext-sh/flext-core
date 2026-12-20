@@ -6,8 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from flext_core._services import FlextServiceDispatcher, FlextServiceRegistry
 
 
@@ -18,8 +16,8 @@ class FlextCore(
     """Public flext-core facade — pure cooperative MRO."""
 
 
-if TYPE_CHECKING:
-    core: FlextCore
+core: FlextCore
+"""The process-wide core facade singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextCore:
