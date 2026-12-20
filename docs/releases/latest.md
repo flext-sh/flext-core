@@ -1,13 +1,5 @@
 # Release v0.12.12
 
-<!-- TOC START -->
-
-- [Scope](#scope)
-- [Projects impacted](#projects-impacted)
-- [Pull requests since last release](#pull-requests-since-last-release)
-
-<!-- TOC END -->
-
 ## Scope
 
 - Release version: 0.12.12
@@ -20,6 +12,8 @@
 
 ## Pull requests since last release
 
+- docs: converge documentation projections and document exported singletons
+  (flext-c5uhy) (#914)
 - docs: alinhar docs autorais aos verbos make atuais (#912)
 - chore(release): v0.12.11 (#911)
 - fix(codemod): elect an empty ast-grep plan and authenticate native rope rule IDs
