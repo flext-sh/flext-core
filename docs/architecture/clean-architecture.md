@@ -21,7 +21,7 @@ This guide helps Core consumers locate the owners of CQRS orchestration, domain
 models and runtime composition. Its source observations use
 [Core `246a8ac9`](https://github.com/flext-sh/flext-core/tree/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca);
 the architectural review contract was checked against
-[FLEXT `8bec0dac`](https://github.com/flext-sh/flext/blob/8bec0dace10ba67092f31652b7f10a2a9437f715/docs/GOVERNANCE.md#engineering-conformance-review).
+[FLEXT `8bec0dac`](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/GOVERNANCE.md#engineering-conformance-review).
 Source review does not establish completion of the proposed DI migration.
 
 ## Layer Hierarchy
@@ -48,7 +48,7 @@ owns the required direction and placement:
   once, resolves it through the generated lazy export, and constructs only that
   service with its ports and the config domains it reads. `api.py` composes services
   only for consumers that need the aggregate, under
-  [ADR-019's 2026-11-19 amendment](https://github.com/flext-sh/flext/blob/8bec0dace10ba67092f31652b7f10a2a9437f715/docs/architecture/adr/019-service-contract-ports-operations.md).
+  [ADR-019's 2026-11-19 amendment](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md).
 - Publish the canonical `c -> t -> p -> m -> u` families in their declared order.
   Reverse imports are `TYPE_CHECKING`-only; generated facades expose their source
   declarations rather than becoming another implementation owner.
@@ -87,13 +87,13 @@ contract; do not infer runtime behavior from an obsolete path or a policy name.
 
 The following observations are bound to Core `246a8ac9`:
 
-- [`api.py`](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/src/flext_core/api.py) composes `FlextServiceRegistry` and
+- [`api.py`](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/src/flext_core/api.py) composes `FlextServiceRegistry` and
   `FlextServiceDispatcher` through MRO. Access to `core` resolves
   `FlextCore.fetch_global()` through module `__getattr__`; the instance is not
   assigned in the module body.
-- [`service.py`](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/src/flext_core/service.py) still provides a per-class
+- [`service.py`](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/src/flext_core/service.py) still provides a per-class
   `fetch_global()` singleton. Lazy resolution does not remove that lifecycle.
-- [`container.py`](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/src/flext_core/container.py) uses
+- [`container.py`](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/src/flext_core/container.py) uses
   `options.container or cls.shared()` in `build_service_runtime()`. Core-service
   registration preserves a supplied dispatcher and otherwise constructs
   `flext_core.FlextDispatcher()`.
@@ -103,7 +103,7 @@ Recording the edge does not approve an exception or decide a replacement layer.
 Follow the existing
 [DI review contract](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/GOVERNANCE.md#engineering-conformance-review)
 for its resolution. The
-[ADR-019 source reviewed here](https://github.com/flext-sh/flext/blob/8bec0dace10ba67092f31652b7f10a2a9437f715/docs/architecture/adr/019-service-contract-ports-operations.md)
+[ADR-019 source reviewed here](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md)
 remains `PROPOSED`; it requires its implementation slices and post-merge proof
 before acceptance.
 
@@ -120,7 +120,7 @@ before acceptance.
 - [Architecture Overview](overview.md): entrypoint for the topology vocabulary,
   execution flows and navigation.
 - [Architecture Patterns](patterns.md): related implementation patterns.
-- [README](https://github.com/flext-sh/flext-core/blob/246a8ac99151a8bbd9e54fa2d1d76383d4d73bca/README.md): package entrypoint.
+- [README](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/README.md): package entrypoint.
 - [Documentation Standards](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/standards/documentation.md):
   source ownership, generation and publication.
 
