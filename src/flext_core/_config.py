@@ -375,9 +375,8 @@ class FlextConfig(BaseSettings):
                 instance.__setstate__(validated.__getstate__())
 
 
-if TYPE_CHECKING:
-    config: FlextConfig
-    """The frozen config singleton, resolved on first access."""
+config: FlextConfig
+"""The process-wide frozen config singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextConfig:
