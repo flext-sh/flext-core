@@ -46,7 +46,7 @@ a second module inventory or assign another layer to the container or registry.
 ## Key Execution Flows
 
 - **Registration and command/query dispatch** —
-  [`FlextDispatcher`](https://github.com/flext-sh/flext-core/blob/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee/src/flext_core/dispatcher.py)
+  [`FlextDispatcher`](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/src/flext_core/dispatcher.py)
   validates a registration batch before atomically publishing its route snapshot.
   `dispatch()` reads one snapshot, selects the matching handler and returns its
   result or a routing failure. Handler execution does not hold the publication
@@ -64,7 +64,7 @@ a second module inventory or assign another layer to the container or registry.
   record the remaining shared-container and singleton paths; they do not certify
   completion of that contract.
 - **Domain validation** —
-  [`Entity`, `Value` and `AggregateRoot`](https://github.com/flext-sh/flext-core/blob/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee/src/flext_core/_models/entity.py)
+  [`Entity`, `Value` and `AggregateRoot`](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/src/flext_core/_models/entity.py)
   provide Pydantic-backed domain models. Entities carry identity, timestamps,
   version information and an in-process domain-event buffer. Values use the frozen
   value-model base; `AggregateRoot` marks the consistency boundary. Publishing
@@ -92,7 +92,7 @@ on handler metadata.
 
 - [Service Patterns](../guides/service-patterns.md): domain service contracts.
 - [API Reference](../api-reference/README.md): public API navigation.
-- [README](https://github.com/flext-sh/flext-core/blob/6ee7fd6ba995fe8a72d6e03b2e1b9909958726ee/README.md): package entrypoint.
+- [README](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/README.md): package entrypoint.
 
 **External Resources**:
 

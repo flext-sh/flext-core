@@ -318,12 +318,14 @@ src/flext_core/
 **Import Guidelines:**
 
 ```python
-# ✅ Good - Direct imports
+# ✅ Good - Direct imports from the public package root
+from flext_core import r
 
 # ❌ Bad - Star imports in production code
-from flext_core import *
+# from flext_core import *
 
 # ❌ Bad - Relative imports in public APIs
+# from .result import r
 ```
 
 ## Review Process
