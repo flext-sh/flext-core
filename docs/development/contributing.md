@@ -147,7 +147,7 @@ make check
 
 # Individual checks
 make check # Ruff linting + type checking (strict)
-make test  # Full test suite with coverage
+make tests # Full test suite with coverage
 
 # Quick validation during development
 make check # All read-only gates
@@ -167,7 +167,7 @@ make check   # Auto-fix findings (markdown, smells)
 
 ```bash
 # All tests with coverage
-make test
+make tests
 
 # Specific modules
 pytest tests/unit/test_result.py -v
@@ -191,7 +191,7 @@ pytest tests/unit/test_result.py --cov=src/flext_core/result.py --cov-report=ter
 **Mandatory Requirements:**
 
 - **Zero Ruff violations** - Code quality enforced
-- **Zero MyPy/PyRight errors** - Type safety guaranteed
+- **Zero Pyrefly errors** - Type safety guaranteed
 - **PEP 8 compliance** - 88 character line length
 - **Python 3.13+** - Modern syntax and features
 
@@ -318,12 +318,14 @@ src/flext_core/
 **Import Guidelines:**
 
 ```python
-# ✅ Good - Direct imports
+# ✅ Good - Direct imports from the public package root
+from flext_core import r
 
 # ❌ Bad - Star imports in production code
-from flext_core import *
+# from flext_core import *
 
 # ❌ Bad - Relative imports in public APIs
+# from .result import r
 ```
 
 ## Review Process
@@ -333,7 +335,7 @@ from flext_core import *
 **Code Quality:**
 
 - [ ] Zero Ruff violations
-- [ ] Zero MyPy/PyRight errors
+- [ ] Zero Pyrefly errors
 - [ ] Tests pass and provide good coverage
 - [ ] Documentation updated
 - [ ] No breaking changes without migration guide

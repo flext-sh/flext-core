@@ -798,8 +798,8 @@ class FlextSettings(BaseSettings):
         return self
 
 
-if TYPE_CHECKING:
-    settings: FlextSettings
+settings: FlextSettings
+"""The process-wide validated settings singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextSettings:

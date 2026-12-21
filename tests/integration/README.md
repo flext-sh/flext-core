@@ -13,7 +13,7 @@ consistently – the core promise of the 1.0.0 modernization plan.
 
 ```bash
 cd flext-core
-make test
+make tests
 ```
 
 Highlighted scenarios:
