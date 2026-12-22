@@ -234,38 +234,55 @@ class FlextConfig(BaseSettings):
         ]
 
     @classmethod
-    def _config_suffixes(cls) -> tuple[str, ...]:
-        """Return every suffix admitted as configuration, in merge order.
+    def _directory_files(cls, directory: Path) -> list[Path]:
+        """Return the configuration files directly in one directory.
 
         Returns:
-            The YAML spellings followed by the TOML one.
+            Each admitted format in merge order, sorted within the format.
 
         """
-        return (*cls.YAML_SUFFIXES, FlextConstantsConfig.CONFIG_TOML_SUFFIX)
+        return [
+            *cls._yaml_files_in(directory),
+            *sorted(directory.glob(f"*{FlextConstantsConfig.CONFIG_TOML_SUFFIX}")),
+        ]
+
+    @staticmethod
+    def _refuse_unreadable(error: OSError) -> None:
+        """Propagate a listing failure that a directory walk would discard."""
+        raise error
 
     @classmethod
     def _section_files(cls, section: Path) -> list[Path]:
         """Return every configuration file under one section directory.
 
-        Linked directories are read wherever they point, except a link back to a
-        directory being walked, which would only repeat its files forever.
+        Each directory follows the order of the top one, before its
+        subdirectories. Linked directories are read wherever they point, except a
+        link back to a directory being walked, which would only repeat its files
+        forever.
 
         Returns:
-            The sorted files; an absent section directory has none.
+            The files in merge order; an absent section directory has none.
 
         """
         found: list[Path] = []
-        for folder, names, documents in section.walk(follow_symlinks=True):
+        if not section.is_dir():
+            return found
+        for folder, names, _documents in section.walk(
+            on_error=cls._refuse_unreadable, follow_symlinks=True
+        ):
             links = {name for name in names if (folder / name).is_symlink()}
-            if links:
-                walked = {path.resolve() for path in (folder, *folder.parents)}
-                names[:] = [
-                    name
-                    for name in names
-                    if name not in links or (folder / name).resolve() not in walked
-                ]
-            found.extend(folder / name for name in documents)
-        return sorted(path for path in found if path.suffix in cls._config_suffixes())
+            walked = (
+                {path.resolve() for path in (folder, *folder.parents)}
+                if links
+                else set[Path]()
+            )
+            names[:] = sorted(
+                name
+                for name in names
+                if name not in links or (folder / name).resolve() not in walked
+            )
+            found.extend(cls._directory_files(folder))
+        return found
 
     @classmethod
     def _config_files_in(cls, directory: Path) -> list[Path]:
@@ -281,8 +298,7 @@ class FlextConfig(BaseSettings):
         sections = (directory / name for name in cls.model_fields)
         nested = (path for section in sections for path in cls._section_files(section))
         return [
-            *cls._yaml_files_in(directory),
-            *sorted(directory.glob(f"*{FlextConstantsConfig.CONFIG_TOML_SUFFIX}")),
+            *cls._directory_files(directory),
             *nested,
         ]
 
@@ -329,7 +345,8 @@ class FlextConfig(BaseSettings):
                 filename
                 for filename in cls.CONFIG_FILENAMES
                 if Path(filename).name != filename
-                or Path(filename).suffix not in cls._config_suffixes()
+                or Path(filename).suffix
+                not in {*cls.YAML_SUFFIXES, FlextConstantsConfig.CONFIG_TOML_SUFFIX}
             )
             if invalid:
                 msg = "invalid declared config filenames: " + ", ".join(invalid)

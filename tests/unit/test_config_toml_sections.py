@@ -107,6 +107,30 @@ class TestsFlextCoreConfigTomlSections:
         loaded = self.FlatConfig()
         tm.that((loaded.first, loaded.second, loaded.items), eq=(1, 2, [1, 2]))
 
+    def test_section_directory_merges_formats_in_the_top_order(
+        self, config_dir: Path
+    ) -> None:
+        """Inside a section TOML follows YAML, exactly as at the top."""
+        section = self._domain(config_dir)
+        self._write(section, "approved = 2026-05-01\n")
+        self._write(section.with_suffix(".yaml"), "approved: text\n")
+        loaded = self.DomainConfig()
+        tm.that(loaded.Domain.layouts.nibo_base.approved, eq=date(2026, 5, 1))
+
+    def test_unreadable_section_directory_is_a_loud_failure(
+        self, config_dir: Path
+    ) -> None:
+        """A directory that cannot be listed never reads as an empty section."""
+        layouts = self._domain(config_dir).parent
+        layouts.chmod(0)
+        try:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                PermissionError, match=layouts.name
+            ):
+                self.DomainConfig()
+        finally:
+            layouts.chmod(0o700)
+
     def test_user_overlay_section_wins_on_reload_in_place(
         self, config_dir: Path, tmp_path: Path
     ) -> None:
