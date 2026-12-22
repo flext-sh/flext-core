@@ -157,7 +157,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
                 written = self._write_job(job)
             # A user-owned sink can raise any Exception. Deliver that exact
             # object to the caller's Future, rather than logging or hiding it.
-            except Exception as failure:  # ruff: ignore[blind-except] - intentional broad catch to deliver any sink failure to the caller Future
+            except Exception as failure:  # ruff: ignore[catch-exception-or-base-exception] - intentional broad catch to deliver any sink failure to the caller Future
                 with self._admission:
                     self._failure = failure
                     self.stop_event.set()

@@ -2,7 +2,7 @@
 # @flext-generated: continuous
 # @flext-owner: flext-infra/config/codegen.yaml + flext-infra/src/flext_infra/templates/project/base/Makefile.j2
 # @flext-adjust: edit the owner configuration or template; never this projection
-# @flext-regenerate: make check
+# @flext-regenerate: make gen
 # flext-core — generated project interface.
 # Managed by flext-infra codegen conform for new and existing repositories.
 # === SECTION: header (managed) ===
@@ -45,7 +45,7 @@ endif
 # wrapping one is a grave offense, so this section owns no SHELL or .SHELLFLAGS override. No
 # verb refuses on load: heavy routes wait in the per-host FIFO gate queue
 # (ADR-032), pointed at the ADR-0044 host pressure snapshot when it exists, and
-# every other verb always starts; a mod without RULES or LAWS is the full form,
+# every other verb always starts; a mod without RULES is the full form,
 # named mod-full; check-full and a check without CHECK_PHASE=primary use the
 # full check form outside the commit stage. Overrides apply when
 # the invocation names exactly one verb.
@@ -56,7 +56,7 @@ CHECK_PHASE ?= primary
 override FLEXT_STATE_HOME := $(or $(value XDG_STATE_HOME),$(value HOME)/.local/state)
 ifeq ($(MAKELEVEL)$(IN_CI),0)
 override ADMISSION_VERBS := $(or $(MAKECMDGOALS),$(.DEFAULT_GOAL),help)
-override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(filter mod,$(verb)),$(if $(strip $(RULES)$(LAWS)),mod,mod-full),$(verb)))
+override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(filter mod,$(verb)),$(if $(strip $(RULES)),mod,mod-full),$(verb)))
 override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(filter check,$(verb)),$(if $(filter primary,$(CHECK_PHASE))$(filter C,$(CI)),check,check-full),$(verb)))
 override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(and $(filter check-full,$(verb)),$(filter C,$(CI))),check,$(verb)))
 override ADMISSION_VERB := $(if $(word 2,$(ADMISSION_VERBS)),,$(ADMISSION_VERBS))
@@ -67,15 +67,18 @@ export FLEXT_GATE_ADMISSION_PRESSURE_FILE := $(ADMISSION_PRESSURE_FILE)
 endif
 export PYTHON_CPU_COUNT := $(ADMISSION_MAX_PROCESSES)
 endif
-# Operator order 2026-12-13: one provisioning writer per host. setup and upg
-# hold the gate-admission state's provision lock for their whole operation;
-# a nested provisioning call (FLEXT_PROVISION_LOCK_HELD) runs inside the held
-# lock instead of waiting on itself. flock is the native util-linux/busybox
-# primitive, in the form both accept; its absence fails before any effect.
-override export PROVISION_LOCK := $(FLEXT_STATE_HOME)/flext/gate-admission/v1/provision.lock
+# Serialize workspace writers by physical root. Only shared Mise writes
+# need the host lock. Recursive setup and upg inherit the workspace lock.
+override export MISE_WRITER_LOCK := $(FLEXT_STATE_HOME)/flext/gate-admission/v1/provision.lock
+override MISE_WRITE = flock "$$MISE_WRITER_LOCK"
+# Native post-install scans every config tracked in the writer's state.
+# Keep that inventory local. Trust and the shared tool store stay unchanged.
+override MISE_INSTALL_WRITE = $(MISE_WRITE) env MISE_STATE_DIR="$${PROVISION_LOCK%/*}/mise"
+override MISE_ENSURE = sh -ec '"$$@" --dry-run-code || { status=$$?; [ "$$status" -eq 1 ] || exit "$$status"; exec $(MISE_INSTALL_WRITE) "$$@"; }' mise-ensure
+override export PROVISION_LOCK = $(FLEXT_STATE_HOME)/$(dir flext/gate-admission/v1/provision.lock)workspaces$(RUNTIME_ROOT)/$(notdir flext/gate-admission/v1/provision.lock)
 override PROVISION_LOCK_HELD = $(and $(findstring $(PROVISION_LOCK),$(value FLEXT_PROVISION_LOCK_HELD)),$(findstring $(value FLEXT_PROVISION_LOCK_HELD),$(PROVISION_LOCK)))
-override PROVISION_LOCKED = $(if $(PROVISION_LOCK_HELD),$(SELF_MAKE),lock="$$PROVISION_LOCK"; if [ "$${lock#/}" = "$$lock" ]; then printf 'ERROR: the provision lock needs an absolute XDG_STATE_HOME or HOME; got %s\n' "$$lock" >&2; exit 2; fi; if ! command -v flock >/dev/null 2>&1; then printf 'ERROR: setup and upg serialize on flock from util-linux or busybox; it is not installed\n' >&2; exit 2; fi; mkdir -p "$${lock%/*}"; FLEXT_PROVISION_LOCK_HELD="$$lock" flock "$$lock" $(SELF_MAKE))
-# Operator order 2026-12-13: uv and Mise never run in parallel, in every context.
+override PROVISION_LOCKED = $(if $(PROVISION_LOCK_HELD),$(SELF_MAKE),lock="$$PROVISION_LOCK"; if [ "$${lock#/}" = "$$lock" ]; then printf 'ERROR: the provision lock needs an absolute XDG_STATE_HOME or HOME; got %s\n' "$$lock" >&2; exit 2; fi; if ! command -v flock >/dev/null 2>&1; then printf 'ERROR: setup and upg serialize on flock from util-linux or busybox; it is not installed\n' >&2; exit 2; fi; mkdir -p "$${lock%/*}" || exit 2; FLEXT_PROVISION_LOCK_HELD="$$lock" flock "$$lock" $(SELF_MAKE))
+# Bound concurrency within each workspace.
 override export UV_CONCURRENT_INSTALLS := 1
 override export UV_CONCURRENT_DOWNLOADS := 1
 override export UV_CONCURRENT_BUILDS := 1
@@ -320,7 +323,7 @@ project_root="$(MAKEFILE_ROOT)"; \
 reader_root="$(BOOTSTRAP_ROOT)"; \
 scope="$$(git -C "$${reader_root}" rev-parse --show-toplevel)"; \
 scope="$$(cd "$${scope}" && pwd -P)"; \
-unset MISE_SYSTEM_CONFIG_FILE MISE_ENV MISE_ENV_FILE MISE_PYTHON_UV_VENV_AUTO UV_PROJECT UV_WORKING_DIR UV_CONFIG_FILE UV_PROJECT_ENVIRONMENT UV_PYTHON UV_PYTHON_DOWNLOADS UV_NO_CONFIG UV_NO_SOURCES UV_NO_SOURCES_PACKAGE UV_NO_DEV UV_NO_GROUP UV_NO_DEFAULT_GROUPS UV_NO_EDITABLE UV_NO_INSTALL_PROJECT UV_NO_INSTALL_WORKSPACE UV_NO_INSTALL_LOCAL UV_FROZEN UV_LOCKED VIRTUAL_ENV PYTHONHOME PYTHONPATH PYTHONDONTWRITEBYTECODE; \
+unset MISE_SYSTEM_CONFIG_FILE MISE_ENV MISE_ENV_FILE MISE_PYTHON_UV_VENV_AUTO UV_PROJECT UV_WORKING_DIR UV_CONFIG_FILE UV_PROJECT_ENVIRONMENT UV_PYTHON UV_PYTHON_DOWNLOADS UV_NO_CONFIG UV_NO_SOURCES UV_NO_SOURCES_PACKAGE UV_NO_DEV UV_NO_GROUP UV_NO_DEFAULT_GROUPS UV_NO_EDITABLE UV_NO_INSTALL_PROJECT UV_NO_INSTALL_WORKSPACE UV_NO_INSTALL_LOCAL UV_FROZEN UV_LOCKED UV_NATIVE_TLS VIRTUAL_ENV PYTHONHOME PYTHONPATH PYTHONDONTWRITEBYTECODE; \
 MISE_CONFIG_DIR="$${reader_root}/.mise"; \
 MISE_SYSTEM_CONFIG_DIR="$${MISE_CONFIG_DIR}"; \
 MISE_GLOBAL_CONFIG_FILE="$${MISE_CONFIG_DIR}/config.toml"; \
@@ -353,7 +356,7 @@ endif
 # === SECTION: verb dispatch (managed) ===
 # Source: config:make.verbs and the canonical gate vocabulary. A verb exists
 # only in the profiles it declares (make.verbs[].profiles).
-override PUBLIC_VERBS := setup upg mod check check-full lints tests tests-full tests-harness help build clean release-plan release-version release-tag release-build release-publish
+override PUBLIC_VERBS := setup upg mod check check-full gen lints tests tests-full tests-harness verify-attestation help build clean release-plan release-version release-tag release-build release-publish
 SCRIPT_VERBS :=
 
 CUSTOM_MAKEFILE := $(MAKEFILE_ROOT)/custom.mk
@@ -511,10 +514,11 @@ endif
 override FLEXT_INFRA_PYTHON := $(RUNTIME_PYTHON)
 override UV_PROJECT_ENVIRONMENT := $(RUNTIME_VENV)
 override VIRTUAL_ENV := $(RUNTIME_VENV)
-override PATH := $(RUNTIME_BIN):$(SANITIZED_CALLER_PATH)
-unexport UV MISE_PYTHON_UV_VENV_AUTO UV_PROJECT UV_WORKING_DIR UV_CONFIG_FILE UV_PROJECT_ENVIRONMENT UV_PYTHON UV_PYTHON_DOWNLOADS UV_NO_CONFIG UV_NO_SOURCES UV_NO_SOURCES_PACKAGE UV_NO_DEV UV_NO_GROUP UV_NO_DEFAULT_GROUPS UV_NO_EDITABLE UV_NO_INSTALL_PROJECT UV_NO_INSTALL_WORKSPACE UV_NO_INSTALL_LOCAL UV_FROZEN UV_LOCKED VIRTUAL_ENV PYTHONHOME PYTHONPATH PYTHONDONTWRITEBYTECODE
+override MISE_BIN := $(MISE_DATA_ROOT)/installs/github-jdx-mise/2026.12.1/bin
+override PATH := $(RUNTIME_BIN):$(MISE_BIN):$(SANITIZED_CALLER_PATH)
+unexport UV MISE_PYTHON_UV_VENV_AUTO UV_PROJECT UV_WORKING_DIR UV_CONFIG_FILE UV_PROJECT_ENVIRONMENT UV_PYTHON UV_PYTHON_DOWNLOADS UV_NO_CONFIG UV_NO_SOURCES UV_NO_SOURCES_PACKAGE UV_NO_DEV UV_NO_GROUP UV_NO_DEFAULT_GROUPS UV_NO_EDITABLE UV_NO_INSTALL_PROJECT UV_NO_INSTALL_WORKSPACE UV_NO_INSTALL_LOCAL UV_FROZEN UV_LOCKED UV_NATIVE_TLS VIRTUAL_ENV PYTHONHOME PYTHONPATH PYTHONDONTWRITEBYTECODE
 # Native tool invocations run without the same caller-owned variables.
-override NATIVE_ENV_UNSET := env -u MISE_PYTHON_UV_VENV_AUTO -u UV_PROJECT -u UV_WORKING_DIR -u UV_CONFIG_FILE -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON -u UV_PYTHON_DOWNLOADS -u UV_NO_CONFIG -u UV_NO_SOURCES -u UV_NO_SOURCES_PACKAGE -u UV_NO_DEV -u UV_NO_GROUP -u UV_NO_DEFAULT_GROUPS -u UV_NO_EDITABLE -u UV_NO_INSTALL_PROJECT -u UV_NO_INSTALL_WORKSPACE -u UV_NO_INSTALL_LOCAL -u UV_FROZEN -u UV_LOCKED -u VIRTUAL_ENV -u PYTHONHOME -u PYTHONPATH -u PYTHONDONTWRITEBYTECODE
+override NATIVE_ENV_UNSET := env -u MISE_PYTHON_UV_VENV_AUTO -u UV_PROJECT -u UV_WORKING_DIR -u UV_CONFIG_FILE -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON -u UV_PYTHON_DOWNLOADS -u UV_NO_CONFIG -u UV_NO_SOURCES -u UV_NO_SOURCES_PACKAGE -u UV_NO_DEV -u UV_NO_GROUP -u UV_NO_DEFAULT_GROUPS -u UV_NO_EDITABLE -u UV_NO_INSTALL_PROJECT -u UV_NO_INSTALL_WORKSPACE -u UV_NO_INSTALL_LOCAL -u UV_FROZEN -u UV_LOCKED -u UV_NATIVE_TLS -u VIRTUAL_ENV -u PYTHONHOME -u PYTHONPATH -u PYTHONDONTWRITEBYTECODE
 export FLEXT_INFRA_PYTHON UV_PROJECT_ENVIRONMENT VIRTUAL_ENV PATH RUNTIME_ROOT
 
 # Tool provisioning belongs to setup and upgrade, never to generation: upgrade
@@ -534,13 +538,13 @@ bootstrap_stage=acquisition; \
 	case "$${OS:-}" in \
 		(Windows_NT) \
 			mkdir -p "$${mise_dir}"; \
-			MISE_INSTALL_PATH="$$(cygpath -w "$(BOOTSTRAP_MISE)")" powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
+			MISE_INSTALL_PATH="$$(cygpath -w "$(BOOTSTRAP_MISE)")" $(MISE_WRITE) powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; Invoke-RestMethod https://mise.run/powershell | Invoke-Expression' ;; \
 		(*) \
 			mkdir -p "$${mise_dir}"; \
 			mise_stage="$$(mktemp -d "$${mise_dir}/.mise-stage.XXXXXX")"; \
 			curl --proto '=https' --tlsv1.2 -fsSL -o "$${mise_stage}/install.sh" https://mise.run; \
 			MISE_INSTALL_PATH="$${mise_stage}/mise" sh "$${mise_stage}/install.sh"; \
-			mv -f "$${mise_stage}/mise" "$(BOOTSTRAP_MISE)" ;; \
+			$(MISE_WRITE) mv -f "$${mise_stage}/mise" "$(BOOTSTRAP_MISE)" ;; \
 	esac; \
 	fi;
 endef
@@ -575,7 +579,7 @@ export MISE_LOCKED=1; \
 	mise_shims_parent="$$(dirname "$(MISE_SHIMS_DIR)")"; \
 	mkdir -p "$${mise_shims_parent}"; \
 	printf 'Signature: 8a477f597d28d172789f06886806bc55\n# Mise shims regenerated by make setup.\n' > "$${mise_shims_parent}/CACHEDIR.TAG"; \
-	"$$mise_reader" -C "$(PROJECT_ROOT)" install --yes "python" "github:jdx/mise" "uv" "github:direnv/direnv" "taplo" "gitleaks" "aqua:boyter/scc" "github:qltysh/qlty" "github:kucherenko/jscpd" "github:microsoft/waza" "aqua:j178/prek" "gh" "github:gastownhall/beads" "github:rtk-ai/rtk";
+	$(MISE_ENSURE) "$$mise_reader" -C "$(PROJECT_ROOT)" install --yes "python" "github:jdx/mise" "uv" "github:direnv/direnv" "taplo" "gitleaks" "aqua:boyter/scc" "github:qltysh/qlty" "github:kucherenko/jscpd" "github:microsoft/waza" "aqua:j178/prek" "gh" "github:rtk-ai/rtk";
 endef
 
 override define MISE_STAGED_TRAP
@@ -599,16 +603,7 @@ endef
 
 override define MISE_LOCK_CONVERGE
 $(call TOML_LOCK_PREFLIGHT,$(1),$(2)/mise.lock) \
-	"$(1)" -C $(2) lock --upgrade; \
-	pending="$$("$(1)" -C $(2) lock --bump --dry-run --json)"; \
-	if [ "$$pending" != "[]" ]; then \
-		"$(1)" -C $(2) lock --bump; \
-		pending="$$("$(1)" -C $(2) lock --bump --dry-run --json)"; \
-		if [ "$$pending" != "[]" ]; then \
-			printf 'upg: %s: mise lock --bump left pending requests: %s\n' "$(2)" "$$pending" >&2; \
-			exit 1; \
-		fi; \
-	fi;
+	"$(1)" -C $(2) lock --upgrade --bump;
 endef
 .PHONY: _bootstrap_setup_tools
 
@@ -648,7 +643,7 @@ _bootstrap_setup_tools:
 	else bootstrap_git_status=$$?; fi; \
 	$(MISE_NETWORK_ADMISSION) \
 	bootstrap_stage=lock-pin; \
-	if MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; then :; else \
+	if MISE_LOCKED=1 $(MISE_ENSURE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; then :; else \
 		printf 'ERROR: mise.lock pins no usable github:jdx/mise release for this tree; run make upg\n' >&2; \
 		exit 2; \
 	fi; \
@@ -663,7 +658,7 @@ _bootstrap_setup_tools:
 	case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
 		"$$mise_pin "*) : ;; \
 		*) printf 'setup: installed Mise %s does not report the locked %s; re-provisioning the pinned release\n' "$$mise_reader" "$$mise_pin"; \
-			MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --force --yes "github:jdx/mise"; \
+			MISE_LOCKED=1 $(MISE_INSTALL_WRITE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --force --yes "github:jdx/mise"; \
 			mise_reader="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
 			if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
 			case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
@@ -672,7 +667,7 @@ _bootstrap_setup_tools:
 			esac ;; \
 	esac; \
 	bootstrap_stage=reader-trust; \
-	"$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
+	$(MISE_WRITE) "$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
 	$(MISE_INSTALL) \
 	mise_active="$$(MISE_LOCKED=1 "$${mise_reader}" -C "$(PROJECT_ROOT)" tool "github:jdx/mise" --active)"; \
 	mise_binary="$${mise_reader}"; \
@@ -861,14 +856,17 @@ VERB_ARGUMENTS_setup := FLEXT
 VERB_DESCRIPTION_upg := Resolve declared dependency and tool updates and publish their resolution metadata and locks. Set UPG_PACKAGES to space-separated distribution names to upgrade only those packages.
 VERB_ARGUMENTS_upg := UPG_PACKAGES
 
-VERB_DESCRIPTION_mod := Refactor declared source structure through the shared pipeline and publish the complete coherent change; LAWS (ENFORCE ids) or RULES (rule ids) diagnose or repair one law (ADR-028 Decision 18 item 2).
-VERB_ARGUMENTS_mod := LAWS RULES
+VERB_DESCRIPTION_mod := Refactor declared source structure through the shared pipeline and publish the complete coherent change; RULES (rule ids) narrows the run to one concrete owner or declared text rules (ADR-028 Decision 18 item 2).
+VERB_ARGUMENTS_mod := RULES
 
-VERB_DESCRIPTION_check := Locally, converge generation, repairs and formatting to a fixed point; then run the selected validation phase (primary by default). Use check-full for complete validation on demand. CI and commit hooks skip convergence (ADR-037).
+VERB_DESCRIPTION_check := Locally, converge generation, repairs and formatting to a fixed point; then run the selected validation phase (primary by default). Use check-full for complete validation on demand. CI and commit hooks converge nothing and fail on any stale projection or lock, naming the drifting paths (ADR-037, amended 2026-12-20).
 VERB_ARGUMENTS_check := CHECK_PHASE
 
-VERB_DESCRIPTION_check-full := On demand, run the existing check hooks and handler with the complete phase, including the context'"'"'s full gate partition and, outside commit hooks, projection and documentation validation. Local execution first converges generation, repairs and formatting; CI and commit hooks skip convergence.
+VERB_DESCRIPTION_check-full := On demand, run the existing check hooks and handler with the complete phase, including the context'"'"'s full gate partition, projection validation and, outside commit hooks, documentation validation. Local execution first converges generation, repairs and formatting; CI and commit hooks converge nothing.
 VERB_ARGUMENTS_check-full :=
+
+VERB_DESCRIPTION_gen := Regenerate managed files and lazy package exports after source changes. Run make lints next.
+VERB_ARGUMENTS_gen :=
 
 VERB_DESCRIPTION_lints := Read-only fast format, lint and type check of this repository (Ruff format check, Ruff lint and Pyrefly) without convergence, generation or tests.
 VERB_ARGUMENTS_lints :=
@@ -881,6 +879,9 @@ VERB_ARGUMENTS_tests-full :=
 
 VERB_DESCRIPTION_tests-harness := Run only harness gate tests with the harness that provides their inputs. Keep the persistent Testmon selection. Set MARKER to restrict the run to one harness gate.
 VERB_ARGUMENTS_tests-harness := MARKER
+
+VERB_DESCRIPTION_verify-attestation := Prove one tree, repository and commit from signed gate receipt documents before any gate runs. Set TREE and COMMIT to the proved revision, DOCUMENTS to space-separated signed document files and optionally ALLOWED_SIGNERS; an unproven tree fails.
+VERB_ARGUMENTS_verify-attestation := TREE COMMIT DOCUMENTS ALLOWED_SIGNERS
 
 VERB_DESCRIPTION_help := Discover the declared public interface without effects.
 VERB_ARGUMENTS_help :=
@@ -919,7 +920,7 @@ help: _builtin-help
 else
 help: _builtin_require_workspace
 endif
-PROFILE_VERBS_ACTIVATED := mod check check-full lints tests tests-full tests-harness build release-plan release-version release-tag release-build release-publish
+PROFILE_VERBS_ACTIVATED := mod check check-full gen lints tests tests-full tests-harness verify-attestation build release-plan release-version release-tag release-build release-publish
 PROFILE_VERBS_HOOKED := $(foreach v,$(PROFILE_VERBS_ACTIVATED),$(if $(filter pre-$(v) _custom-$(v) post-$(v),$(CUSTOM_DECLARED_TARGETS)),$(v)))
 PROFILE_VERBS_DIRECT := $(filter-out $(PROFILE_VERBS_HOOKED),$(PROFILE_VERBS_ACTIVATED))
 
@@ -976,7 +977,7 @@ _setup_provision: _bootstrap_setup_tools
 
 else
 _provision-setup: _builtin_require_workspace
-	+@"$(SELF_MAKE_EXECUTABLE)" --no-print-directory -C "$(RUNTIME_ROOT)" -f "$(RUNTIME_ROOT)/Makefile" setup
+	+@"$(SELF_MAKE_EXECUTABLE)" --no-print-directory -C "$(RUNTIME_ROOT)" -f "$(RUNTIME_ROOT)/Makefile" FLEXT_INVOKING_CHECKOUT="$(PROJECT_ROOT)" setup
 	@$(if $(IN_CI),:,$(DIRENV) allow "$(PROJECT_ROOT)")
 endif
 
@@ -1051,6 +1052,7 @@ _setup_activated:
 	esac
 ifneq ($(CI),Y)
 	@$(PROJECT_FLEXT_INFRA) workspace install-hooks --repository-root "$(PROJECT_ROOT)"
+	@$(PROJECT_FLEXT_INFRA) workspace publish-shell-activation --repository-root "$(PROJECT_ROOT)"
 endif
 
 _builtin-help:
@@ -1074,6 +1076,7 @@ _builtin-help:
 #       ref contains, fails loud and is never touched: no work is discarded and
 #       a branch keeps its commits. No recursion; nested gitlinks belong to
 #       their own setup. Git fetches a recorded commit absent from the clone.
+#       Checkout refuses to overwrite ignored files that collide with the gitlink.
 # Free: no
 # End SECTION: submodule setup
 # Why: a no-op setup costs a constant number of Git processes: one read of
@@ -1108,21 +1111,45 @@ _builtin_setup_submodules:
 		esac; \
 	done; \
 	IFS=' '; \
+	kept=""; \
 	for path in $${moved}; do \
 		member="$${root}/$${path}"; \
-		if [ -n "$$(git -C "$${member}" status --porcelain)" ]; then \
+		if [ -n "$${FLEXT_INVOKING_CHECKOUT:-}" ] && [ "$${member}" -ef "$${FLEXT_INVOKING_CHECKOUT}" ]; then \
+			continue; \
+		fi; \
+		if [ -f "$${root}/.git" ]; then \
+			printf 'note: linked lane keeps its member WIP; not advancing it: %s\n' "$${path}" >&2; \
+			continue; \
+		fi; \
+		if git -C "$${member}" rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then \
+			printf 'note: governed member keeps an in-progress merge; not advancing it: %s\n' "$${path}" >&2; \
+			continue; \
+		fi; \
+		kept="$${kept} $${path}"; \
+		member_state=$$(git -C "$${member}" status --porcelain --untracked-files=all); \
+		if [ -n "$${member_state}" ]; then \
 			printf 'ERROR: governed member has local changes; commit them or move it to its recorded gitlink yourself: %s\n' "$${path}" >&2; exit 2; \
 		fi; \
 		if ! git -C "$${member}" symbolic-ref -q HEAD >/dev/null && [ -z "$$(git -C "$${member}" for-each-ref --count=1 --contains HEAD)" ]; then \
 			printf 'ERROR: governed member HEAD is on no ref; preserve it on a branch first: %s\n' "$${path}" >&2; exit 2; \
 		fi; \
 	done; \
-	if [ -n "$${moved}" ]; then \
-		set -- $${moved}; \
-		GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "$$(( ($$# + 1 - 1) / 1 * 120 ))s" \
-			git --literal-pathspecs -C "$${root}" \
-			submodule update --checkout --jobs "1" -- "$$@"; \
-	fi; \
+	for path in $${kept}; do \
+		member="$${root}/$${path}"; \
+		target=$$(git -C "$${root}" rev-parse --verify ":$${path}"); \
+		if ! git -C "$${member}" cat-file -e "$${target}^{commit}" 2>/dev/null; then \
+			branch=$$(git -C "$${member}" symbolic-ref --quiet --short HEAD || :); \
+			remote=$$(git -C "$${member}" config --default origin --get "branch.$${branch:-HEAD}.remote"); \
+			GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "120s" \
+				git -C "$${member}" fetch --no-recurse-submodules -- "$${remote}"; \
+			if ! git -C "$${member}" cat-file -e "$${target}^{commit}" 2>/dev/null; then \
+				GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "120s" \
+					git -C "$${member}" fetch --no-recurse-submodules -- "$${remote}" "$${target}"; \
+			fi; \
+		fi; \
+		GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "120s" \
+			git -C "$${member}" checkout --quiet --detach --no-recurse-submodules --no-overwrite-ignore "$${target}"; \
+	done; \
 	if [ -z "$${absent}" ]; then exit 0; fi; \
 	set -- $${absent}; \
 	clone_waves=$$(( ($$# + 1 - 1) / 1 )); \
@@ -1168,9 +1195,8 @@ _builtin_require_environment: _builtin_require_interpreter
 #   2. the acquired Mise's own TOML reader (`mise fmt --stdin`, which reads no
 #      lock) classifies uv.lock and each governed mise.lock, and an invalid lock
 #      is deleted so its native writer regenerates it;
-#   3. the root lock converges once natively: `mise lock --upgrade` migrates
-#      the format and completes every entry, and `mise lock --bump` runs only
-#      when the native `[]` preview reports a request change;
+#   3. mise lock --upgrade --bump migrates the format and resolves declared
+#      versions with platform provenance in one invocation;
 #   4. each governed member whose Mise manifest is byte-identical to the root's
 #      receives that exact lock, so one resolution serves the fleet; a member
 #      with a different manifest resolves natively on its own and is reported;
@@ -1180,11 +1206,17 @@ _builtin_require_environment: _builtin_require_interpreter
 # runtime environment <RUNTIME_ROOT>/.venv provisioned by the shared frozen
 # installation recipe. The lock it reads is
 # the committed uv.lock (a project without one forms it first through the same
-# native writer). Its cooldown
+# native writer). Before admission, the FLEXT framework distributions the lock
+# already carries are re-resolved to their declared tips - uv export names them
+# natively and they are the project's own internal dependencies, exempt from the
+# cooldown - and the runtime is installed from that resolution, so the CLI that
+# owns the next steps is the one this Makefile was generated from and an old
+# lock under a newer Makefile cannot deadlock the upgrade (flext-k905x).
+# Its cooldown
 # admission (ADR-030 release eligibility) asks native uv which requirements
 # the [tool.uv] exclude-newer window refuses, drops each refused
 # [tool.flext.upg]-owned floor or pin and reports every other refusal at
-# once, before any lock is written. Then the
+# once, before the upgrading resolution. Then the
 # native `uv lock --upgrade` runs with that Python once per project: each
 # governed member in .gitmodules order forms its own uv.lock, then this
 # project, whose lock is their composition. flext_infra writes the upg-owned
@@ -1195,8 +1227,13 @@ _builtin_require_environment: _builtin_require_interpreter
 # locks record them without upgrading before the final frozen installation:
 # `make check` never changes a requirement (FLEXT ADR-030 amendment
 # 2026-12-12). The lifecycle generates no other projection.
+# A targeted UV update consumes the committed toolchain just like setup.
+# Only a full upgrade resolves new Mise versions across the workspace.
 .PHONY: _upg_toolchain _upg_lifecycle
 _upg_toolchain: _builtin_require_workspace
+ifneq ($(strip $(UPG_PACKAGES)),)
+	@test -s "$(PROJECT_ROOT)/mise.lock" || { printf 'ERROR: targeted upgrade requires mise.lock; run make upg\n' >&2; exit 2; }
+endif
 	+@set -eu; \
 	$(MISE_STAGED_TRAP) \
 	$(MISE_NETWORK_ADMISSION) \
@@ -1204,36 +1241,74 @@ _upg_toolchain: _builtin_require_workspace
 		*" pre-upg "*) $(SELF_MAKE) pre-upg ;; \
 	esac; \
 	$(MISE_ACQUISITION) \
-	MISE_LOCKFILE=0 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; \
+	if $(if $(strip $(UPG_PACKAGES)),true,false); then \
+		bootstrap_stage=lock-pin; \
+	if MISE_LOCKED=1 $(MISE_ENSURE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; then :; else \
+		printf 'ERROR: mise.lock pins no usable github:jdx/mise release for this tree; run make upg\n' >&2; \
+		exit 2; \
+	fi; \
+	mise_pin="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" tool "github:jdx/mise" --active)"; \
+	if [ -z "$$mise_pin" ]; then \
+		printf 'ERROR: mise.lock pins no active github:jdx/mise release for this tree; run make upg\n' >&2; \
+		exit 2; \
+	fi; \
+	mise_reader="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
+	if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
+	bootstrap_stage=release-verification; \
+	case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
+		"$$mise_pin "*) : ;; \
+		*) printf 'setup: installed Mise %s does not report the locked %s; re-provisioning the pinned release\n' "$$mise_reader" "$$mise_pin"; \
+			MISE_LOCKED=1 $(MISE_INSTALL_WRITE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --force --yes "github:jdx/mise"; \
+			mise_reader="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
+			if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
+			case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
+				"$$mise_pin "*) : ;; \
+				*) printf 'ERROR: installed Mise %s still does not report the locked %s after the locked reinstall\n' "$$mise_reader" "$$mise_pin" >&2; exit 2 ;; \
+			esac ;; \
+	esac; \
+	bootstrap_stage=reader-trust; \
+	$(MISE_WRITE) "$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
+	else \
+		MISE_LOCKFILE=0 $(MISE_ENSURE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; \
 	mise_reader="$$(MISE_LOCKFILE=0 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
 	if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
 	case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
 		"2026.12.1 "*) : ;; \
 		*) printf 'ERROR: the resolved Mise reader %s does not report the declared 2026.12.1; run make upg\n' "$$mise_reader" >&2; exit 2 ;; \
 	esac; \
-	"$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
-	uv_lock="$(RUNTIME_ROOT)/uv.lock"; \
-	$(call TOML_LOCK_PREFLIGHT,$$mise_reader,"$$uv_lock") \
-	$(call MISE_LOCK_CONVERGE,$$mise_reader,"$(PROJECT_ROOT)") \
-	set -f; \
+	$(MISE_WRITE) "$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
+		$(call MISE_LOCK_CONVERGE,$$mise_reader,"$(PROJECT_ROOT)") \
+		set -f; \
 	$(GOVERNED_CHECKOUTS); \
+	resolved=.; \
 	for checkout in $$checkouts; do \
 		case "$$checkout" in .) continue ;; esac; \
 		member="$$root/$$checkout"; \
 		[ -f "$$member/.mise.toml" ] || continue; \
-		if cmp -s "$(PROJECT_ROOT)/.mise.toml" "$$member/.mise.toml"; then \
-			if cmp -s "$(PROJECT_ROOT)/mise.lock" "$$member/mise.lock" 2>/dev/null; then :; else \
+		owner=; \
+		for candidate in $$resolved; do \
+			[ -f "$(PROJECT_ROOT)/$$candidate/mise.lock" ] || continue; \
+			if cmp -s "$(PROJECT_ROOT)/$$candidate/.mise.toml" "$$member/.mise.toml"; then owner="$$candidate"; break; fi; \
+		done; \
+		if [ -n "$$owner" ]; then \
+			lock_source="$(PROJECT_ROOT)/$$owner/mise.lock"; \
+			if ! cmp -s "$$lock_source" "$$member/mise.lock"; then \
 				publish="$$member/.mise.lock.publish.$$$$"; \
-				cp "$(PROJECT_ROOT)/mise.lock" "$$publish"; \
+				cp "$$lock_source" "$$publish"; \
 				mv -f "$$publish" "$$member/mise.lock"; \
-				printf 'upg: %s: published the root Mise lock (identical manifest)\n' "$$member"; \
+				printf 'upg: %s: published Mise lock from %s (identical manifest)\n' "$$member" "$$owner"; \
 			fi; \
 		else \
-			printf 'upg: %s: manifest differs from the root; resolving natively\n' "$$member"; \
+			printf 'upg: %s: resolving distinct Mise manifest\n' "$$member"; \
+			$(MISE_WRITE) "$$mise_reader" trust "$$member/.mise.toml"; \
 			$(call MISE_LOCK_CONVERGE,$$mise_reader,"$$member") \
+			resolved="$$resolved $$checkout"; \
 		fi; \
 	done; \
 	set +f; \
+	fi; \
+	uv_lock="$(RUNTIME_ROOT)/uv.lock"; \
+	$(call TOML_LOCK_PREFLIGHT,$$mise_reader,"$$uv_lock") \
 	$(MISE_INSTALL) \
 	printf 'upg: locks classified, Mise locks current, locked toolchain provisioned\n'
 
@@ -1259,6 +1334,12 @@ _upg_lifecycle: _builtin_setup_submodules
 	done; \
 	set +f; \
 	[ -f "$(RUNTIME_ROOT)/uv.lock" ] || $(UV) lock --project "$(RUNTIME_ROOT)" --python "$$desired_python" --no-python-downloads; \
+	uv_export="$$($(UV) export --frozen --project "$(RUNTIME_ROOT)" --format requirements-txt --no-hashes --no-emit-project)"; \
+	upgrade_args=""; \
+	for package in $$(printf '%s\n' "$$uv_export" | awk '/^flext-/{sub(/[^A-Za-z0-9._-].*/, ""); print}' | sort -u); do \
+		upgrade_args="$$upgrade_args --upgrade-package $$package"; \
+	done; \
+	$(UV) lock $$upgrade_args --project "$(RUNTIME_ROOT)" --python "$$desired_python" --no-python-downloads; \
 	$(INSTALL_RUNTIME_RECIPE); \
 	PATH="$$(dirname "$$mise_bin"):$$PATH" $(PROJECT_FLEXT_INFRA) deps cooldown-admission --repository-root "$(RUNTIME_ROOT)"; \
 	$(MISE_NETWORK_ADMISSION) \
@@ -1413,16 +1494,15 @@ _builtin_gen_all: _builtin_require_interpreter
 	fi; \
 	$(if $(IN_CI),:,$(PROJECT_FLEXT_INFRA) workspace authorize-environments --repository-root "$(PROJECT_ROOT)")
 
-# Structural rewrites run one theme at a time (ADR-028 Decision 18 item 2):
-# LAWS selects ENFORCE law ids. One RULES id selects a concrete owner; multiple
-# RULES ids select the rule catalog. An unselected run uses the active catalog.
+# Structural rewrites run one focus at a time (ADR-028 Decision 18 item 2):
+# one RULES id selects a concrete owner; multiple RULES ids select declared
+# text rules. CONSUMER_ROOTS adds read-only checkouts.
 _builtin_mod_apply: _builtin_require_environment
-	@set -eu; \
-	selection=""; \
-	for law in $(strip $(LAWS)); do selection="$$selection --laws $$law"; done; \
+	@set -efu; set --; \
 	rule_flag="$(if $(word 2,$(RULES)),--rule-ids,--rule)"; \
-	for rule in $(strip $(RULES)); do selection="$$selection $$rule_flag $$rule"; done; \
-	$(if $(MOD_PROFILE),FLEXT_INFRA_PROFILE=$(MOD_PROFILE) ,)FLEXT_INFRA_PROFILE_OUTPUT="$(PROJECT_ROOT)/.reports/refactor/mod.pstats" $(PROJECT_FLEXT_INFRA) refactor mod --repository-root "$(PROJECT_ROOT)"$$selection
+	for rule in $${RULES:-}; do set -- "$$@" "$$rule_flag" "$$rule"; done; \
+	for root in $${CONSUMER_ROOTS:-}; do set -- "$$@" --consumer-roots "$$root"; done; \
+	$(if $(MOD_PROFILE),FLEXT_INFRA_PROFILE=$(MOD_PROFILE) ,)FLEXT_INFRA_PROFILE_OUTPUT="$(PROJECT_ROOT)/.reports/refactor/mod.pstats" $(PROJECT_FLEXT_INFRA) refactor mod --repository-root "$(PROJECT_ROOT)" "$$@"
 
 # Public operations invoke only their own canonical implementation.
 _builtin-build: _builtin_build_artifacts
@@ -1433,6 +1513,8 @@ _builtin-check: _builtin_check_all
 _builtin-check-full:
 	+@$(SELF_MAKE) _activated-check CHECK_PHASE=complete
 
+_builtin-gen: _builtin_gen_all
+
 _builtin-lints: _builtin_require_environment
 	@$(PROJECT_FLEXT_INFRA) check run --repository-root "$(PROJECT_ROOT)" --gate-set check --scope self --gates format,lint,pyrefly
 
@@ -1440,6 +1522,22 @@ _builtin-tests: _builtin_tests_all
 _builtin-tests-full: _builtin_tests_full_all
 _builtin-tests-harness: _builtin_tests_harness_all
 _builtin-clean: _builtin_clean_generated
+_builtin-verify-attestation: _builtin_verify_attestation_all
+
+# Signed gate receipts prove one tree before any gate runs: TREE and COMMIT
+# name the proved revision, DOCUMENTS lists the signed receipt files and
+# ALLOWED_SIGNERS overrides the native Git setting. An unproven tree fails.
+_builtin_verify_attestation_all: _builtin_require_environment
+	@$(if $(value TREE),,$(error TREE names the tree to prove))
+	@$(if $(value COMMIT),,$(error COMMIT names the commit to prove))
+	@$(if $(value DOCUMENTS),,$(error DOCUMENTS lists the signed receipt documents))
+	@set --; for document in $(DOCUMENTS); do set -- "$$@" --documents "$$document"; done; \
+	$(PROJECT_FLEXT_INFRA) workspace verify-attestation \
+		--repository-root "$(PROJECT_ROOT)" \
+		--tree "$(TREE)" \
+		--commit "$(COMMIT)" \
+		"$$@" \
+		$(if $(ALLOWED_SIGNERS),--allowed-signers "$(ALLOWED_SIGNERS)")
 _builtin-mod: _builtin_mod_apply
 # The repository's release capability elects these product operations.
 # Operator values cross the shell boundary as environment data.

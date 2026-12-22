@@ -97,13 +97,6 @@ jobs:
       - name: Build site
         run: make build
 
-      # One check per run, on the tree the site was built from. The primary
-      # phase is the only checker phase CI runs; the complete phase is the
-      # operator-reserved on-demand local form and is never a CI step
-      # (operator 2026-12-01).
-      - name: make check (blocking)
-        run: make check
-
       # The site artifact exists only to feed deploy on main; an integration
       # push proves the build and uploads nothing.
       - name: Upload site artifact

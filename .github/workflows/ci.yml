@@ -241,7 +241,6 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: |
-            .pyrefly_cache
             .testmondata
             .testmondata-config
           key: ${{ runner.os }}-${{ runner.arch }}-3.13-analysis-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}-${{ inputs.ref || github.sha }}
@@ -264,7 +263,7 @@ jobs:
         run: |
           if [ -f "${TESTMON_DATABASE}" ] && ! python3 -I -c 'import sqlite3, sys; sys.exit(sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True).execute("PRAGMA quick_check").fetchone()[0] != "ok")' "${TESTMON_DATABASE}"; then
             echo "::warning::Restored analysis cache is corrupt; this run starts cold"
-            rm -rf .pyrefly_cache .testmondata .testmondata-config
+            rm -rf .testmondata .testmondata-config
           fi
 
       # Setup obtains any remaining declared members after authentication,
@@ -325,6 +324,9 @@ jobs:
             .reports/codegen-plan.json
             .reports/codegen-publication.json
             .reports/codegen-publication/**/*.json
+            # The blocking collection receipt: its warning categories are the
+            # cause when the incremental selection is refused.
+            .reports/tests/**/testmon-selection.events.diagnostics.json
             .reports/setup-operations/*.json
           include-hidden-files: true
           if-no-files-found: error
@@ -420,7 +422,6 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: |
-            .pyrefly_cache
             .testmondata
             .testmondata-config
           key: ${{ steps.analysis-cache.outputs.cache-primary-key }}
