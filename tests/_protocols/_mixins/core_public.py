@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 from flext_tests import FlextTestsProtocols
@@ -51,6 +51,38 @@ class TestsFlextProtocolsMixinsCorePublic:
         """Structural data contract projected from the owning model."""
 
         handled: MutableSequence[str]
+
+    @runtime_checkable
+    class ConfigSection(FlextTestsProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def approved(self) -> date:
+            """Structural member projected from the owning model."""
+            ...
+
+    @runtime_checkable
+    class ConfigSections(FlextTestsProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def nibo_base(self) -> TestsFlextProtocolsMixinsCorePublic.ConfigSection:
+            """Structural member projected from the owning model."""
+            ...
+
+    @runtime_checkable
+    class ConfigDomain(FlextTestsProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def reply(self) -> str:
+            """Structural member projected from the owning model."""
+            ...
+
+        @property
+        def layouts(self) -> TestsFlextProtocolsMixinsCorePublic.ConfigSections:
+            """Structural member projected from the owning model."""
+            ...
 
     @runtime_checkable
     class BinaryContract(FlextTestsProtocols.BaseModel, Protocol):
