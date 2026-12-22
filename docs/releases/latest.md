@@ -1,8 +1,8 @@
-# Release v0.12.12
+# Release v0.12.13
 
 ## Scope
 
-- Release version: 0.12.12
+- Release version: 0.12.13
 - Projects packaged: 2
 
 ## Projects impacted
@@ -12,6 +12,8 @@
 
 ## Pull requests since last release
 
+- feat(config): read native TOML and derive sections from the config directory (#917)
+- chore(release): v0.12.12 (#913)
 - docs: converge documentation projections and document exported singletons
   (flext-c5uhy) (#914)
 - docs: alinhar docs autorais aos verbos make atuais (#912)
