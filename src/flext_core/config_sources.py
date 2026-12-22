@@ -1,4 +1,4 @@
-"""Strict YAML config sources for the Flext config/settings layer.
+"""Strict YAML and TOML config sources for the Flext config/settings layer.
 
 Public home of ``FlextStrictYamlConfigSource`` (ADR-018: root-facade exports of
 private root modules must follow the module suffix contract; a source class
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from collections.abc import Callable, Mapping, Sequence, Sequence as _Sequence
 from functools import lru_cache
 from importlib.resources.abc import Traversable
@@ -30,7 +31,7 @@ from pydantic.config import JsonDict
 from pydantic_settings import BaseSettings, YamlConfigSettingsSource
 from pydantic_settings.sources import ConfigFileSourceType, PathType
 from pydantic_settings.sources.utils import InitState
-from yaml import CSafeLoader, ScalarNode
+from yaml import CSafeLoader, ScalarNode, YAMLError
 from yaml.constructor import ConstructorError, SafeConstructor
 from yaml.resolver import BaseResolver
 
@@ -51,6 +52,8 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
 
     JSON_VALUE_ADAPTER: ClassVar[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
     """Adapter validating every loaded YAML document; built once per process."""
+    TOML_SUFFIX: ClassVar[str] = ".toml"
+    """Suffix selecting the native TOML grammar instead of the YAML one."""
 
     class UniqueKeyLoader(CSafeLoader):
         """libyaml safe loader rejecting duplicate and non-string mapping keys.
@@ -183,6 +186,7 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
         _init_state: InitState | None = None,
         *,
         transform: Callable[[JsonDict], JsonDict] | None = None,
+        sections: Mapping[Path, tuple[str, ...]] | None = None,
     ) -> None:
         """Initialize the YAML source with an optional deep merge and transform hook.
 
@@ -197,9 +201,12 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
             _init_state: Optional pydantic-settings initialization state.
             transform: Optional callable applied to the fully merged YAML data
                 before pydantic validates it.
+            sections: Optional nested section each file feeds; a file without
+                one keeps its document at the root.
 
         """
         self._transform = transform
+        self._sections = sections or {}
         super().__init__(
             settings_cls,
             yaml_file=yaml_file,
@@ -285,17 +292,30 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
 
     @override
     def _read_file(self, file_path: Path | Traversable) -> JsonDict:
-        """Parse one YAML config file exactly once with strict mapping keys.
+        """Parse one config file exactly once with strict mapping keys.
+
+        TOML owns temporal scalars: a native date or time keeps its own type
+        (ADR-005), because a strict model rejects the ISO text of that value.
 
         Returns:
-            The parsed native JSON mapping.
+            The parsed native mapping.
 
         Raises:
             TypeError: If the config YAML root is not a mapping.
+            ValueError: If the document does not follow its encoding or grammar.
+            YAMLError: If the YAML document is malformed or repeats a key.
 
         """
-        text = file_path.read_text(encoding=self.yaml_file_encoding)
-        loaded = json.loads(self.unique_key_json(text))
+        try:
+            text = file_path.read_text(encoding=self.yaml_file_encoding or "utf-8")
+            loaded = (
+                tomllib.loads(text)
+                if file_path.name.endswith(self.TOML_SUFFIX)
+                else json.loads(self.unique_key_json(text))
+            )
+        except (ValueError, YAMLError) as error:
+            error.add_note(f"Configuration source: {file_path}")
+            raise
         if loaded is None:
             return {}
         if not isinstance(loaded, dict):
@@ -309,7 +329,7 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
         files: PathType | Traversable | Sequence[PathType | Traversable] | None,
         deep_merge: bool = False,
     ) -> JsonDict:
-        """Read multiple YAML files with list-aware deep merge.
+        """Read multiple config files with list-aware deep merge.
 
         The upstream ``deep_update`` only recurses into dicts; when two files
         declare the same list key (e.g. ``command_rules``), the second file
@@ -334,6 +354,8 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
             if not file_path.is_file():
                 continue
             updating: JsonDict = dict(self._read_file(file_path))
+            for name in reversed(self._sections.get(raw_path, ())):
+                updating = {name: updating}
             if deep_merge:
                 merged = self.merge_values(merged, updating)
             else:

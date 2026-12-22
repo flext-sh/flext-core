@@ -2,10 +2,10 @@
 
 A thin layer over ``pydantic_settings.BaseSettings`` that depends on **nothing**
 but stdlib + pydantic-settings. Declarative execution parametrization is loaded
-from the declaring package's ``config/`` resource: every ``config/*.yaml`` file is
-auto-discovered and deep-merged (YAML is the authoring format so rules stay
-organized across multiple files). Frozen and static, like constants; a per-class
-singleton exposed at the root as ``config``.
+from the declaring package's ``config/`` resource: every YAML and TOML file at its
+top is auto-discovered and deep-merged, and a file inside a directory named by a
+declared field feeds the section its path names (ADR-005). Frozen and static, like
+constants; a per-class singleton exposed at the root as ``config``.
 
 ``FlextConfig`` is a **sibling** of ``FlextSettings`` — the two never expose each
 other, and neither imports ``constants``/``c`` (constants import *these* as their
@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, override
 from pydantic import ValidationError
 from pydantic_settings import (
     BaseSettings,
+    EnvSettingsSource,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
@@ -46,16 +47,17 @@ import flext_core
 from flext_core._constants import FlextConstantsConfig
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from importlib.metadata import Distribution
 
     from pydantic import JsonValue
 
 
 class FlextConfig(BaseSettings):
-    """Frozen per-class config singleton auto-loaded from ``config/*.yaml``.
+    """Frozen per-class config singleton auto-loaded from ``config/``.
 
     Frozen: attribute mutation raises. Read-only — there is no ``update_global``;
-    use ``fetch_global()``. Subclass per library and drop ``config/*.yaml`` files;
+    use ``fetch_global()``. Subclass per library and drop ``config/`` files;
     no per-domain wiring is required.
     """
 
@@ -68,6 +70,12 @@ class FlextConfig(BaseSettings):
     """Root data trees every FLEXT distribution ships as wheel extra metadata."""
     EXTRA_METADATA_DIR: ClassVar[str] = "extra_metadata"
     """Dist-info directory where the build backend records the root data trees."""
+
+    YAML_SUFFIXES: ClassVar[tuple[str, ...]] = (".yaml", ".yml")
+    """YAML spellings admitted in a config directory, in merge order."""
+
+    ENVIRONMENT_SOURCE: ClassVar[str] = "environment"
+    """Name a failure note gives to values the process environment supplies."""
 
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
         frozen=True,
@@ -219,11 +227,98 @@ class FlextConfig(BaseSettings):
             Every YAML file in one directory, sorted for deterministic merge.
 
         """
-        return sorted(directory.glob("*.yaml")) + sorted(directory.glob("*.yml"))
+        return [
+            path
+            for suffix in cls.YAML_SUFFIXES
+            for path in sorted(directory.glob(f"*{suffix}"))
+        ]
+
+    @classmethod
+    def _directory_files(cls, directory: Path) -> list[Path]:
+        """Return the configuration files directly in one directory.
+
+        Returns:
+            Each admitted format in merge order, sorted within the format.
+
+        """
+        return [
+            *cls._yaml_files_in(directory),
+            *sorted(directory.glob(f"*{FlextConstantsConfig.CONFIG_TOML_SUFFIX}")),
+        ]
+
+    @staticmethod
+    def _refuse_unreadable(error: OSError) -> None:
+        """Propagate a listing failure that a directory walk would discard."""
+        raise error
+
+    @classmethod
+    def _section_files(cls, section: Path) -> list[Path]:
+        """Return every configuration file under one section directory.
+
+        Each directory follows the order of the top one, before its
+        subdirectories. Linked directories are read wherever they point, except a
+        link back to a directory being walked, which would only repeat its files
+        forever.
+
+        Returns:
+            The files in merge order; an absent section directory has none.
+
+        """
+        found: list[Path] = []
+        if not section.is_dir():
+            return found
+        for folder, names, _documents in section.walk(
+            on_error=cls._refuse_unreadable, follow_symlinks=True
+        ):
+            links = {name for name in names if (folder / name).is_symlink()}
+            walked = (
+                {path.resolve() for path in (folder, *folder.parents)}
+                if links
+                else set[Path]()
+            )
+            names[:] = sorted(
+                name
+                for name in names
+                if name not in links or (folder / name).resolve() not in walked
+            )
+            found.extend(cls._directory_files(folder))
+        return found
+
+    @classmethod
+    def _config_files_in(cls, directory: Path) -> list[Path]:
+        """Return one root's YAML, TOML and declared-section files, in merge order.
+
+        A subdirectory is a source only when its name is a declared field; any
+        other one (``config/rules``) holds data that is not configuration.
+
+        Returns:
+            Every configuration file of the directory, sorted per group.
+
+        """
+        sections = (directory / name for name in cls.model_fields)
+        nested = (path for section in sections for path in cls._section_files(section))
+        return [
+            *cls._directory_files(directory),
+            *nested,
+        ]
+
+    @classmethod
+    def config_section_dirs(cls) -> dict[Path, Path]:
+        """Map each directory that may hold a section to its config root.
+
+        Returns:
+            One entry per declared field, in the packaged root and the overlay.
+
+        """
+        return {
+            root / name: root
+            for root in (cls._config_dir(), cls._user_config_dir())
+            for name in cls.model_fields
+        }
 
     @classmethod
     def config_files(cls) -> list[Path]:
-        """Collect packaged ``config/*.yaml`` first, then the operator's overlay files.
+        """Collect the packaged ``config/`` files first, then the operator's overlay.
 
         Later files win on key collision, so operator preferences override the
         packaged defaults while every undeclared key keeps shipping its default.
@@ -234,12 +329,12 @@ class FlextConfig(BaseSettings):
         Raises:
             FileNotFoundError: If a declared config directory or declared config
                 file does not exist.
-            ValueError: If a declared config filename is not a bare ``.yaml`` or
-                ``.yml`` name.
+            ValueError: If a declared config filename is not a bare ``.yaml``,
+                ``.yml`` or ``.toml`` name.
 
         """
         config_dir = cls._config_dir()
-        user_files = cls._yaml_files_in(cls._user_config_dir())
+        user_files = cls._config_files_in(cls._user_config_dir())
         if not config_dir.is_dir():
             if cls.CONFIG_FILENAMES:
                 msg = f"declared config directory does not exist: {config_dir}"
@@ -250,7 +345,8 @@ class FlextConfig(BaseSettings):
                 filename
                 for filename in cls.CONFIG_FILENAMES
                 if Path(filename).name != filename
-                or Path(filename).suffix not in {".yaml", ".yml"}
+                or Path(filename).suffix
+                not in {*cls.YAML_SUFFIXES, FlextConstantsConfig.CONFIG_TOML_SUFFIX}
             )
             if invalid:
                 msg = "invalid declared config filenames: " + ", ".join(invalid)
@@ -261,7 +357,7 @@ class FlextConfig(BaseSettings):
                 msg = "declared config files do not exist: " + ", ".join(missing)
                 raise FileNotFoundError(msg)
             return files + user_files
-        return cls._yaml_files_in(config_dir) + user_files
+        return cls._config_files_in(config_dir) + user_files
 
     @classmethod
     def _transform_loaded_yaml(
@@ -301,6 +397,31 @@ class FlextConfig(BaseSettings):
         return list(reversed(dict.fromkeys(reversed(paths))))
 
     @classmethod
+    def _source_sections(cls) -> dict[Path, tuple[str, ...]]:
+        """Map every source file to the nested section its path names.
+
+        Each owner resolves its roots once, and only its own declared fields name
+        a section, so an inherited package keeps feeding the sections it declares.
+
+        Returns:
+            The ordered source files; an empty section means the file feeds the
+            root through its explicit envelope.
+
+        """
+        roots = {
+            top: root
+            for owner in cls.__mro__
+            if issubclass(owner, FlextConfig)
+            for top, root in owner.config_section_dirs().items()
+        }
+        sections: dict[Path, tuple[str, ...]] = {}
+        for path in cls._config_source_files():
+            root = next((roots[top] for top in path.parents if top in roots), None)
+            parts = path.relative_to(root).with_suffix("").parts if root else ()
+            sections[path] = tuple(part.replace("-", "_") for part in parts)
+        return sections
+
+    @classmethod
     @override
     def settings_customise_sources(
         cls,
@@ -310,13 +431,14 @@ class FlextConfig(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Env + every ``config/*.yaml`` deep-merged; no dotenv/secret sources.
+        """Env + every ``config/`` file deep-merged; no dotenv/secret sources.
 
         Returns:
             The resulting ``tuple[PydanticBaseSettingsSource, ...]``.
 
         """
         _ = (dotenv_settings, file_secret_settings)
+        sections = cls._source_sections()
         return (
             init_settings,
             env_settings,
@@ -324,11 +446,87 @@ class FlextConfig(BaseSettings):
             # before settings construction; consumers never add local parsers.
             flext_core.FlextStrictYamlConfigSource(
                 settings_cls,
-                yaml_file=cls._config_source_files(),
+                yaml_file=list(sections),
                 deep_merge=True,
                 transform=cls._transform_loaded_yaml,
+                sections=sections,
             ),
         )
+
+    @classmethod
+    def _suppliers(
+        cls,
+        documents: Sequence[tuple[str, JsonValue]],
+        location: tuple[int | str, ...],
+    ) -> list[str]:
+        """Replay the source merge along one location to find who supplies it.
+
+        Mappings of successive documents combine, and so do lists of files; any
+        other value replaces what earlier documents declared.
+
+        Returns:
+            The names still supplying the deepest declared step.
+
+        """
+        held = list(documents)
+        for step in location:
+            if isinstance(step, int):
+                values = [
+                    (name, item)
+                    for name, value in held
+                    if isinstance(value, list)
+                    for item in value
+                ][step : step + 1]
+            else:
+                values = [
+                    (name, value[step])
+                    for name, value in held
+                    if isinstance(value, dict) and step in value
+                ]
+            if not values:
+                break
+            name, last = values[-1]
+            combined = (
+                dict
+                if isinstance(last, dict)
+                else list
+                if isinstance(last, list) and name != cls.ENVIRONMENT_SOURCE
+                else ()
+            )
+            held = values[-1:]
+            for entry in reversed(values[:-1]):
+                if not isinstance(entry[1], combined):
+                    break
+                held.insert(0, entry)
+        return [name for name, _ in held]
+
+    @classmethod
+    def _rejected_sources(cls, error: ValidationError) -> list[str]:
+        """Name the sources that supply the rejected values, never the values.
+
+        Returns:
+            The files or the environment each failure comes from, once each.
+
+        """
+        sections = cls._source_sections()
+        documents: list[tuple[str, JsonValue]] = [
+            (
+                str(path),
+                flext_core.FlextStrictYamlConfigSource(
+                    cls, yaml_file=path, sections=sections
+                ).yaml_data,
+            )
+            for path in sections
+        ]
+        environment = EnvSettingsSource(cls)()
+        if environment:
+            documents.append((cls.ENVIRONMENT_SOURCE, environment))
+        rejected = (
+            name
+            for detail in error.errors()
+            for name in cls._suppliers(documents, detail["loc"])
+        )
+        return list(dict.fromkeys(rejected))
 
     @classmethod
     def _load_sources(cls) -> Self:
@@ -344,7 +542,10 @@ class FlextConfig(BaseSettings):
         try:
             return cls()
         except ValidationError as error:
-            sources = ", ".join(str(path) for path in cls._config_source_files())
+            if getattr(error, "__notes__", None):
+                # A document that failed to parse already names its own file.
+                raise
+            sources = ", ".join(cls._rejected_sources(error))
             error.add_note(
                 f"Configuration owner: {inspect.getfile(cls)}; sources: {sources}"
             )

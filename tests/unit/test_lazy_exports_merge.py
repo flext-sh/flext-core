@@ -26,6 +26,7 @@ class TestsFlextCoreLazyExportsMerge:
     """Behavior contract for normalization and resolution."""
 
     @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_literal", "accepted"),
         [
