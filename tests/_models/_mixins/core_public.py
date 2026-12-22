@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, ClassVar, Self
 
 from flext_core import m, t
@@ -25,6 +25,22 @@ class TestsFlextModelsCorePublic:
         """Owned effects recorded by an actual capability-based test handler."""
 
         handled: MutableSequence[str] = m.Field(default_factory=list)
+
+    class ConfigSection(m.ContractModel):
+        """Strict config section whose date admits no text."""
+
+        approved: date
+
+    class ConfigSections(m.ContractModel):
+        """Config section fed by a nested directory."""
+
+        nibo_base: TestsFlextModelsCorePublic.ConfigSection
+
+    class ConfigDomain(m.ContractModel):
+        """Config root section fed by an envelope file and by its own directory."""
+
+        reply: str
+        layouts: TestsFlextModelsCorePublic.ConfigSections
 
     class BinaryContract(m.ContractModel):
         """Binary contract exercising the public JSON persistence boundary."""

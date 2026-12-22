@@ -148,6 +148,7 @@ class TestsFlextLoggingStages:
         return observe
 
     @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_closed_async_stream_preserves_native_failure() -> None:
         """A failed sink terminates without logging back into its own writer."""
         consumer = (
@@ -169,6 +170,7 @@ class TestsFlextLoggingStages:
         tm.that(executed.stderr, has="ValueError: I/O operation on closed file")
 
     @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_async_emission_drains_before_reconfiguration_and_process_exit() -> None:
         """Accepted public events reach the native stream before shutdown."""
         events = (
