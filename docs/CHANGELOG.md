@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.13 - 2026-12-22
+
+- Release tag: `v0.12.13`
+
+Full notes: `docs/releases/v0.12.13.md`
+
 ## 0.12.12 - 2026-12-19
 
 - Release tag: `v0.12.12`
