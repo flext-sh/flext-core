@@ -11,6 +11,12 @@ name: Release plan
 # request. It owns `edited`: a title edit re-runs only this guard and never
 # cancels CI, whose workflow does not listen to edits.
 "on":
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Release commit to validate against its open pull request.
+        required: true
+        type: string
   pull_request:
     branches:
       - main
@@ -20,7 +26,7 @@ name: Release plan
 
 # Why: a newer title or head supersedes the pending decision of the same PR.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -32,12 +38,19 @@ jobs:
     name: release-plan
     permissions:
       contents: read
-    if: ${{ github.event.pull_request.draft == false }}
+      pull-requests: read
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
+      - name: Verify release dispatch commit
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: .
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: test "$EXPECTED_SHA" = "$GITHUB_SHA"
       - name: Checkout
         uses: actions/checkout@v7
         with:
