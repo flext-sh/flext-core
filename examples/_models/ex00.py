@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated
 
-import flext_core
-from examples import _models
-from flext_core import c, m, t
+from examples import c, r, t
+from examples._models import ExamplesFlextModelsErrors
+from flext_core import m
 
 if TYPE_CHECKING:
-    from flext_core import p
+    from examples import p
 
 
 class ExamplesFlextModelsEx00:
@@ -36,9 +36,9 @@ class ExamplesFlextModelsEx00:
 
             """
             if self.status == c.Status.ACTIVE:
-                return flext_core.r[bool].fail("Already active")
+                return r[bool].fail("Already active")
             self.status = c.Status.ACTIVE
-            return flext_core.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
     class UserInput(m.Value):
         """Raw user input model."""
@@ -61,12 +61,12 @@ class ExamplesFlextModelsEx00:
             """
             if not isinstance(value, str):
                 raise TypeError(
-                    _models.ExamplesFlextModelsErrors.ErrorMessages.EXPECTED_TEXT_INPUT
+                    ExamplesFlextModelsErrors.ErrorMessages.EXPECTED_TEXT_INPUT
                 )
             normalized = value.strip()
             if not normalized:
                 raise ValueError(
-                    _models.ExamplesFlextModelsErrors.ErrorMessages.TEXT_INPUT_CANNOT_BE_EMPTY
+                    ExamplesFlextModelsErrors.ErrorMessages.TEXT_INPUT_CANNOT_BE_EMPTY
                 )
             return normalized
 

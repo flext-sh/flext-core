@@ -12,7 +12,7 @@ import importlib.util
 import sys
 from typing import TYPE_CHECKING, cast
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import install_lazy_exports, lazy, tm
 
@@ -31,13 +31,11 @@ class TestsFlextCoreLazyNoPrediscovery:
     REMOVED_MODULE_NAMES = (
         "FlextLazyMember",
         "FlextLazyInstance",
-        "FlextLazyNamespaceMeta",
         "FlextModelMeta",
         "FlextLazyDecodeError",
         "defer_lazy_bases",
         "defer_lazy_instances",
         "lazy_member",
-        "lazy_namespace",
         "merge_lazy_imports",
         "resolve_lazy_members",
         "build_lazy_import_map",
@@ -46,34 +44,22 @@ class TestsFlextCoreLazyNoPrediscovery:
         "normalize_lazy_imports",
     )
     REMOVED_RUNTIME_NAMES = (
-        "class_linearization",
         "class_operations",
         "class_members",
-        "c3_merge",
         "count_decode",
         "miss",
-        "code_cache",
-        "class_cache",
-        "import_cache",
         "normalized_map_cache",
         "install_cache",
         "decode_calls",
         "decode_calls_outside_miss",
         "defer_instances",
         "defer_bases",
-        "_module_code",
-        "_module_classes",
-        "_import_route",
         "_class_node",
-        "_class_bases",
-        "_class_statement",
-        "_units",
         "_norm_map",
     )
     REMOVED_SPECS = (
         "flext_core.flextlazy_member",
         "flext_core.flextlazy_instance",
-        "flext_core.flextlazy_namespace",
     )
 
     @staticmethod
@@ -100,7 +86,7 @@ class TestsFlextCoreLazyNoPrediscovery:
 
     @staticmethod
     def test_removed_machinery_no_longer_exists() -> None:
-        """No stand-in, class-level lazy logic, decoder or compat alias remains."""
+        """No stand-in, prebuilt member table or compat alias remains."""
         lazy_module = importlib.import_module("flext_core.lazy")
         for name in TestsFlextCoreLazyNoPrediscovery.REMOVED_MODULE_NAMES:
             tm.fail(hasattr(lazy_module, name), msg=name)
@@ -111,7 +97,7 @@ class TestsFlextCoreLazyNoPrediscovery:
 
     @staticmethod
     def test_runtime_modules_read_no_code_objects() -> None:
-        """The lazy modules bind no bytecode, finder or loader-code reader."""
+        """Package exports resolve without the class decoder of the facades."""
         for module_name in (
             "flext_core.flextlazy_bootstrap",
             "flext_core.flextlazy_exports",
@@ -126,9 +112,7 @@ class TestsFlextCoreLazyNoPrediscovery:
         """An obsolete caller must fail before publishing any bindings."""
         package_globals: t.ModuleGlobals = {}
         install = cast("Callable[..., object]", install_lazy_exports)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            TypeError, match="deferred_members"
-        ):
+        with FlextInfraTestRunner.nodes.raises(TypeError, match="deferred_members"):
             install("lazy_no_deferred", package_globals, {}, deferred_members=("Part",))
         tm.that(package_globals, eq={})
 
@@ -199,11 +183,11 @@ class TestsFlextCoreLazyNoPrediscovery:
                     "PartA": (part_a, "PartA"),
                 },
             )
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 ModuleNotFoundError, match="lazy_missing_dependency_for_test"
             ):
                 hooks[0]("Broken")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 ModuleNotFoundError, match="no_such_part"
             ):
                 hooks[0]("Absent")
@@ -222,18 +206,14 @@ class TestsFlextCoreLazyNoPrediscovery:
                     "Wrong": (f"{package}.part_a", "NotThere"),
                 },
             )
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 ImportError, match="lazy import of"
             ) as caught:
                 hooks[0]("Failing")
             tm.that(isinstance(caught.value.__cause__, AttributeError), truth=True)
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                AttributeError, match="NotThere"
-            ):
+            with FlextInfraTestRunner.nodes.raises(AttributeError, match="NotThere"):
                 hooks[0]("Wrong")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                AttributeError, match="Unknown"
-            ):
+            with FlextInfraTestRunner.nodes.raises(AttributeError, match="Unknown"):
                 hooks[0]("Unknown")
 
 

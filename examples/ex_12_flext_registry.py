@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import override
 
-from examples.ex_12_registry_plugins import ExamplesFlextRegistryPlugins
+from examples import ExamplesFlextRegistryPlugins
 
 
 class ExamplesFlextRegistryDsl(ExamplesFlextRegistryPlugins):

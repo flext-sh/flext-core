@@ -43,3 +43,8 @@ class TestsFlextModelsExceptionParamsSupport:
         c.ContextScope.OPERATION,
         "attribute-access",
     )
+
+
+__all__: list[str] = [
+    "TestsFlextModelsExceptionParamsSupport",
+]

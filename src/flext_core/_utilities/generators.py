@@ -18,14 +18,11 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-import flext_core
-from flext_core import c, t
+from flext_core import FlextSettings, c, m, p, t
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import tzinfo
-
-    from flext_core import p
 
 
 class FlextUtilitiesGenerators:
@@ -142,7 +139,7 @@ class FlextUtilitiesGenerators:
             The resulting ``str``.
 
         """
-        resolved_options = options or flext_core.m.GenerateOptions()
+        resolved_options = options or m.GenerateOptions()
         _prefix_resolved, actual_prefix = FlextUtilitiesGenerators._determine_prefix(
             kind,
             resolved_options.prefix,
@@ -259,7 +256,7 @@ class FlextUtilitiesGenerators:
 
         """
         return FlextUtilitiesGenerators._resolve_timezone(
-            flext_core.FlextSettings.fetch_global().timezone,
+            FlextSettings.fetch_global().timezone,
         )
 
     @staticmethod

@@ -15,8 +15,7 @@ from functools import cache
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import p
+from flext_core import c, p
 
 if TYPE_CHECKING:
     from typing import TypeIs
@@ -33,11 +32,11 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
         cls,
     ) -> Mapping[str, Callable[[p.ProtocolGuardInput], bool]]:
         return MappingProxyType({
-            flext_core.c.Directory.CONFIG.value: lambda v: isinstance(
+            c.Directory.CONFIG.value: lambda v: isinstance(
                 v,
                 p.Settings,
             ),
-            flext_core.c.FIELD_CONTEXT: lambda v: isinstance(v, p.Context),
+            c.FIELD_CONTEXT: lambda v: isinstance(v, p.Context),
             "container": lambda v: isinstance(v, p.Container),
             "command_bus": lambda v: (
                 hasattr(v, "dispatch")
@@ -55,8 +54,8 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
     @cache
     def _get_protocol_type_map(cls) -> Mapping[type, str]:
         return MappingProxyType({
-            p.Settings: flext_core.c.Directory.CONFIG.value,
-            p.Context: flext_core.c.FIELD_CONTEXT,
+            p.Settings: c.Directory.CONFIG.value,
+            p.Context: c.FIELD_CONTEXT,
             p.Container: "container",
             p.Dispatcher: "command_bus",
             p.Handler: "handler",
@@ -93,12 +92,12 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
 
     @classmethod
     def _check_protocol(cls, value: p.ProtocolGuardInput, name: str) -> bool:
-        if name == flext_core.c.FIELD_CONTEXT:
+        if name == c.FIELD_CONTEXT:
             return cls.context(value)
         matched = False
         try:
             matched = cls._get_protocol_specs()[name](value)
-        except flext_core.c.EXC_ATTR_RUNTIME_TYPE:
+        except c.EXC_ATTR_RUNTIME_TYPE:
             matched = False
         return matched
 

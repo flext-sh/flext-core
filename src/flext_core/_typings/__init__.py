@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from flext_core._typings.lazy import FlextTypesLazy
     from flext_core._typings.pydantic import FlextTypesPydantic, JsonValue
     from flext_core._typings.services import FlextTypesServices
+    from flext_core._typings.settings import FlextTypesSettings
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -27,6 +28,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTypesLazy": ".lazy",
     "FlextTypesPydantic": ".pydantic",
     "FlextTypesServices": ".services",
+    "FlextTypesSettings": ".settings",
     "FlextTypingBase": ".base",
     "FlextTypingConfig": ".config",
     "JsonValue": ".pydantic",
@@ -37,6 +39,7 @@ __all__ = (
     "FlextTypesLazy",
     "FlextTypesPydantic",
     "FlextTypesServices",
+    "FlextTypesSettings",
     "FlextTypingBase",
     "FlextTypingConfig",
     "JsonValue",

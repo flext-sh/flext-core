@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm
 
@@ -64,7 +64,7 @@ class TestsFlextCoreBase:
     def test_base_model_exposes_declared_fields(self) -> None:
         tm.that(set(self.Sample.model_fields), eq={"name", c.Aggregation.COUNT})
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [
             {c.Aggregation.COUNT: 1},
@@ -76,7 +76,7 @@ class TestsFlextCoreBase:
         self,
         payload: t.JsonMapping,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.Sample.model_validate(payload)
 
     def test_value_objects_are_equal_when_all_fields_match(self) -> None:
@@ -85,7 +85,7 @@ class TestsFlextCoreBase:
 
         tm.that(left, eq=right)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("amount", "label"), [(6, "usd"), (5, "eur")]
     )
     def test_value_objects_differ_when_any_field_differs(
@@ -118,12 +118,12 @@ class TestsFlextCoreBase:
 
         tm.rejects_assignment(value, "amount", 3, expected=m.ValidationError)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "amount", [c.ParserBooleanToken.ONE, 1.5]
     )
     def test_value_object_strictly_validates_field_types(
         self,
         amount: str | float,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.SampleValue.model_validate({"amount": amount, "label": "strict"})

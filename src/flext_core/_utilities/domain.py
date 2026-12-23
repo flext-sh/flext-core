@@ -13,8 +13,8 @@ from __future__ import annotations
 from collections.abc import MutableSequence, Sequence
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities, t
+from flext_core import c, m, t
+from flext_core._utilities import FlextUtilitiesGuardsTypeCore
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -52,18 +52,18 @@ class FlextUtilitiesDomain:
             The resulting ``int``.
 
         """
-        if _utilities.FlextUtilitiesGuardsTypeCore.scalar(obj):
+        if FlextUtilitiesGuardsTypeCore.scalar(obj):
             return hash(obj)
-        if isinstance(obj, flext_core.m.FrozenValueModel):
+        if isinstance(obj, m.FrozenValueModel):
             return hash(obj)
-        if isinstance(obj, flext_core.m.EnforcedModel):
+        if isinstance(obj, m.EnforcedModel):
             data = obj.model_dump()
             return hash(tuple(sorted((k, str(v)) for k, v in data.items())))
         if hasattr(obj, "__iter__"):
             return hash(repr(obj))
         try:
             obj_dict = vars(obj)
-        except flext_core.c.EXC_ATTR_TYPE:
+        except c.EXC_ATTR_TYPE:
             obj_dict = None
         if obj_dict is None:
             return hash(repr(obj))
@@ -72,7 +72,7 @@ class FlextUtilitiesDomain:
                 k,
                 v
                 if isinstance(v, (str, int, float, bool, type(None)))
-                else _utilities.FlextUtilitiesGuardsTypeCore.type_name(v),
+                else FlextUtilitiesGuardsTypeCore.type_name(v),
             )
             for k, v in sorted(obj_dict.items())
         ]
@@ -80,7 +80,7 @@ class FlextUtilitiesDomain:
 
     @staticmethod
     def add_domain_event(
-        entity: p.HasDomainEvents[flext_core.m.DomainEvent],
+        entity: p.HasDomainEvents[m.DomainEvent],
         event_type: str,
         data: p.ConfigMap | Mapping[str, t.JsonPayload | None] | None = None,
         aggregate_id: str | None = None,
@@ -96,12 +96,12 @@ class FlextUtilitiesDomain:
 
         """
         if data is None:
-            normalized_data = flext_core.m.ConfigMap(root={})
-        elif isinstance(data, flext_core.m.ConfigMap):
+            normalized_data = m.ConfigMap(root={})
+        elif isinstance(data, m.ConfigMap):
             normalized_data = data
         else:
-            normalized_data = flext_core.m.ConfigMap.model_validate(data)
-        entry = flext_core.m.DomainEvent(
+            normalized_data = m.ConfigMap.model_validate(data)
+        entry = m.DomainEvent(
             event_type=event_type,
             aggregate_id=aggregate_id if aggregate_id is not None else entity.unique_id,
             data=normalized_data,

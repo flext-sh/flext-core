@@ -10,7 +10,8 @@ from collections.abc import Mapping, MutableSequence, Sequence
 from datetime import datetime
 from typing import Annotated, ClassVar, Self
 
-from flext_core import m, t
+from flext_core import m
+from tests import t
 
 
 class TestsFlextModelsCorePublic:

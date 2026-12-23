@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from pydantic import ValidationError
 
 from tests import FlextContainer, FlextSettings, c, m, tm, u
@@ -31,7 +31,7 @@ class TestsFlextCoreUtilitiesSettings:
         FlextContainer.reset_for_testing()
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("debug", "requested", "log_level_explicit", "expected"),
         [
             (True, c.LogLevel.WARNING, True, c.LogLevel.WARNING),
@@ -115,7 +115,7 @@ class TestsFlextCoreUtilitiesSettings:
         sentinel = "sentinel-bool-violation-secret"
         with (
             u.Tests.env_vars_context(env_vars={"FLEXT_DEBUG": sentinel}),
-            flext_infra.FlextInfraTestRunner.nodes.raises(ValidationError) as caught,
+            FlextInfraTestRunner.nodes.raises(ValidationError) as caught,
         ):
             FlextSettings()
 

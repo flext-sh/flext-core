@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import sys
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, p, t, tm, u
 
@@ -25,7 +25,7 @@ class TestsFlextCoreUtilitiesCoverage:
     """Behavioral contract of the FlextUtilities conversion and text helpers."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             ("42", 0, 42),
@@ -47,7 +47,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_int(value, default=default), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             ("1.5", 0.0, 1.5),
@@ -66,7 +66,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_float(value, default=default), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             (1, False, True),
@@ -87,7 +87,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_bool(value, default=default) is expected, truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "default", "expected"),
         [
             (5, 0, 5),
@@ -144,7 +144,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(executed.stderr, empty=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [(None, ""), ("hello", "hello"), (3.0, "3"), (2.5, "2.50"), (10, "10")],
     )
@@ -161,7 +161,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_str(None, default="fallback"), eq="fallback")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [("", None), ("value", "value"), (None, None), (123, None)],
     )
@@ -173,7 +173,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_optional_str(value), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("values", "separator", "case", "expected"),
         [
             (["A", "b"], " ", "lower", "a b"),
@@ -192,7 +192,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.join(values, separator=separator, case=case), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "case", "expected"),
         [
             ("Hi", "upper", "HI"),
@@ -210,7 +210,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.normalize(value, case=case), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "expected"),
         [
             ("My App", "my-app"),
@@ -227,7 +227,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.format_app_id(name), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("text", "expected"),
         [("  hi  ", "hi"), ("value", "value"), ("\ttrimmed\n", "trimmed")],
     )
@@ -239,10 +239,8 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.safe_string(text), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "text", [None, "", "   ", "\t\n"]
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("text", [None, "", "   ", "\t\n"])
     def test_safe_string_rejects_empty_input(text: str | None) -> None:
         """safe_string raises ValueError for None, empty, or whitespace input."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="Text"):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="Text"):
             u.safe_string(text)

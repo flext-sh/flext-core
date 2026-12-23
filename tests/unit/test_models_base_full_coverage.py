@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Annotated
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm, u
 
@@ -77,7 +77,7 @@ class TestsFlextCoreModelsBaseFullCoverage:
         tm.that(from_kwargs.attributes, eq={"b": 2})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "bad_value", [123, "text", 4.5, ["a", "b"]]
     )
     def test_metadata_attributes_non_mapping_rejected(
@@ -93,9 +93,7 @@ class TestsFlextCoreModelsBaseFullCoverage:
                 f"({id(m.ValidationError)})"
             ),
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            c.ValidationError
-        ) as failure:
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError) as failure:
             m.Metadata.model_validate({"attributes": bad_value})
         tm.that(failure.value.errors()[0]["loc"], eq=("attributes",))
         tm.that(failure.value.errors()[0]["type"], eq="dict_type")
@@ -103,7 +101,7 @@ class TestsFlextCoreModelsBaseFullCoverage:
     @staticmethod
     def test_metadata_attributes_broken_dump_object_rejected() -> None:
         """Test metadata attributes broken dump object rejected."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
+        with FlextInfraTestRunner.nodes.raises(TypeError):
             m.Metadata.model_validate({"attributes": m.Tests.BrokenDumpModel()})
 
     # --- Metadata defaults and immutability ------------------------------
@@ -128,7 +126,7 @@ class TestsFlextCoreModelsBaseFullCoverage:
     @staticmethod
     def test_metadata_rejects_extra_fields() -> None:
         """Test metadata rejects extra fields."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Metadata.model_validate({"unknown_field": 1})
 
     # --- FrozenValueModel value semantics --------------------------------
@@ -168,9 +166,7 @@ class TestsFlextCoreModelsBaseFullCoverage:
 
     def test_identifiable_blank_unique_id_rejected(self) -> None:
         """Test identifiable blank unique id rejected."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            c.ValidationError
-        ) as failure:
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError) as failure:
             self._Identifiable(unique_id="   ")
         tm.that(failure.value.errors()[0]["type"], eq="string_too_short")
 
@@ -196,7 +192,7 @@ class TestsFlextCoreModelsBaseFullCoverage:
         """Test timestampable rejects updated before created."""
         created = datetime(2026, 1, 2, 12, 0, 0, tzinfo=UTC)
         earlier = created - timedelta(days=1)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             self._Timestampable(created_at=created, updated_at=earlier)
 
     # --- TimestampedModel -------------------------------------------------
