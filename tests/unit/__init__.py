@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
+    from tests.unit.test_config_toml_sections import TestsFlextCoreConfigTomlSections
+    from tests.unit.test_lazy_namespace import TestsFlextCoreLazyNamespace
     from tests.unit.test_lazy_no_prediscovery import TestsFlextCoreLazyNoPrediscovery
     from tests.unit.test_service_operation_listing import (
         TestsFlextCoreServiceOperationListing,
@@ -22,11 +24,15 @@ if TYPE_CHECKING:
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextCoreConfigTomlSections": ".test_config_toml_sections",
+    "TestsFlextCoreLazyNamespace": ".test_lazy_namespace",
     "TestsFlextCoreLazyNoPrediscovery": ".test_lazy_no_prediscovery",
     "TestsFlextCoreServiceOperationListing": ".test_service_operation_listing",
     "TestsFlextCoreUtilitiesModelsFamily": ".test_utilities_models_family",
 }
 __all__ = (
+    "TestsFlextCoreConfigTomlSections",
+    "TestsFlextCoreLazyNamespace",
     "TestsFlextCoreLazyNoPrediscovery",
     "TestsFlextCoreServiceOperationListing",
     "TestsFlextCoreUtilitiesModelsFamily",

@@ -6,8 +6,11 @@ name: Docs
     branches:
       - main
       - 0.12.0-dev
+    # Every path that lets a pull request skip the ci make steps is checked
+    # here once it is integrated: both workflows read the same declared globs.
     paths:
       - "docs/**"
+      - "**/*.md"
       - "mkdocs.yml"
       - "pyproject.toml"
 
@@ -97,10 +100,11 @@ jobs:
       - name: Build site
         run: make build
 
-      # One check per run, on the tree the site was built from. The primary
-      # phase is the only checker phase CI runs; the complete phase is the
-      # operator-reserved on-demand local form and is never a CI step
-      # (operator 2026-12-01).
+      # One check per run, on the tree the site was built from. A pull request
+      # that changes only documentation skips the make steps of the ci job, so
+      # this is where that tree is checked. The primary phase is the only
+      # checker phase CI runs; the complete phase is the operator-reserved
+      # on-demand local form and is never a CI step (operator 2026-12-01).
       - name: make check (blocking)
         run: make check
 

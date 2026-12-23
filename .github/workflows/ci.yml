@@ -16,7 +16,13 @@ name: CI
   # CI runs the declared ci-context rows only (setup -> primary check -> fast
   # tests). The complete checker phase is the operator-reserved on-demand local
   # form and is never a CI step (operator 2026-12-01).
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Commit verified by Release before dispatching this branch.
+        required: false
+        type: string
+        default: ""
   pull_request:
     branches:
       - main
@@ -58,23 +64,25 @@ concurrency:
 run-name: "CI ${{ github.event_name }} ${{ inputs.ref || github.sha }}"
 
 jobs:
-  # === SECTION: proof job (managed) ===
+  # === SECTION: candidate job (managed) ===
   # A pull_request run whose merge commit has the exact tree of a commit an
   # earlier successful same-repository CI run validated (a re-run, reopen or
   # rebase without content change) reuses that proof instead of repeating
   # every gate. Explicit candidates, other events, or no proof run the ci job.
-  proof:
-    name: proof
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && inputs.ref == '' }}
+  candidate:
+    name: candidate
+    if: ${{ inputs.ref == '' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read  # List the CI runs that may already prove this tree.
       contents: read
     outputs:
+      commit: ${{ steps.checkout.outputs.commit }}
       proven: ${{ steps.proof.outputs.proven }}
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v7
         with:
           # The merge commit's parents name the pull request head.
@@ -146,6 +154,28 @@ jobs:
             printf 'proven=false\nproof_run=\n' >> "${GITHUB_OUTPUT}"
             echo "::notice::No successful same-repository CI validated tree ${tree}; CI runs the gates"
           fi
+  # End SECTION: candidate job
+
+  # === SECTION: proof job (managed) ===
+  # A failed dependency must produce a failing check, never a skipped success.
+  proof:
+    name: proof
+    needs: [candidate, ci]
+    if: ${{ always() && inputs.ref == '' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Verify the validated commit
+        env:
+          VALIDATED_SHA: >-
+            ${{ needs.candidate.result == 'success' &&
+                (inputs.expected_sha == '' || inputs.expected_sha == github.sha) &&
+                (needs.ci.result == 'success' ||
+                 (github.event_name == 'pull_request' && needs.ci.result == 'skipped' &&
+                  needs.candidate.outputs.proven == 'true')) &&
+                needs.candidate.outputs.commit || '' }}
+        run: test "$VALIDATED_SHA" = "$GITHUB_SHA"
   # End SECTION: proof job
 
   # === SECTION: ci job (managed) ===
@@ -161,10 +191,10 @@ jobs:
     permissions:
       actions: write
       contents: read
-    needs: proof
-    # A skipped proof job (non-PR event or explicit candidate) still admits
+    needs: candidate
+    # A skipped candidate job (other event or explicit ref) still admits
     # the gates; only a proven tree skips them.
-    if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.proven != 'true' && github.event_name != 'issue_comment' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ !cancelled() && needs.candidate.result != 'failure' && needs.candidate.outputs.proven != 'true' && github.event_name != 'issue_comment' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -182,6 +212,25 @@ jobs:
 
       - name: Initialize submodules (shallow)
         run: git submodule update --init --recursive --depth 1 --single-branch --jobs 1
+      # Why: a pull request that changes only documentation skips the make
+      # steps while this required job still reports a result. Other events and
+      # explicit candidates run every gate. --no-renames keeps a file moved
+      # into the documentation visible as a code deletion.
+      - name: Detect code changes
+        id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && inputs.ref == '' && github.event.pull_request.base.sha || '' }}
+        run: |
+          set -euo pipefail
+          code=true
+          if [ -n "${BASE_SHA}" ]; then
+            git cat-file -e "${BASE_SHA}^{commit}" ||
+              git fetch --no-tags --depth=1 origin "${BASE_SHA}"
+            changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD -- . ':(exclude,glob)docs/**' ':(exclude,glob)**/*.md' ':(exclude,glob)mkdocs.yml')"
+            [ -n "${changed}" ] || code=false
+          fi
+          printf 'code=%s\n' "${code}" >> "${GITHUB_OUTPUT}"
       # Why: GitHub runners expose umask 002, so git checkout materializes
       # group-writable modes (0664) for tracked files. Canonical Mise
       # artifacts demand exact modes (0o644) and the conform gate fails loud
@@ -241,7 +290,6 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: |
-            .pyrefly_cache
             .testmondata
             .testmondata-config
           key: ${{ runner.os }}-${{ runner.arch }}-3.13-analysis-${{ hashFiles('uv.lock', 'mise.lock', 'pyproject.toml', '.mise.toml') }}-${{ inputs.ref || github.sha }}
@@ -264,7 +312,7 @@ jobs:
         run: |
           if [ -f "${TESTMON_DATABASE}" ] && ! python3 -I -c 'import sqlite3, sys; sys.exit(sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True).execute("PRAGMA quick_check").fetchone()[0] != "ok")' "${TESTMON_DATABASE}"; then
             echo "::warning::Restored analysis cache is corrupt; this run starts cold"
-            rm -rf .pyrefly_cache .testmondata .testmondata-config
+            rm -rf .testmondata .testmondata-config
           fi
 
       # Setup obtains any remaining declared members after authentication,
@@ -275,18 +323,21 @@ jobs:
       # CI approval, one visible step per ci workflow row (setup -> check -> tests).
       - name: make setup (blocking)
         id: approval-setup
+        if: steps.changes.outputs.code == 'true'
         # Fail fast (operator order 2026-12-13): the first red approval verb
         # ends the run, so no later verb spends runner time after a failure.
         run: make setup
       # CI approval, one visible step per ci workflow row (setup -> check -> tests).
       - name: make check (blocking)
         id: approval-check-primary
+        if: steps.changes.outputs.code == 'true'
         # Fail fast (operator order 2026-12-13): the first red approval verb
         # ends the run, so no later verb spends runner time after a failure.
         run: make check
       # CI approval, one visible step per ci workflow row (setup -> check -> tests).
       - name: make tests (blocking)
         id: approval-tests-primary
+        if: steps.changes.outputs.code == 'true'
         # Fail fast (operator order 2026-12-13): the first red approval verb
         # ends the run, so no later verb spends runner time after a failure.
         run: make tests
@@ -325,6 +376,9 @@ jobs:
             .reports/codegen-plan.json
             .reports/codegen-publication.json
             .reports/codegen-publication/**/*.json
+            # The blocking collection receipt: its warning categories are the
+            # cause when the incremental selection is refused.
+            .reports/tests/**/testmon-selection.events.diagnostics.json
             .reports/setup-operations/*.json
           include-hidden-files: true
           if-no-files-found: error
@@ -420,7 +474,6 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: |
-            .pyrefly_cache
             .testmondata
             .testmondata-config
           key: ${{ steps.analysis-cache.outputs.cache-primary-key }}
