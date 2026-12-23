@@ -11,8 +11,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import t
+from flext_core import c, r, t
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -47,9 +46,9 @@ class FlextUtilitiesArgs:
             empty_kwargs: t.JsonMapping = {}
             kwargs = empty_kwargs
         try:
-            return flext_core.r[M].ok(model_cls.model_validate(kwargs))
-        except flext_core.c.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return flext_core.r[M].fail_op("parse options model", exc)
+            return r[M].ok(model_cls.model_validate(kwargs))
+        except c.EXC_ATTR_RUNTIME_VALIDATION as exc:
+            return r[M].fail_op("parse options model", exc)
 
     @staticmethod
     def resolve_options[P, M: t.BaseModelType](
@@ -69,7 +68,7 @@ class FlextUtilitiesArgs:
 
         """
         if options is not None:
-            return flext_core.r[P | M].ok(options)
+            return r[P | M].ok(options)
         return FlextUtilitiesArgs.parse_model(
             kwargs,
             model_cls,

@@ -13,6 +13,7 @@ from flext_core._typings import (
     FlextTypesCore,
     FlextTypesLazy,
     FlextTypesServices,
+    FlextTypesSettings,
     FlextTypingBase,
     FlextTypingConfig,
 )
@@ -24,6 +25,7 @@ class FlextTypes(
     FlextTypesCore,
     FlextTypesLazy,
     FlextTypesServices,
+    FlextTypesSettings,
 ):
     """Type system foundation for FLEXT ecosystem.
 

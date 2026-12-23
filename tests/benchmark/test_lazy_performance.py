@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, p, tm, u
 
@@ -53,8 +53,8 @@ class TestsFlextLazyPerformance:
         "}))\n"
     )
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
-    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
+    @FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.benchmark
     def test_lazy_counters_baseline(self) -> None:
         """Record the lazy counters before and after one utility access."""
         project_root = Path(__file__).resolve().parents[2]

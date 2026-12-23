@@ -9,9 +9,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import p
-from flext_core._utilities import _logging
+import structlog
+
+from flext_core import c, p
 from flext_core._utilities._logging import FlextUtilitiesLoggingState
 
 if TYPE_CHECKING:
@@ -51,7 +51,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             if isinstance(level, int)
             else logging.getLevelNamesMapping().get(level.strip().upper())
         )
-        if value is None or logging.getLevelName(value) not in flext_core.c.LogLevel:
+        if value is None or logging.getLevelName(value) not in c.LogLevel:
             msg = f"Invalid log level: {level}"
             raise ValueError(msg)
         return value
@@ -69,11 +69,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             The effective severity without changing trace detail.
 
         """
-        return (
-            flext_core.c.LogLevel.DEBUG
-            if debug and not log_level_explicit
-            else log_level
-        )
+        return c.LogLevel.DEBUG if debug and not log_level_explicit else log_level
 
     @staticmethod
     def drop_below_threshold(
@@ -85,13 +81,13 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
     ) -> p.LoggingEvent:
         """Apply the elected threshold before native enrichment and hooks.
 
-        Events below the threshold raise structlog.DropEvent.
-
         Returns:
             The admitted event.
 
+        Raises:
+            DropEvent: If the event is below the elected threshold.
+
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
         _ = logger, method_name
         level = logging.getLevelNamesMapping()[str(event_dict["level"]).upper()]
         admitted_level = (
@@ -134,7 +130,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
         }
         selected = current.clone(**overrides)
         level = cls._resolve_effective_log_level(
-            log_level=flext_core.c.LogLevel(
+            log_level=c.LogLevel(
                 logging.getLevelName(cls.level_number(selected.log_level))
             ),
             debug=selected.debug,

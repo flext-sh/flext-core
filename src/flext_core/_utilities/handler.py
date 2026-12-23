@@ -17,8 +17,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities, p, t
+from flext_core import c, m, p, r, t
+from flext_core._utilities import FlextUtilitiesPydantic
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -31,7 +31,7 @@ class FlextUtilitiesHandler:
     @staticmethod
     def create_runtime_state(
         handler_name: str,
-        handler_mode: flext_core.c.HandlerType,
+        handler_mode: c.HandlerType,
     ) -> p.HandlerRuntimeState:
         """Build runtime state with a fresh execution context.
 
@@ -39,8 +39,8 @@ class FlextUtilitiesHandler:
             The resulting ``p.HandlerRuntimeState``.
 
         """
-        return flext_core.m.HandlerRuntimeState(
-            execution_context=flext_core.m.ExecutionContext(
+        return m.HandlerRuntimeState(
+            execution_context=m.ExecutionContext(
                 handler_name=handler_name,
                 handler_mode=handler_mode,
             ),
@@ -73,13 +73,13 @@ class FlextUtilitiesHandler:
             The resulting ``p.Result[bool]``.
 
         """
-        normalized = _utilities.FlextUtilitiesPydantic.normalize_to_container(value)
+        normalized = FlextUtilitiesPydantic.normalize_to_container(value)
         ctx.metrics_state_data.root[name] = (
             normalized
             if isinstance(normalized, (str, int, float, bool, datetime, Path))
             else str(normalized)
         )
-        return flext_core.r.ok(value=True)
+        return r.ok(value=True)
 
     @staticmethod
     def push_context(
@@ -95,15 +95,15 @@ class FlextUtilitiesHandler:
         if not isinstance(ctx, Mapping):
             pushed_context = ctx.model_copy()
         else:
-            validated = flext_core.r.from_validation(ctx, flext_core.m.ExecutionContext)
+            validated = r.from_validation(ctx, m.ExecutionContext)
             if validated.failure:
-                return flext_core.r[p.HandlerRuntimeState].fail_op(
+                return r[p.HandlerRuntimeState].fail_op(
                     "push handler context",
                     validated.error,
                 )
             execution_context: p.ExecutionContext = validated.unwrap()
             pushed_context = execution_context
-        return flext_core.r.ok(
+        return r.ok(
             state.model_copy(
                 update={"context_stack": (*state.context_stack, pushed_context)},
             ),
@@ -125,19 +125,19 @@ class FlextUtilitiesHandler:
 
         """
         if not state.context_stack:
-            empty_context: p.RootDict[t.JsonPayload] = flext_core.m.ConfigMap(root={})
-            return flext_core.r.ok((state, empty_context))
+            empty_context: p.RootDict[t.JsonPayload] = m.ConfigMap(root={})
+            return r.ok((state, empty_context))
         popped = state.context_stack[-1]
         next_state = state.model_copy(
             update={"context_stack": state.context_stack[:-1]},
         )
-        popped_context: p.RootDict[t.JsonPayload] = flext_core.m.ConfigMap(
+        popped_context: p.RootDict[t.JsonPayload] = m.ConfigMap(
             root={
                 "handler_name": popped.handler_name,
-                flext_core.c.FIELD_HANDLER_MODE: popped.handler_mode.value,
+                c.FIELD_HANDLER_MODE: popped.handler_mode.value,
             },
         )
-        return flext_core.r.ok((next_state, popped_context))
+        return r.ok((next_state, popped_context))
 
     class PerformanceTracker:
         """Context manager for handler timing with automatic logging."""
@@ -168,13 +168,11 @@ class FlextUtilitiesHandler:
             """Log timing while preserving the original business exception."""
             elapsed = time.time() - self._start_time
             success = exc_type is None
-            status = (
-                flext_core.c.Status.SUCCESS if success else flext_core.c.Status.FAILED
-            )
+            status = c.Status.SUCCESS if success else c.Status.FAILED
             context: MutableMapping[str, p.LogValue] = {
-                flext_core.c.MetadataKey.DURATION_SECONDS: elapsed,
-                flext_core.c.HandlerType.OPERATION: self._operation_name,
-                flext_core.c.FIELD_STATUS: status,
+                c.MetadataKey.DURATION_SECONDS: elapsed,
+                c.HandlerType.OPERATION: self._operation_name,
+                c.FIELD_STATUS: status,
             }
             if not success:
                 context["exception_type"] = exc_type.__name__ if exc_type else ""

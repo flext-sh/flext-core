@@ -8,9 +8,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from flext_tests import e, r
-
-from tests import c, p
+from tests import c, e, p, r
 from tests._utilities import TestsFlextUtilitiesRailwayServices
 
 type _V1Payload = str | p.Tests.User | p.Tests.EmailResponse

@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import install_lazy_exports, lazy, m, t, tm, u
 
@@ -26,7 +26,7 @@ class TestsFlextCoreLazyExportsMerge:
     """Behavior contract for normalization and resolution."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_literal", "accepted"),
         [
             ("{'Alpha': 'pkg.alpha'}", True),
@@ -70,34 +70,34 @@ class TestsFlextCoreLazyExportsMerge:
     @staticmethod
     def test_relative_entry_without_module_name_raises_value_error() -> None:
         """A relative entry with no parent module is an invalid request."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="relative lazy-import paths"
         ):
             lazy.normalize_map("", {"Alpha": (".alpha", "Alpha")})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("module_path", "raw", "expected"),
         [
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": (".alpha", "Alpha")},
                 {"Alpha": ("pkg.parent.alpha", "Alpha")},
                 id="relative-pair-resolves-against-module",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": ("other.pkg.mod", "Alpha")},
                 {"Alpha": ("other.pkg.mod", "Alpha")},
                 id="absolute-pair-unchanged",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": ".alpha"},
                 {"Alpha": "pkg.parent.alpha"},
                 id="relative-string-resolves-against-module",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 "pkg.parent",
                 {"Alpha": "other.pkg.mod"},
                 {"Alpha": "other.pkg.mod"},
@@ -120,8 +120,6 @@ class TestsFlextCoreLazyExportsMerge:
         resolve, _ = install_lazy_exports(
             "consumer", namespace, {"collections": "collections"}
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            AttributeError, match="collections"
-        ):
+        with FlextInfraTestRunner.nodes.raises(AttributeError, match="collections"):
             resolve("collections")
         tm.fail("collections" in namespace)

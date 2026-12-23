@@ -9,20 +9,23 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Protocol, Self, overload, override, runtime_checkable
 
-from flext_core import _protocols, t
+from flext_core import t
 from flext_core._protocols import (
     FlextProtocolsBase,
     FlextProtocolsContext,
     FlextProtocolsHandler,
+    FlextProtocolsLogging,
     FlextProtocolsPydantic,
+    FlextProtocolsRegistry,
     FlextProtocolsResult,
+    FlextProtocolsService,
     FlextProtocolsSettings,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableMapping
 
-    from flext_core import p
+    from flext_core._protocols import FlextProtocolsContainers
 
 
 if TYPE_CHECKING:
@@ -36,7 +39,7 @@ class FlextProtocolsContainer:
 
     type RegistryCollaborator = t.Port[
         FlextProtocolsPydantic.BaseModel
-        | _protocols.FlextProtocolsLogging.Logger
+        | FlextProtocolsLogging.Logger
         | FlextProtocolsSettings.Settings
         | FlextProtocolsContext.Context
         | FlextProtocolsHandler.Dispatcher
@@ -163,7 +166,7 @@ class FlextProtocolsContainer:
             FlextProtocolsContainer.RegisterableService
         ]: ...
 
-        def snapshot(self) -> p.ConfigMap:
+        def snapshot(self) -> FlextProtocolsContainers.ConfigMap:
             """Return the merged settings exposed by this container."""
             ...
 
@@ -271,10 +274,10 @@ class FlextProtocolsContainer:
         | FlextProtocolsHandler.Dispatcher
         | FlextProtocolsHandler.Handle
         | FlextProtocolsHandler.Middleware
-        | _protocols.FlextProtocolsLogging.Logger
+        | FlextProtocolsLogging.Logger
         | FlextProtocolsResult.Result[t.JsonPayload]
         | FlextProtocolsSettings.Settings
-        | _protocols.FlextProtocolsService.Service[t.JsonPayload]
+        | FlextProtocolsService.Service[t.JsonPayload]
         | None
     )
 
@@ -284,9 +287,9 @@ class FlextProtocolsContainer:
         | Container
         | FlextProtocolsHandler.Handle
         | FlextProtocolsHandler.Middleware
-        | _protocols.FlextProtocolsLogging.HasLogger
+        | FlextProtocolsLogging.HasLogger
         | FlextProtocolsResult.HasModelDump
-        | _protocols.FlextProtocolsRegistry.Registry
+        | FlextProtocolsRegistry.Registry
         | FlextProtocolsResult.Result[FlextProtocolsContainer.ServiceValue]
     ]
 

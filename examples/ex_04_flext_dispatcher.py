@@ -9,9 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
-import examples
-import flext_core
-from examples import ExamplesFlextShared, m
+from examples import ExamplesFlextShared, m, r
+from flext_core import FlextDispatcher
 
 if TYPE_CHECKING:
     from examples import p, t
@@ -33,8 +32,8 @@ class ExamplesFlextCreateUserHandler:
 
         """
         if not isinstance(message, m.Examples.CreateUser):
-            return examples.r[str].fail("unexpected_message")
-        return examples.r[str].ok(f"created:{message.username}")
+            return r[str].fail("unexpected_message")
+        return r[str].ok(f"created:{message.username}")
 
 
 class _GetUserHandler:
@@ -46,8 +45,8 @@ class _GetUserHandler:
         operation: str = "dispatch",
     ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
         if not isinstance(message, m.Examples.GetUser):
-            return examples.r[str].fail(f"{operation}:unexpected_message")
-        return examples.r[str].ok(f"active:{message.username}")
+            return r[str].fail(f"{operation}:unexpected_message")
+        return r[str].ok(f"active:{message.username}")
 
 
 class _DeleteUserHandler:
@@ -58,8 +57,8 @@ class _DeleteUserHandler:
         message: p.Routable,
     ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
         if not isinstance(message, m.Examples.DeleteUser):
-            return examples.r[str].fail("unexpected_message")
-        return examples.r[str].ok(f"deleted:{message.username}")
+            return r[str].fail("unexpected_message")
+        return r[str].ok(f"deleted:{message.username}")
 
 
 class _AutoFallbackHandler:
@@ -72,8 +71,8 @@ class _AutoFallbackHandler:
         message: p.Routable,
     ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
         if not isinstance(message, m.Examples.UnknownQuery):
-            return examples.r[str].fail("unexpected_message")
-        return examples.r[str].ok("auto:fallback")
+            return r[str].fail("unexpected_message")
+        return r[str].ok("auto:fallback")
 
 
 class _UserCreatedSubscriber:
@@ -88,9 +87,9 @@ class _UserCreatedSubscriber:
         message: p.Routable,
     ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
         if not isinstance(message, m.Examples.UserCreated):
-            return examples.r[bool].fail("unexpected_message")
+            return r[bool].fail("unexpected_message")
         self.events.append(f"{self._prefix}{message.username}")
-        return examples.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
 
 class _EventSubscriber(_UserCreatedSubscriber):
@@ -109,8 +108,8 @@ class _PingHandler:
         message: p.Routable,
     ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
         if not isinstance(message, m.Examples.Ping):
-            return examples.r[str].fail("unexpected_message")
-        return examples.r[str].ok(f"pong:{message.value}")
+            return r[str].fail("unexpected_message")
+        return r[str].ok(f"pong:{message.value}")
 
 
 class _FailingDeleteHandler:
@@ -121,15 +120,15 @@ class _FailingDeleteHandler:
         message: p.Routable,
     ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
         if not isinstance(message, m.Examples.FailingDelete):
-            return examples.r[str].fail("unexpected_message")
-        return examples.r[str].fail("delete_failed")
+            return r[str].fail("unexpected_message")
+        return r[str].fail("delete_failed")
 
 
 def _no_route_handler(
     message: p.Routable,
 ) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
     _ = message
-    return examples.r[str].ok("no-route")
+    return r[str].ok("no-route")
 
 
 class Ex04DispatchDsl:
@@ -143,7 +142,7 @@ class Ex04DispatchDsl:
             The resulting ``p.Dispatcher``.
 
         """
-        dispatcher = flext_core.FlextDispatcher()
+        dispatcher = FlextDispatcher()
         dispatcher.register_handler(ExamplesFlextCreateUserHandler()).unwrap()
         dispatcher.register_handler(_GetUserHandler()).unwrap()
         dispatcher.register_handler(_DeleteUserHandler()).unwrap()
@@ -161,8 +160,8 @@ class Ex04DispatchDsl:
         dispatcher = cls.build_dispatcher()
         result = dispatcher.dispatch(m.Examples.Ping(value="dispatcher-example"))
         if result.failure:
-            return examples.r[str].from_failure(result)
-        return examples.r[str].ok(str(result.value))
+            return r[str].from_failure(result)
+        return r[str].ok(str(result.value))
 
 
 class _Ex04DispatchGolden(ExamplesFlextShared):
@@ -171,7 +170,7 @@ class _Ex04DispatchGolden(ExamplesFlextShared):
     @override
     def exercise(self) -> None:
         """Exercise handler registration, dispatching, auto-discovery, and events."""
-        dispatcher = flext_core.FlextDispatcher()
+        dispatcher = FlextDispatcher()
 
         self._exercise_register_and_dispatch(dispatcher)
         self._exercise_auto_discovery(dispatcher)
@@ -232,7 +231,7 @@ class _Ex04DispatchGolden(ExamplesFlextShared):
         """Exercise one phase of the dispatcher example."""
         self.section("error_cases")
         no_route_registration = dispatcher.register_handler(_no_route_handler)
-        no_handler = flext_core.FlextDispatcher().dispatch(
+        no_handler = FlextDispatcher().dispatch(
             m.Examples.GetUser(username="missing"),
         )
         failing_registration = dispatcher.register_handler(_FailingDeleteHandler())

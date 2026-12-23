@@ -19,8 +19,8 @@ from typing import Annotated, ClassVar, Self, dataclass_transform, override
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
-from flext_core import _models, c, p, t
-from flext_core._models import FlextModelsPydantic
+from flext_core import c, p, t
+from flext_core._models import FlextModelsContainers, FlextModelsPydantic
 
 
 class FlextModelsBase:
@@ -234,7 +234,7 @@ class FlextModelsBase:
                 return payload
             # Native SDK serialization renders path-like and other JSON-able
             # values before the strict JSON container admits them.
-            normalized = _models.FlextModelsContainers.ConfigMap.model_validate(
+            normalized = FlextModelsContainers.ConfigMap.model_validate(
                 FlextModelsBase.Metadata.JSONABLE_MAPPING.dump_python(
                     dict(payload), mode="json"
                 )

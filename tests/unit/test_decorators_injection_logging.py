@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContainer, FlextContext, c, d, m, tm, u
 
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 class TestsFlextCoreDecoratorsInjectionLogging:
     """Tests for ``FlextCoreDecoratorsInjectionLogging``."""
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def container() -> FlextContainer:
         """Provide ``container``.
@@ -71,7 +71,7 @@ class TestsFlextCoreDecoratorsInjectionLogging:
         def use(*, dependency: str = "unused-default") -> str:
             return dependency
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
             use()
 
         tm.that(str(raised.value), has="'unregistered_key_xyz'")
@@ -95,7 +95,7 @@ class TestsFlextCoreDecoratorsInjectionLogging:
 
     # --- d.log_operation -------------------------------------------------
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "payload", ["success", "", "multi word result"]
     )
     def test_log_operation_returns_wrapped_value_unchanged(payload: str) -> None:
@@ -118,7 +118,7 @@ class TestsFlextCoreDecoratorsInjectionLogging:
         tm.that(compute(), eq=42)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("exc_type", "message"),
         [
             (ValueError, "bad value"),
@@ -136,7 +136,7 @@ class TestsFlextCoreDecoratorsInjectionLogging:
         def boom() -> None:
             raise exc_type(message)
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(exc_type, match=message):
+        with FlextInfraTestRunner.nodes.raises(exc_type, match=message):
             boom()
 
     @staticmethod
@@ -157,9 +157,7 @@ class TestsFlextCoreDecoratorsInjectionLogging:
                 settings=m.StructlogOptions(async_logging=False),
                 runtime_settings=selected,
             )
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                ValueError, match="kaboom"
-            ):
+            with FlextInfraTestRunner.nodes.raises(ValueError, match="kaboom"):
                 boom()
             captured = capsys.readouterr()
             tm.that("named_failure_op" in captured.err, truth=True)

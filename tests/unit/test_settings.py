@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Self
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextSettings, c, m, settings, t, tm, u
 
@@ -71,9 +71,7 @@ class TestsFlextCoreSettings:
         def test_linux_honours_xdg_cache_home() -> None:
             """On Linux XDG_CACHE_HOME redirects the work_dir root."""
             if sys.platform not in {"linux", "linux2"}:
-                flext_infra.FlextInfraTestRunner.nodes.skip(
-                    "XDG_CACHE_HOME is Linux-specific"
-                )
+                FlextInfraTestRunner.nodes.skip("XDG_CACHE_HOME is Linux-specific")
             FlextSettings.reset_for_testing()
             with u.Tests.env_vars_context(
                 env_vars={"XDG_CACHE_HOME": "/xdg/cache"},
@@ -99,9 +97,7 @@ class TestsFlextCoreSettings:
         def test_libraries_share_consuming_application_namespace() -> None:
             """Imported library settings resolve via the outer identity."""
             if sys.platform not in {"linux", "linux2"}:
-                flext_infra.FlextInfraTestRunner.nodes.skip(
-                    "XDG directories are Linux-specific"
-                )
+                FlextInfraTestRunner.nodes.skip("XDG directories are Linux-specific")
             with u.Tests.env_vars_context(
                 env_vars={
                     "XDG_CACHE_HOME": "/xdg/cache",
@@ -161,9 +157,7 @@ class TestsFlextCoreSettings:
             fallback, purely from its ``env_prefix``.
             """
             if sys.platform not in {"linux", "linux2"}:
-                flext_infra.FlextInfraTestRunner.nodes.skip(
-                    "XDG directories are Linux-specific"
-                )
+                FlextInfraTestRunner.nodes.skip("XDG directories are Linux-specific")
             with u.Tests.env_vars_context(
                 env_vars={"XDG_CACHE_HOME": "/xdg/cache", "XDG_DATA_HOME": "/xdg/data"},
                 vars_to_clear=("FLEXT_APP_NAMESPACE",),
@@ -206,7 +200,7 @@ class TestsFlextCoreSettings:
                 u.Tests.env_vars_context(
                     env_vars={"FLEXT_APP_NAMESPACE": "../outside"},
                 ),
-                flext_infra.FlextInfraTestRunner.nodes.raises(
+                FlextInfraTestRunner.nodes.raises(
                     ValueError, match="one non-empty path segment"
                 ),
             ):
@@ -262,7 +256,7 @@ class TestsFlextCoreSettings:
                 env_vars={"FLEXT_TAP_ORACLE_STATE_DIR": "relative-state"},
             ):
                 FlextSettings.apply_app_namespace("flext-tap-oracle")
-                with flext_infra.FlextInfraTestRunner.nodes.raises(
+                with FlextInfraTestRunner.nodes.raises(
                     ValueError, match="must be absolute"
                 ):
                     _ = FlextSettings.fetch_global().state_dir
@@ -299,7 +293,7 @@ class TestsFlextCoreSettings:
     @staticmethod
     def test_update_global_rejects_unknown_field() -> None:
         """update_global raises for keys that are not declared fields."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="Unknown settings override"
         ):
             FlextSettings.update_global(typo_field="x")
@@ -358,11 +352,11 @@ class TestsFlextCoreSettings:
         """Failed reloads and isolated constructors cannot poison a bound root."""
         original = settings.model_dump()
         with u.Tests.env_vars_context(env_vars={"FLEXT_LOG_LEVEL": "invalid-level"}):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 FlextSettings.reset_for_testing()
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 FlextSettings()
@@ -373,7 +367,7 @@ class TestsFlextCoreSettings:
         tm.that(settings.model_dump(), eq=original)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "overrides",
         [
             {"debug": "not-a-bool"},
@@ -405,12 +399,12 @@ class TestsFlextCoreSettings:
         published = NestedSettings.fetch_global()
         nested = published.window
         original = published.model_dump()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
             NestedSettings.update_global(**overrides)
         tm.ok(published is NestedSettings.fetch_global())
         tm.ok(published.window is nested)
         tm.that(published.model_dump(), eq=original)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
             published.clone(**overrides)
         tm.that(published.model_dump(), eq=original)
 
@@ -459,11 +453,11 @@ class TestsFlextCoreSettings:
             LazySettings.reset_for_testing()
             snapshot = LazySettings.fetch_global(overrides={})
             tm.that(snapshot.marker, eq="first")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 LazySettings.update_global(log_level="invalid-level")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 LazySettings(log_level="invalid-level")

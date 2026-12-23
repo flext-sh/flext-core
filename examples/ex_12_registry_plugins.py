@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import examples
-import flext_core
-from examples.ex_12_registry_flow import ExamplesFlextRegistryFlow
-from examples.ex_12_registry_support import RegistryLookup
+from examples import ExamplesFlextRegistryFlow, RegistryLookup, c, m, r
+from flext_core import FlextRegistry
 
 if TYPE_CHECKING:
     from examples import p
@@ -23,11 +21,11 @@ class ExamplesFlextRegistryPlugins(ExamplesFlextRegistryFlow):
     def _exercise_plugins(self, registry: p.Registry) -> None:
         self.section("plugin_lifecycle")
         category, name = self.rand_str(8), self.rand_str(8)
-        payload = examples.m.Metadata(attributes={"owner": self.rand_str(6)})
-        replacement = examples.m.Metadata(attributes={"owner": self.rand_str(6)})
+        payload = m.Metadata(attributes={"owner": self.rand_str(6)})
+        replacement = m.Metadata(attributes={"owner": self.rand_str(6)})
         for scope in (
-            examples.c.RegistrationScope.INSTANCE,
-            examples.c.RegistrationScope.CLASS,
+            c.RegistrationScope.INSTANCE,
+            c.RegistrationScope.CLASS,
         ):
             self.audit_check(
                 "plugin.register",
@@ -83,21 +81,21 @@ class ExamplesFlextRegistryPlugins(ExamplesFlextRegistryFlow):
 
         def rejected(_plugin: p.RegisterableService) -> p.Result[bool]:
             """Return a domain failure carrying the original cause."""
-            return examples.r[bool].fail(str(cause), exception=cause)
+            return r[bool].fail(str(cause), exception=cause)
 
         def raised(_plugin: p.RegisterableService) -> p.Result[bool]:
             """Raise a real validation failure at the public registration boundary."""
             raise cause
 
         for scope in (
-            examples.c.RegistrationScope.INSTANCE,
-            examples.c.RegistrationScope.CLASS,
+            c.RegistrationScope.INSTANCE,
+            c.RegistrationScope.CLASS,
         ):
             for invalid_category, invalid_name in (
                 (category, ""),
                 ("", name),
-                (examples.c.REGISTRY_KEY_SEPARATOR, name),
-                (category, examples.c.REGISTRY_KEY_SEPARATOR),
+                (c.REGISTRY_KEY_SEPARATOR, name),
+                (category, c.REGISTRY_KEY_SEPARATOR),
             ):
                 invalid = registry.register_plugin(
                     invalid_category, invalid_name, payload, scope=scope
@@ -117,14 +115,14 @@ class ExamplesFlextRegistryPlugins(ExamplesFlextRegistryFlow):
                 category,
                 name,
                 payload,
-                validate=lambda _plugin: examples.r[bool].ok(value=False),
+                validate=lambda _plugin: r[bool].ok(value=False),
                 scope=scope,
             )
             accepted = registry.register_plugin(
                 category,
                 name,
                 payload,
-                validate=lambda _plugin: examples.r[bool].ok(value=True),
+                validate=lambda _plugin: r[bool].ok(value=True),
                 scope=scope,
             )
             self.audit_check("validation.false", false.failure)
@@ -139,7 +137,7 @@ class ExamplesFlextRegistryPlugins(ExamplesFlextRegistryFlow):
         lookup = RegistryLookup(registry=registry, category=category, plugin_name=name)
         shared = RegistryLookup(registry=registry, category=category, plugin_name=name)
         isolated = RegistryLookup(
-            registry=flext_core.FlextRegistry.create(),
+            registry=FlextRegistry.create(),
             category=category,
             plugin_name=name,
         )
@@ -157,3 +155,8 @@ class ExamplesFlextRegistryPlugins(ExamplesFlextRegistryFlow):
             "register.service", registry.register(self.rand_str(8), payload).value
         )
         self.audit_check("register.invalid", registry.register("", payload).failure)
+
+
+__all__: list[str] = [
+    "ExamplesFlextRegistryPlugins",
+]
