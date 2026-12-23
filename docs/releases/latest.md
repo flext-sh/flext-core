@@ -1,16 +1,8 @@
-# Release v0.12.13
-
-<!-- TOC START -->
-
-- [Scope](#scope)
-- [Projects impacted](#projects-impacted)
-- [Pull requests since last release](#pull-requests-since-last-release)
-
-<!-- TOC END -->
+# Release v0.12.14
 
 ## Scope
 
-- Release version: 0.12.13
+- Release version: 0.12.14
 - Projects packaged: 2
 
 ## Projects impacted
@@ -20,6 +12,8 @@
 
 ## Pull requests since last release
 
+- build(core): refresh the projections and locks on the current tip (#919)
+- chore(release): v0.12.13 (#918)
 - feat(config): read native TOML and derive sections from the config directory (#917)
 - chore(release): v0.12.12 (#913)
 - docs: converge documentation projections and document exported singletons
