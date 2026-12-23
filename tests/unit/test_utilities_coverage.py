@@ -119,6 +119,7 @@ class TestsFlextCoreUtilitiesCoverage:
         tm.that(u.to_positive_int(value, default=default), eq=expected)
 
     @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_to_positive_int_uses_default_for_native_digit_limit() -> None:
         """The public converter honors the default at CPython's digit limit."""
         consumer = (
