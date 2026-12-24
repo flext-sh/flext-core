@@ -12,6 +12,7 @@
 | PRD                                                                                                        | Owner      | Status |
 | ---------------------------------------------------------------------------------------------------------- | ---------- | ------ |
 | [Runtime directories, config ingress expansion, config/settings contract](runtime-dirs-config-settings.md) | flext-core | Draft  |
+| [Root publication](root-publication.md)                                                                    | flext-core | Draft  |
 
 Sibling PRDs of the same set: flext-sh/flext-core
 `docs/prd/runtime-dirs-config-settings.md`,
