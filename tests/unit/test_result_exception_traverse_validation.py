@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import flext_infra
 
-from tests import TestsFlextUtilities, c, p, r, t, tm
+from tests import TestsFlextUtilities, c, m, p, r, t, tm, u
 
 
 class TestsFlextCoreResultExceptionTraverseValidation(
@@ -153,6 +153,28 @@ class TestsFlextCoreResultExceptionTraverseValidation(
         tm.ok(result.failure)
         tm.that(result.exception, none=False)
         tm.that(result.exception, is_=c.ValidationError)
+
+    @staticmethod
+    def test_every_validation_route_omits_the_rejected_input() -> None:
+        """No route repeats the rejected value; all name the field and rule."""
+        model = m.Tests.DispatchRequest
+        rejected = "rejected-credential"
+        payload: t.JsonDict = {
+            "command_name": [rejected],
+            "tenant": "acme",
+            "environment": "dev",
+        }
+
+        for result in (
+            r[model].from_validation(payload, model),
+            r[t.JsonDict].ok(payload).to_model(model),
+            u.parse_model(payload, model),
+        ):
+            tm.fail(result)
+            tm.that(str(result.exception), has=rejected)
+            tm.that(result.error, has="command_name", lacks=rejected)
+            tm.that(str(result.error_data), has="string_type", lacks=rejected)
+            tm.that(result.error_code, eq=c.ErrorCode.VALIDATION_ERROR)
 
     @staticmethod
     def test_from_validation_success_returns_populated_model() -> None:

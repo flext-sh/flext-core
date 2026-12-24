@@ -4,6 +4,18 @@
 
 - [Index](#index)
 - [Research evidence](#research-evidence)
+  - [1. Current layering (as implemented)](#1-current-layering-as-implemented)
+  - [2. Config vs settings contract (as implemented)](#2-config-vs-settings-contract-as-implemented)
+  - [3. Gaps in flext-core](#3-gaps-in-flext-core)
+  - [4. ai-hub re-derivations that belong upstream (origin/dev)](#4-ai-hub-re-derivations-that-belong-upstream-origindev)
+  - [5. flext-infra role](#5-flext-infra-role)
+  - [6. flext-cli / agents](#6-flext-cli-agents)
+  - [7. Notion SSOT pages consulted](#7-notion-ssot-pages-consulted)
+  - [8. Re-verification on origin tips (2026-12-24)](#8-re-verification-on-origin-tips-2026-12-24)
+  - [9. Platform ADRs (flext-sh/flext docs/architecture/adr/, read directly)](#9-platform-adrs-flext-shflext-docsarchitectureadr-read-directly)
+  - [10. Notion SSOT pages (read in full)](#10-notion-ssot-pages-read-in-full)
+  - [11. Design consequences for the PRDs](#11-design-consequences-for-the-prds)
+  - [12. Reuse matrix](#12-reuse-matrix)
 
 <!-- TOC END -->
 
