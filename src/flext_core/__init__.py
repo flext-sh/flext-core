@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     )
     from flext_core._config import FlextConfig, config
     from flext_core._settings import FlextSettings, PydanticBaseSettingsSource, settings
+    from flext_core._settings_directories import FlextSettingsDirectories
     from flext_core.api import FlextCore, core
     from flext_core.cli import FlextCli
     from flext_core.config_sources import FlextStrictYamlConfigSource
@@ -71,6 +72,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextService": ".service",
     "FlextSettings": "._settings",
     "FlextSettingsConfig": ".settings_config",
+    "FlextSettingsDirectories": "._settings_directories",
     "FlextStrictYamlConfigSource": ".config_sources",
     "FlextTypes": ".typings",
     "FlextTypingNativeExport": ".flextlazy_native_export",
@@ -122,6 +124,7 @@ __all__ = (
     "FlextService",
     "FlextSettings",
     "FlextSettingsConfig",
+    "FlextSettingsDirectories",
     "FlextStrictYamlConfigSource",
     "FlextTypes",
     "FlextTypingNativeExport",

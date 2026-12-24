@@ -1,6 +1,7 @@
 """FlextSettings — flat, self-contained settings foundation (layer-0 SSOT).
 
-ONE base class, no MRO field-mixins and no composed facade imports. Override
+ONE base class, no MRO field-mixins and no composed facade imports. Its directory
+contract lives in the layer-zero ``FlextSettingsDirectories`` it extends. Override
 annotations use the lower settings protocol owner. ``FlextSettings`` carries the
 per-class singleton lifecycle, the canonical helper API (``fetch_global``/``clone``/
 ``update_global``/``reset_for_testing``/``resolve_env_file``), the namespace
@@ -32,7 +33,6 @@ from __future__ import annotations
 
 import logging
 import os
-import sys
 import threading
 from collections.abc import Generator, Mapping, MutableMapping, Sequence
 from contextlib import contextmanager
@@ -51,21 +51,19 @@ from pydantic import (
     JsonValue,
     SecretBytes,
     SecretStr,
-    computed_field,
     model_validator,
 )
 from pydantic_core import PydanticUndefined, PydanticUndefinedType
 from pydantic_settings import (
-    BaseSettings,
     InitSettingsSource,
     PydanticBaseSettingsSource as _PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
 
 from flext_core._constants import FlextConstantsLogging, FlextConstantsSettings
+from flext_core._settings_directories import FlextSettingsDirectories
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from typing import Unpack
 
     from pydantic import ConfigDict
@@ -78,18 +76,12 @@ Re-exported for layer-0 parity.
 """
 
 
-class FlextSettings(BaseSettings):
+class FlextSettings(FlextSettingsDirectories):
     """Single settings base: singleton + helper API + registry + universal fields.
 
     Every project subclasses this directly and exports its own
     ``settings`` singleton through module ``__getattr__``.
     """
-
-    @staticmethod
-    def app_env_prefix(namespace: str) -> str:
-        """Return the environment prefix owned by one application namespace."""
-        normalized = "".join(char if char.isalnum() else "_" for char in namespace)
-        return f"{normalized.upper()}_"
 
     @staticmethod
     def _resolve_env_file(env_var: str, namespace: str | None = None) -> str:
@@ -119,10 +111,8 @@ class FlextSettings(BaseSettings):
             return scoped
         return ""
 
-    ENV_PREFIX: ClassVar[str] = "FLEXT_"
-
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
-        env_prefix=ENV_PREFIX,
+        env_prefix=FlextSettingsDirectories.ENV_PREFIX,
         env_nested_delimiter="__",
         env_file=_resolve_env_file(FlextConstantsSettings.ENV_FILE_ENV_VAR),
         env_file_encoding="utf-8",
@@ -167,7 +157,6 @@ class FlextSettings(BaseSettings):
 
     _lock: ClassVar[threading.RLock] = threading.RLock()
     _instance: ClassVar[Self | None] = None
-    _app_namespace: ClassVar[str | None] = None
 
     type _FieldValue = (
         BaseModel
@@ -554,234 +543,6 @@ class FlextSettings(BaseSettings):
             if cls._instance is not None:
                 validated = cls._load_sources()
                 cls._instance.__setstate__(validated.__getstate__())
-
-    @staticmethod
-    def _platform_root(
-        apple_leaf: str,
-        windows_env_var: str,
-        windows_default: Path,
-        xdg_env_var: str,
-        xdg_default: Path,
-    ) -> Path:
-        """Return the OS-native user directory root for one platform convention.
-
-        Linux/BSD honour the XDG environment variable and its declared default;
-        macOS uses ``~/Library/<apple_leaf>``; Windows honours its environment
-        variable and declared default. This owner depends only on the stdlib.
-
-        Returns:
-            The resulting ``Path``.
-
-        """
-        if sys.platform == "darwin":
-            return Path.home() / "Library" / apple_leaf
-        if sys.platform == "win32":
-            windows_override = os.environ.get(windows_env_var)
-            return (
-                Path(windows_override)
-                if windows_override
-                else Path.home() / windows_default
-            )
-        xdg_override = os.environ.get(xdg_env_var)
-        return Path(xdg_override) if xdg_override else Path.home() / xdg_default
-
-    @staticmethod
-    def _platform_cache_root() -> Path:
-        """Return the OS-native cache root shared by cache and work directories.
-
-        Returns:
-            The platform cache root, including its existing environment override.
-
-        """
-        return FlextSettings._platform_root(
-            "Caches",
-            "LOCALAPPDATA",
-            Path("AppData") / "Local",
-            "XDG_CACHE_HOME",
-            Path(".cache"),
-        )
-
-    @staticmethod
-    def platform_config_root() -> Path:
-        """Return the OS-native config root shared with configuration loading.
-
-        Returns:
-            The platform config root, including its existing environment override.
-
-        """
-        return FlextSettings._platform_root(
-            "Application Support",
-            "APPDATA",
-            Path("AppData") / "Roaming",
-            "XDG_CONFIG_HOME",
-            Path(".config"),
-        )
-
-    @staticmethod
-    def _validate_app_namespace(namespace: str) -> str:
-        """Return one safe application namespace segment or fail validation.
-
-        Raises:
-            ValueError: If application namespace must be one non-empty path segment.
-
-        """
-        candidate = namespace.strip()
-        if (
-            not candidate
-            or candidate in {".", ".."}
-            or Path(candidate).name != candidate
-        ):
-            msg = "application namespace must be one non-empty path segment"
-            raise ValueError(msg)
-        return candidate
-
-    @classmethod
-    def apply_app_namespace(cls, namespace: str) -> None:
-        """Set the outer application identity once for the current process."""
-        candidate = FlextSettings._validate_app_namespace(namespace)
-        with FlextSettings._lock:
-            if FlextSettings._app_namespace is None:
-                FlextSettings._app_namespace = candidate
-
-    @classmethod
-    def reset_app_namespace(cls) -> None:
-        """Clear the process application identity for isolated tests."""
-        with FlextSettings._lock:
-            FlextSettings._app_namespace = None
-
-    @classmethod
-    def _owner_namespace(cls) -> str:
-        """Return the owning project's own namespace, derived from ``env_prefix``.
-
-        This is the default identity when no application registered one, so a
-        standalone project (e.g. ``ai-hub``) transparently owns its own
-        directories without being forced to call ``apply_app_namespace``.
-        """
-        env_prefix = cls.model_config.get("env_prefix") or FlextSettings.ENV_PREFIX
-        return env_prefix.rstrip("_").lower().replace("_", "-")
-
-    @classmethod
-    def _current_app_namespace(cls) -> str:
-        """Return the effective namespace.
-
-        Precedence: an explicitly registered application identity
-        (``apply_app_namespace``) wins so every library shares it; then the
-        ``FLEXT_APP_NAMESPACE`` environment override; otherwise the owning
-        project's own namespace prevails as the default (registration is never
-        mandatory).
-        """
-        registered = FlextSettings._app_namespace or os.environ.get(
-            "FLEXT_APP_NAMESPACE",
-        )
-        return FlextSettings._validate_app_namespace(
-            registered or cls._owner_namespace()
-        )
-
-    @classmethod
-    def _absolute_app_dir(cls, name: str, root: Path) -> Path:
-        namespace = cls._current_app_namespace()
-        override = os.environ.get(
-            f"{FlextSettings.app_env_prefix(namespace)}{name.upper()}_DIR"
-        )
-        path = Path(override) if override else root / namespace
-        if not path.is_absolute():
-            msg = f"{name}_dir must be absolute"
-            raise ValueError(msg)
-        return path
-
-    @computed_field
-    @property
-    def cache_dir(self) -> Path:
-        """Consuming application's cache directory."""
-        return self._absolute_app_dir("cache", FlextSettings._platform_cache_root())
-
-    @computed_field
-    @property
-    def work_dir(self) -> Path:
-        """Consuming application's scratch/work directory."""
-        return self._absolute_app_dir("work", FlextSettings._platform_cache_root())
-
-    @computed_field
-    @property
-    def data_dir(self) -> Path:
-        """Consuming application's durable data directory."""
-        return self._absolute_app_dir(
-            "data",
-            FlextSettings._platform_root(
-                "Application Support",
-                "LOCALAPPDATA",
-                Path("AppData") / "Local",
-                "XDG_DATA_HOME",
-                Path(".local") / "share",
-            ),
-        )
-
-    @computed_field
-    @property
-    def state_dir(self) -> Path:
-        """Consuming application's persistent state directory."""
-        return self._absolute_app_dir(
-            "state",
-            FlextSettings._platform_root(
-                "Application Support",
-                "LOCALAPPDATA",
-                Path("AppData") / "Local",
-                "XDG_STATE_HOME",
-                Path(".local") / "state",
-            ),
-        )
-
-    @computed_field
-    @property
-    def config_dir(self) -> Path:
-        """Consuming application's user configuration directory."""
-        return self._absolute_app_dir("config", FlextSettings.platform_config_root())
-
-    @computed_field
-    @property
-    def runtime_dir(self) -> Path:
-        """Consuming application's ephemeral runtime directory."""
-        return self.resolve_runtime_dir(work_directory=lambda: self.work_dir)
-
-    @classmethod
-    def resolve_runtime_dir(
-        cls, *, work_directory: Callable[[], Path] | None = None
-    ) -> Path:
-        """Resolve the application runtime before or after settings construction.
-
-        An instance supplies its work directory lazily so an explicit runtime
-        override never evaluates an unused work-directory setting.
-
-        Returns:
-            The absolute application runtime directory.
-
-        Raises:
-            ValueError: If runtime_dir must be absolute.
-
-        """
-        namespace = cls._current_app_namespace()
-        override = os.environ.get(
-            f"{FlextSettings.app_env_prefix(namespace)}RUNTIME_DIR"
-        )
-        if override:
-            path = Path(override)
-        else:
-            xdg_runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
-            if xdg_runtime_dir:
-                path = Path(xdg_runtime_dir) / namespace
-            else:
-                work = (
-                    work_directory()
-                    if work_directory is not None
-                    else cls._absolute_app_dir(
-                        "work", FlextSettings._platform_cache_root()
-                    )
-                )
-                path = work / "run"
-        if not path.is_absolute():
-            msg = "runtime_dir must be absolute"
-            raise ValueError(msg)
-        return path
 
     @model_validator(mode="after")
     def _validate_logging(self) -> Self:
