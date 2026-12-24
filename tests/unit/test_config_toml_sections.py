@@ -131,18 +131,18 @@ class TestsFlextCoreConfigTomlSections:
         finally:
             layouts.chmod(0o700)
 
-    def test_user_overlay_section_wins_on_reload_in_place(
+    def test_explicit_section_wins_over_the_user_one_on_reload_in_place(
         self, config_dir: Path, tmp_path: Path
     ) -> None:
-        """The operator's section file overrides the packaged one, same root object."""
+        """``<PACKAGE>_CONFIG_DIR`` overrides the user layer, same root object."""
 
         class PublishedConfig(TestsFlextCoreConfigTomlSections.DomainConfig):
             """Own singleton slot, so no other case reads this publication."""
 
-        self._domain(config_dir)
+        self._domain(tmp_path / "xdg" / "tests")
         published = PublishedConfig.fetch_global()
         self._write(
-            tmp_path / "xdg" / "tests" / "Domain" / "layouts" / "nibo-base.toml",
+            config_dir / "Domain" / "layouts" / "nibo-base.toml",
             "approved = 2026-05-01\n",
         )
         PublishedConfig.reset_for_testing()
@@ -212,10 +212,10 @@ class TestsFlextCoreConfigTomlSections:
     def test_rejected_overlay_envelope_is_named(
         self, config_dir: Path, tmp_path: Path
     ) -> None:
-        """The operator's envelope is cited when its value replaces a section's."""
-        self._domain(config_dir)
+        """The explicit envelope is cited when its value replaces a user section's."""
+        self._domain(tmp_path / "xdg" / "tests")
         overlay = self._write(
-            tmp_path / "xdg" / "tests" / "override.toml",
+            config_dir / "override.toml",
             '[Domain.layouts.nibo_base]\napproved = "text"\n',
         )
         with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
