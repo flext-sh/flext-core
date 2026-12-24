@@ -319,10 +319,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
         """
         if self.failure:
             return self._copy_failure(self._as_result())
-        try:
-            return self._create_success(model.model_validate(self._payload))
-        except _constants.FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return self._failure(str(exc), exception=exc)
+        return self.from_validation(self._payload, model)
 
 
 __all__: list[str] = ["FlextResultTransforms"]

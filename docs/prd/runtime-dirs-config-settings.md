@@ -24,6 +24,7 @@
 - [Users and use cases](#users-and-use-cases)
 - [User stories](#user-stories)
 - [Requirements](#requirements)
+- [State of implementation](#state-of-implementation)
 - [Acceptance criteria](#acceptance-criteria)
 - [Success metrics](#success-metrics)
 - [User journey](#user-journey)
@@ -136,7 +137,7 @@ Read at `0.12.0-dev` on 2026-12-24, after
 | R-002                      | Partial: `settings.home` exists; `bin_dir` waits for open question 1                                                           |
 | R-010                      | The [settings guide](../guides/settings.md#settings-and-config) states it; the configuration guide belongs to `flext-sh/flext` |
 | R-007, R-008, R-009        | Not started: there is no `${NAME}` expansion                                                                                   |
-| R-012                      | Not met: with third-party modules, `c` loads 114 and `m` loads 370, already before #932                                        |
+| R-012                      | Not met at `4ca3bcec3`: with third-party modules, `c` loads 134 and `m` loads 374 (115 and 372 before #922 and #928)           |
 
 AC-001, AC-002 and AC-003 have tests in `tests/unit/`.
 
@@ -184,7 +185,7 @@ flowchart LR
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | A host with `/etc/xdg/<ns>` gains a layer                                                                                                                                                                                                            | Document it in the settings guide                                                |
 | ADR-010 §3a names `set_app_namespace`; the code has `apply_app_namespace`                                                                                                                                                                            | Align both in the same change                                                    |
-| The engine of ADR-018 is not integrated                                                                                                                                                                                                              | The change passes with the current form and with the generated form              |
+| The engine of ADR-018 is in the tip since [#922](https://github.com/flext-sh/flext-core/pull/922), and no generated facade uses it yet                                                                                                               | The change passes with the current form and with the generated form              |
 | The ceiling of 100 modules in AC-006 already fails without this change (see the state above, and the [measurement of each letter](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md#current-state-measured)) | Check the limit of 2 now; the ceiling also depends on the hierarchical reuse PRD |
 | `<PACKAGE>_CONFIG_DIR` used to replace the packaged directory; it is now the highest layer                                                                                                                                                           | State the change of behavior in the release notes                                |
 

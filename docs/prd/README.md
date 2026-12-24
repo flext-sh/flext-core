@@ -11,6 +11,7 @@
 | PRD                                                                                                        | Owner      | Status |
 | ---------------------------------------------------------------------------------------------------------- | ---------- | ------ |
 | [Runtime directories, config ingress expansion, config/settings contract](runtime-dirs-config-settings.md) | flext-core | Draft  |
+| [Root publication](root-publication.md)                                                                    | flext-core | Draft  |
 
 The runtime directories PRD is the first of three. Their order, the measured state of
 the code and the reuse matrix are in the
