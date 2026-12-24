@@ -1,5 +1,7 @@
 # flext-core
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Purpose](#purpose)

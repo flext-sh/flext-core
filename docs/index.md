@@ -1,5 +1,7 @@
 # flext-core Documentation
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Start Here](#start-here)
