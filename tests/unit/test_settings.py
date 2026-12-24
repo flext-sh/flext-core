@@ -378,6 +378,36 @@ class TestsFlextCoreSettings:
                 )
 
         @staticmethod
+        def test_platform_state_root_honours_only_an_absolute_xdg_state_home(
+            tmp_path: Path,
+        ) -> None:
+            """Only an absolute ``XDG_STATE_HOME`` relocates the shared state root."""
+            home = tmp_path / "home"
+            state_home = tmp_path / "xdg-state"
+            default = home / ".local" / "state"
+            with u.Tests.env_vars_context(env_vars={"HOME": str(home)}):
+                for scope, expected in (
+                    (
+                        u.Tests.env_vars_context(
+                            env_vars={"XDG_STATE_HOME": str(state_home)}
+                        ),
+                        state_home,
+                    ),
+                    (
+                        u.Tests.env_vars_context(vars_to_clear=("XDG_STATE_HOME",)),
+                        default,
+                    ),
+                    (
+                        u.Tests.env_vars_context(
+                            env_vars={"XDG_STATE_HOME": "relative/state"}
+                        ),
+                        default,
+                    ),
+                ):
+                    with scope:
+                        tm.that(FlextSettings.platform_state_root(), eq=expected)
+
+        @staticmethod
         def test_directories_for_another_home_ignore_the_environment() -> None:
             """Every directory derives from the given home under any environment."""
             home = Path("/srv/h")
