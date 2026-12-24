@@ -248,6 +248,12 @@ if not invalid.failure:
     raise RuntimeError(message)
 ```
 
+`from_validation` is the only conversion from a validation error to a failure;
+`result.to_model`, `u.parse_model` and `u.invoke_operation` reuse it. Its `error` and
+`error_data` name the location and the rule, never the rejected input, so they are safe
+to show. Never write `try: Model.model_validate(...) except ...: r.fail(str(exc))`:
+`str(exc)` repeats the input, which may be a credential.
+
 For ad-hoc local failures there is also `r[T].fail_op(...)`, but for structured
 cross-boundary failures prefer the canonical `e.fail_*` helpers shown below.
 

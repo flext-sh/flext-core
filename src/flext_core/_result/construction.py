@@ -368,16 +368,24 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         return cls.fail(error_msg)
 
     @classmethod
-    def from_validation[ModelT: t.BaseModelType](
+    def from_validation[ModelT: t.BaseModelType, DataT](
         cls: type[Self],
-        data: p.ModelInput,
+        data: DataT,
         model: t.ModelClass[ModelT],
+        *,
+        strict: bool | None = None,
     ) -> p.Result[ModelT]:
         """Validate input data against a Pydantic model, capturing validation errors.
 
+        This is the only conversion from a native validation error to a failure:
+        ``to_model``, ``u.parse_model`` and ``u.invoke_operation`` reuse it. The
+        message and ``error_data`` name each location and rule and never carry
+        the rejected input, which may be a credential.
+
         Args:
-            data: Raw input dictionary or mapping passed to model validation.
+            data: Raw input of any shape; the model alone decides whether it fits.
             model: The target Pydantic model class performing validation.
+            strict: Override of the model's own strictness; ``None`` keeps it.
 
         Returns:
             p.Result[ModelT]: A success result carrying the validated model instance,
@@ -385,8 +393,30 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         try:
-            validated: ModelT = model.model_validate(data)
+            validated: ModelT = model.model_validate(data, strict=strict)
             return cls._create_success(validated)
+        except flext_core.c.ValidationError as exc:
+            issues = [
+                (".".join(map(str, issue["loc"])), issue["type"], issue["msg"])
+                for issue in exc.errors(
+                    include_url=False, include_context=False, include_input=False
+                )
+            ]
+            return cls._failure(
+                flext_core.c.ERR_VALIDATION_FAILED_WITH_ERROR.format(
+                    error="; ".join(
+                        f"{loc or model.__name__}: {msg}" for loc, _, msg in issues
+                    )
+                ),
+                error_code=flext_core.c.ErrorCode.VALIDATION_ERROR,
+                error_data={
+                    "errors": [
+                        {"loc": loc, "type": rule, "msg": msg}
+                        for loc, rule, msg in issues
+                    ]
+                },
+                exception=exc,
+            )
         except _constants.FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
             return cls._failure(str(exc), exception=exc)
 

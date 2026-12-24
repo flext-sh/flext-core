@@ -46,10 +46,7 @@ class FlextUtilitiesArgs:
         if not kwargs and allow_empty:
             empty_kwargs: t.JsonMapping = {}
             kwargs = empty_kwargs
-        try:
-            return flext_core.r[M].ok(model_cls.model_validate(kwargs))
-        except flext_core.c.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return flext_core.r[M].fail_op("parse options model", exc)
+        return flext_core.r[M].from_validation(kwargs, model_cls)
 
     @staticmethod
     def resolve_options[P, M: t.BaseModelType](
