@@ -76,6 +76,38 @@ class TestsFlextCorePayloadNativeLeaves:
 
     @staticmethod
     @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("document", "expected"),
+        [
+            ('{"field": "1500.00"}', "1500.00"),
+            ('{"field": "2026-12-24"}', "2026-12-24"),
+            ('{"field": "2026-12-24T01:30:00Z"}', "2026-12-24T01:30:00Z"),
+            ('{"field": 1500.5}', 1500.5),
+            ('{"field": 1500}', 1500),
+            ('{"field": true}', True),
+            ('{"field": null}', None),
+        ],
+        ids=[
+            "amount-text",
+            "date-text",
+            "datetime-text",
+            "float",
+            "int",
+            "bool",
+            "null",
+        ],
+    )
+    def test_json_document_keeps_its_own_types(
+        document: str, expected: t.JsonPayload
+    ) -> None:
+        """Reading JSON text never promotes a value to a native leaf."""
+        loaded = m.ConfigMap.model_validate_json(document)
+        reloaded = m.ConfigMap.model_validate_json(loaded.model_dump_json())
+        for stored in (loaded.root["field"], reloaded.root["field"]):
+            tm.that(stored, eq=expected)
+            tm.ok(type(stored) is type(expected))
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [
             {"field": {"amount": Decimal("1500.00")}},
