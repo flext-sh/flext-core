@@ -30,7 +30,8 @@ covers what the kernel provides today.
 | Project base     | `base.py`                     | `Flext<X>ServiceBase(s[...])` and its runtime hook            |
 | Use cases        | `services/`                   | One service per use case; imports declarations and `p` ports  |
 | Adapters         | A package outside `services/` | Implement ports with the owner's libraries                    |
-| Composition root | `api.py`                      | The only place that builds adapters and port-bearing services |
+| Composition root | The owning service            | Selects the implementation of each port it declares           |
+| Package facade   | `api.py`                      | Composes services by MRO; selects no implementation           |
 
 ## A service
 
@@ -155,15 +156,19 @@ else:
   aliases, generic origins and concrete classes, preserving supplied instances without
   conversion; it does not recursively validate generic arguments. Pydantic rejects a
   Protocol that is not runtime-checkable.
-- A port has no `None` default and no `default_factory` that builds infrastructure. The
-  runtime seeds of `x` are the only typed absence (see below).
+- A port has no `None` default. The owning service names the factory of its
+  implementation as the field's `default_factory`; without one, the caller must supply
+  the port. The runtime seeds of `x` are the only typed absence (see below).
 
 ## Composition root
 
-The project's `api.py` is the only module that builds adapters and passes them to
-services. Pure dependency injection through constructors is the definitive composition
-model: there is no protocol-keyed container binding and no `compose()` step. One adapter
-shared by two services is a variable passed to both constructors:
+The owning service is the composition root of its ports: it names the factory of each
+implementation, for every consumer and transport. `api.py` is only the MRO facade and
+selects none
+([ADR-019 Decision 2](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md#decision)).
+There is no protocol-keyed container binding and no `compose()` step. A caller may still
+pass another implementation through the constructor, for example one instance shared by
+two services:
 
 ```python
 from __future__ import annotations
@@ -219,7 +224,11 @@ class StampService(s[int]):
 class AuditService(s[int]):
     """Audit an event with the time its clock reads."""
 
-    clock: t.Port[Clock] = m.Field(exclude=True, description="Clock the audit reads.")
+    clock: t.Port[Clock] = m.Field(
+        default_factory=SystemClock,
+        exclude=True,
+        description="Clock the audit reads.",
+    )
 
     def execute(self) -> p.Result[int]:
         """Audit the event with the clock reading.
@@ -237,12 +246,15 @@ audit = AuditService(clock=clock)
 if stamps.execute().value != audit.execute().value:
     message = "Both services must read the shared clock"
     raise RuntimeError(message)
+if not isinstance(AuditService().clock, SystemClock):
+    message = "The owning service must select its own clock"
+    raise TypeError(message)
 ```
 
 - Constructing an adapter performs no I/O; it connects on first use, so importing
   `api.py` touches no infrastructure.
-- `fetch_global()` builds the per-class singleton with no arguments, so it serves only
-  services without ports. A service with a required port raises `ValidationError` there.
+- Services never call `fetch_global()`; only settings and config keep that singleton
+  (ADR-016 item 6). The kernel still exposes it on services until that migration lands.
 - `FlextContainer` is the registry of the core runtime (settings, context, command bus,
   logger). Services and adapters never call it. Its writes follow one rule path: an
   empty, duplicate or reserved name raises `e.ValidationError`; see
@@ -287,7 +299,7 @@ class FlextBillingServiceBase(s[int]):
   dispatcher. Failing to resolve the dispatcher raises with its cause.
 - Seeds and ports are validated: `runtime_settings` must satisfy `p.Settings` and
   `initial_context` must satisfy `p.Context`. Runtime seeds never enter the JSON Schema.
-- A service never reads a global `settings` or `config`; the root passes values through
+- A service never reads a global `settings` or `config`; it receives values through
   fields or the runtime. A base never redeclares `__init__` nor uses
   `settings or X.fetch_global()`.
 
@@ -506,8 +518,8 @@ or `unwrap_or(sentinel)`.
 3. Hand-rolled singletons (`fetch_instance`, `fetch_global_instance`, a local
    `_instance`).
 4. `settings or X.fetch_global()`, or `__init__` redeclared to inject settings.
-5. A service calling another service's `fetch_global()`, or building infrastructure,
-   including `PrivateAttr(default_factory=…)`.
+5. A service calling `fetch_global()`, or building infrastructure outside a declared
+   port, including `PrivateAttr(default_factory=…)`.
 6. `except …: return <default>`, or `contextlib.suppress` around an owner call.
 7. `model_copy(update=)` to build an object that must be validated.
 8. Compatibility aliases, or old and new paths side by side.
