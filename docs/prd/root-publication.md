@@ -65,28 +65,28 @@ above it:
 
 ## Users
 
-| User                     | Need                                                         |
-| ------------------------ | ------------------------------------------------------------ |
-| `flext-*` package above  | Publish a capability at the root without writing publication code |
-| `flext-infra` generator  | A stable contract for the literal map it writes              |
-| Consumer                 | Learn from the failure that the root does not publish the name |
+| User                    | Need                                                              |
+| ----------------------- | ----------------------------------------------------------------- |
+| `flext-*` package above | Publish a capability at the root without writing publication code |
+| `flext-infra` generator | A stable contract for the literal map it writes                   |
+| Consumer                | Learn from the failure that the root does not publish the name    |
 
 ## Requirements
 
-| ID   | Priority | Requirement                                                                                                                                         | Parent PRD |
-| ---- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| C-01 | Must     | A class declared in a root module and listed in the literal map of `__init__.py` is publication form (b); the installer resolves it on first access like any export. | P-02 (b) |
-| C-02 | Must     | A name missing at the root raises `AttributeError` with the package, the name and the indication that the root does not publish it; it never returns a substitute. | P-04 |
-| C-03 | Should   | The `default_factory` of a `t.Port[p.X]` field does not import the implementation when the service module is imported; it loads on the first construction that uses it. | P-02 (c) |
-| C-04 | Must     | The package facade is only the MRO of its parts, as in `FlextCore(FlextServiceRegistry, FlextServiceDispatcher)` ([`api.py`](../../src/flext_core/api.py)); it is form (a). | P-02 (a) |
+| ID   | Priority | Requirement                                                                                                                                                                 | Parent PRD |
+| ---- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| C-01 | Must     | A class declared in a root module and listed in the literal map of `__init__.py` is publication form (b); the installer resolves it on first access like any export.        | P-02 (b)   |
+| C-02 | Must     | A name missing at the root raises `AttributeError` with the package, the name and the indication that the root does not publish it; it never returns a substitute.          | P-04       |
+| C-03 | Should   | The `default_factory` of a `t.Port[p.X]` field does not import the implementation when the service module is imported; it loads on the first construction that uses it.     | P-02 (c)   |
+| C-04 | Must     | The package facade is only the MRO of its parts, as in `FlextCore(FlextServiceRegistry, FlextServiceDispatcher)` ([`api.py`](../../src/flext_core/api.py)); it is form (a). | P-02 (a)   |
 
 ## Architecture
 
-| Parent PRD form  | `flext-core` piece                                | What the package above writes                          |
-| ---------------- | ------------------------------------------------- | ------------------------------------------------------ |
-| (a) facade       | `FlextService` and native MRO                     | the `Flext<Package>` class with the parts as bases     |
-| (b) root class   | `install_lazy_exports` and the literal map        | the class in a root module; the generator writes the entry |
-| (c) port         | `t.Port`, `p.Base`, `@runtime_checkable`          | the protocol in `p` and the field in the owning service |
+| Parent PRD form | `flext-core` piece                         | What the package above writes                              |
+| --------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| (a) facade      | `FlextService` and native MRO              | the `Flext<Package>` class with the parts as bases         |
+| (b) root class  | `install_lazy_exports` and the literal map | the class in a root module; the generator writes the entry |
+| (c) port        | `t.Port`, `p.Base`, `@runtime_checkable`   | the protocol in `p` and the field in the owning service    |
 
 The installer remains without a member table and without a stand-in, as ADR-018 requires.
 
@@ -100,12 +100,12 @@ The installer remains without a member table and without a stand-in, as ADR-018 
 
 ## Acceptance criteria
 
-| ID    | Requirement | Observable condition                                                                                              |
-| ----- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| AC-01 | C-01        | A test package with a class in a root module publishes it and resolves it only on first access                    |
-| AC-02 | C-02        | `getattr` of a name missing at the root raises `AttributeError` whose message cites the package and the name      |
+| ID    | Requirement | Observable condition                                                                                                      |
+| ----- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| AC-01 | C-01        | A test package with a class in a root module publishes it and resolves it only on first access                            |
+| AC-02 | C-02        | `getattr` of a name missing at the root raises `AttributeError` whose message cites the package and the name              |
 | AC-03 | C-03        | In a fresh process, importing the module of a service with a port does not put the implementation module in `sys.modules` |
-| AC-04 | all         | `make check` and `make tests` pass in `flext-core`                                                                |
+| AC-04 | all         | `make check` and `make tests` pass in `flext-core`                                                                        |
 
 ## Risks
 

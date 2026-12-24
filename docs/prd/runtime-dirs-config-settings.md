@@ -1,4 +1,20 @@
-# PRD: runtime directories, config ingress expansion, config/settings contract
+# Runtime directories and config ingress requirements
+
+- **Status:** Draft
+- **Owner:** flext-core
+- **Decision date:** 2026-12-24
+- **Target phase:** MVP
+- **Shared record:**
+  [PRD set, measured state and reuse matrix](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/runtime-configuration.md);
+  this PRD is the first of three
+- **Governing ADRs:**
+  [ADR-005](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/005-config-settings-constants-templates-schemas-ssot.md)
+  (§§1, 2 and 5, amendment 2026-12-22),
+  [ADR-010 §3a](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/010-unified-project-standardization-via-codegen.md#3a-namespaced-runtime-directories-via-settings),
+  [ADR-016](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/016-settings-config-singleton-contract.md),
+  [ADR-018](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/018-generator-declarations.md),
+  [ADR-028](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md)
+  (Decisions 10 and 16)
 
 <!-- TOC START -->
 
@@ -6,130 +22,88 @@
 - [Goals](#goals)
 - [Non-goals](#non-goals)
 - [Users and use cases](#users-and-use-cases)
+- [User stories](#user-stories)
 - [Requirements](#requirements)
-- [Proposed design](#proposed-design)
-  - [Layer ownership and MRO chain](#layer-ownership-and-mro-chain)
-  - [Lazy surface](#lazy-surface)
-  - [Public API](#public-api)
-  - [Minimal consumer (declarations only)](#minimal-consumer-declarations-only)
-- [Migration](#migration)
+- [State of implementation](#state-of-implementation)
 - [Acceptance criteria](#acceptance-criteria)
+- [Success metrics](#success-metrics)
+- [User journey](#user-journey)
+- [Scope boundary](#scope-boundary)
 - [Assumptions and risks](#assumptions-and-risks)
 - [Open questions](#open-questions)
-- [PRD set](#prd-set)
-- [References](#references)
+- [Approval](#approval)
 
 <!-- TOC END -->
 
-- **Status:** Draft
-- **Owner:** flext-core
-- **Decision date:** 2026-12-24
-- **Base:** `0.12.0-dev` at `43f3e36c5`
-- **Governing ADRs (flext-sh/flext):** ADR-005 §1–2 (with amendment 2026-12-22), ADR-010
-  §3a, ADR-016, ADR-018, ADR-028 Decisions 10 and 16
-
 ## Problem
 
-ADR-010 §3a makes `FlextSettings` the only owner of filesystem roots and calls hand
-derivation "drift". The tip owns six user directories but not the full XDG
-specification: no `XDG_DATA_DIRS`/`XDG_CONFIG_DIRS`, no `bin_dir`, and no resolution for
-another home. `FlextConfig` has no `${…}` expansion. ADR-005 forbids consumer loaders,
-yet ai-hub must subclass the source and carry its own engine (see the evidence in
-`docs/prd/README.md`, §4).
+An application needs to know where its files live and what its configuration says. FLEXT
+answers only in part. Before the first slice it knew the user's directories, not the
+system ones, and it could not answer for another home. A configuration file still cannot
+refer to those directories. ADR-010 §3a calls a path derived by hand drift, and ADR-005
+forbids a loader in a consumer, yet a consumer has to write both today.
 
 ## Goals
 
-1. Complete XDG ownership in `FlextSettings`, for the application namespace (ADR-010
-   §3a).
-2. `${NAME}` and `${NAME:-default}` expansion inside `FlextConfig` ingress, with a
-   closed table that consumers declare and never implement.
-3. A written config-versus-settings contract matching ADR-005 §1.
-4. Zero consumer code for any of the above: subclass plus ClassVar declarations only.
+- `settings` answers for every XDG directory, under the name of the application.
+- A configuration file refers to a directory by name, from a closed list that the
+  consumer declares and never implements.
+- One written contract says what goes in `config` and what goes in `settings`.
+- A consumer writes declarations only: a subclass and its class variables.
 
 ## Non-goals
 
-- Deferred binding against another home at render time (flext-cli PRD; template behavior
-  per ADR-005).
-- The lazy engine itself (ADR-018, epic `flext-v4rtx`); this PRD must work under it.
-- Compatibility aliases (ADR-005 §5 "Migration is deletion-first").
+- Binding a value to another home when it is rendered. It is template behavior, required
+  in the
+  [flext-cli PRD](https://github.com/flext-sh/flext-cli/blob/0.12.0-dev/docs/prd/deferred-binding.md).
+- The engine that loads a letter on use (ADR-018, epic `flext-v4rtx`). This change works
+  with it and without it.
+- Compatibility aliases (ADR-005 §5).
 
 ## Users and use cases
 
-flext-cli, flext-api, flext-auth, flext-infra, ai-hub and every flext-* application read
-directories from `settings` and policy from `config` without re-deriving either.
+| User                  | Need                                   | Use case                                                                 |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
+| Application developer | Directories without deriving them      | Reads `settings.state_dir` in flext-cli, flext-api, flext-auth or an app |
+| Host administrator    | Defaults for every user of the machine | Puts a file in `/etc/xdg/<ns>`                                           |
+| Operator              | An overlay that names directories      | Writes `${ACME_STATE_DIR}/db.sqlite` in YAML or TOML                     |
+| Renderer              | The directories of any home            | Asks `directories_for(home)` for an agent home or a sandbox              |
+
+## User stories
+
+- As an application developer, I want every directory from `settings`, so that I never
+  read the environment.
+- As an operator, I want an unknown name to fail and to tell me the file, so that a
+  typing mistake never becomes a wrong path.
+- As a renderer, I want the directories of any home, so that a sandbox never receives
+  the paths of the running process.
 
 ## Requirements
 
-Functional:
+| ID    | Priority | Requirement                                                                                                                                                                                                                                        | Phase |
+| ----- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| R-001 | Must     | `system_data_dirs` and `system_config_dirs` (`tuple[Path, ...]`) come from `XDG_DATA_DIRS` (default `/usr/local/share:/usr/share`) and `XDG_CONFIG_DIRS` (default `/etc/xdg`), joined with the application namespace; relative entries are dropped | MVP   |
+| R-002 | Must     | `bin_dir` (`~/.local/bin`) and `home` (`Path`) are computed fields of `settings`                                                                                                                                                                   | MVP   |
+| R-003 | Must     | A relative `XDG_*_HOME` is ignored, as the specification says, before the namespace is joined                                                                                                                                                      | MVP   |
+| R-004 | Must     | `FlextSettings.directories_for(home: Path) -> m.AppDirectories` gives every directory for `home`; environment overrides apply only when `home == settings.home`; it returns a value and does no I/O                                                | MVP   |
+| R-005 | Must     | `FlextConfig` reads its layers from lowest to highest: packaged `config/`, `system_config_dirs` in reverse specification order, the user `config_dir`, `<NS>_CONFIG_DIR`                                                                           | MVP   |
+| R-006 | Must     | Files of the same name merge in depth and replace lists; files of different names keep concatenating lists. Inside a layer, the file order and the path-derived sections of the ADR-005 amendment apply                                            | MVP   |
+| R-007 | Must     | Expansion happens in `FlextStrictYamlConfigSource`, before validation, with the grammar `${NAME}` and `${NAME:-default}`, up to a bounded fixed point; an unknown name or a residue is refused; the domains in `VERBATIM_DOMAINS` are skipped      | MVP   |
+| R-008 | Must     | Only declared names expand: `HOME`, `<NS>_{DATA,STATE,CACHE,CONFIG,RUNTIME,WORK,BIN}_DIR`, and the consumer's `PLACEHOLDERS: ClassVar[Mapping[str, Callable[[], str]]]`, whose values are read on use                                              | MVP   |
+| R-009 | Must     | The error of an unresolved placeholder names the file that supplies it, through the error note of the ADR-005 amendment, item 5                                                                                                                    | MVP   |
+| R-010 | Must     | `docs/guides/settings.md` and `docs/guides/configuration.md` state the contract: `config` is reviewed policy and frozen, `settings` are runtime inputs and derived directories, and neither is built at import                                     | MVP   |
+| R-011 | Must     | `_settings.py`, `_config.py` and `config_sources.py` import no composite facade of their own package (ADR-005 §2); the grammar constants live in a pure leaf of `_constants` and are read through `c`                                              | MVP   |
+| R-012 | Must     | `import flext_core` and each letter stay below 100 new modules (ADR-028 Decision 16, R6), and no change adds more than 2                                                                                                                           | MVP   |
+| R-013 | Must     | Pyrefly is clean, with no `Any` and no `cast`; a public helper that can fail returns `r[T]`; new code has 100 % branch coverage and no jscpd or qlty finding                                                                                       | MVP   |
+| R-014 | Must     | A failure is loud: `ValueError` names the value and the file, and no default replaces it                                                                                                                                                           | MVP   |
 
-- FR-1 `system_data_dirs` and `system_config_dirs` (`tuple[Path, ...]`) from
-  `XDG_DATA_DIRS` (default `/usr/local/share:/usr/share`) and `XDG_CONFIG_DIRS` (default
-  `/etc/xdg`), joined with the application namespace; relative entries are dropped.
-- FR-2 `bin_dir` (`~/.local/bin`) and `home` (`Path`) computed fields.
-- FR-3 Relative `XDG_*_HOME` values are ignored (specification) before the namespace is
-  joined.
-- FR-4 `FlextSettings.directories_for(home: Path) -> m.AppDirectories`: every directory
-  for `home`; environment overrides apply only when `home == settings.home`. Value
-  object only, no I/O.
-- FR-5 `FlextConfig` layers, lowest to highest: packaged `config/`, then
-  `system_config_dirs` (reverse specification order), then user `config_dir`, then
-  `<NS>_CONFIG_DIR`. Same-name files deep-merge with list replace; different files keep
-  list concatenation (the strict-source contract). Inside each layer the `.yaml`,
-  `.yml`, `.toml` order and path-derived sections of the ADR-005 amendment 2026-12-22
-  apply.
-- FR-6 Ingress expansion in `FlextStrictYamlConfigSource` before validation: grammar
-  `${NAME}` and `${NAME:-default}`; bounded fixed point; unknown names and residue
-  refused; `VERBATIM_DOMAINS` skipped.
-- FR-7 Table = `HOME` plus `<NS>_{DATA,STATE,CACHE,CONFIG,RUNTIME,WORK,BIN}_DIR` plus
-  consumer `PLACEHOLDERS: ClassVar[Mapping[str, Callable[[], str]]]` (lazy values). Only
-  declared names expand.
-- FR-8 Error notes name the file supplying an unresolved placeholder, reusing the
-  source-naming mechanism of the ADR-005 amendment (item 5).
-- FR-9 Contract text in `docs/guides/settings.md` and `docs/guides/configuration.md`:
-  config is reviewed policy and frozen; settings are runtime inputs and derived
-  directories; neither singleton is built at import.
+The new public names are `home`, `bin_dir`, `system_data_dirs`, `system_config_dirs` and
+`directories_for` on `FlextSettings`; `PLACEHOLDERS` and `VERBATIM_DOMAINS` on
+`FlextConfig`; `m.AppDirectories`, `c.XdgEnv.*` and `c.Placeholder.PATTERN`. No public
+module is added, and every subclass inherits them. Directories are computed when read,
+and the table is built inside `fetch_global`, so an import does no work.
 
-Non-functional (FLEXT strict):
-
-- NFR-1 Layer 0: `_settings.py`, `_config.py` and `config_sources.py` import no own
-  composite facade (ADR-005 §2); grammar constants live in the pure leaf `_constants`
-  module and are re-exposed through `c`.
-- NFR-2 ADR-028 Decision 16 R6: `import flext_core` and each letter stay below 100 new
-  modules; no change adds more than 2 modules.
-- NFR-3 pyrefly clean, no `Any` or `cast`, `r[T]` for fallible public helpers, 100 %
-  branch coverage of new code, zero jscpd/qlty findings.
-- NFR-4 Fail loud (`ValueError` naming value and file); no default substitution.
-
-## Proposed design
-
-### Layer ownership and MRO chain
-
-```text
-FlextSettings  ── FlextCliSettings  ── FlextInfraSettings  ── AiHubSettings   (single base, fields inherited)
-FlextConfig    ── FlextCliConfig    ── FlextInfraConfig    ── AiHubConfig     (one domain per package)
-FlextConstants ── FlextCliConstants(+Cli) ── FlextApiConstants(+Api) ── FlextAuthConstants(+Auth)
-               └──────────────── FlextInfraConstants(+Infra) ────────┴── AiHubConstants(+AiHub)
-```
-
-This PRD adds members only at the root of each chain (`FlextSettings`, `FlextConfig`,
-and the settings constants reached as `c.*`). Every subclass inherits them through C3;
-no layer redeclares them.
-
-### Lazy surface
-
-No new public module. New fields live on existing classes; `m.AppDirectories` goes in
-the `_models` family and is exported by the generated lazy `__init__`. Directories are
-`computed_field`s resolved on read; the placeholder table is built inside
-`fetch_global`, so import does no work (ADR-005 §2).
-
-### Public API
-
-`settings.{home,data_dir,state_dir,cache_dir,config_dir,runtime_dir,work_dir,bin_dir}`,
-`settings.system_{data,config}_dirs`, `FlextSettings.directories_for(home)`,
-`FlextConfig.PLACEHOLDERS`, `FlextConfig.VERBATIM_DOMAINS`, `c.XdgEnv.*`,
-`c.Placeholder.PATTERN`.
-
-### Minimal consumer (declarations only)
+A complete consumer:
 
 ```python
 class AcmeSettings(FlextSettings):
@@ -145,59 +119,86 @@ class AcmeConfig(FlextConfig):
 # config/acme.yaml:  Acme: {db: "${ACME_STATE_DIR}/db.sqlite"}
 ```
 
-## Migration
+The change is one minor release and deletes first: no removed consumer API keeps an
+alias. The first consumer migrates in the same campaign, and the `upstream-ownership`
+gate of the
+[flext-infra PRD](https://github.com/flext-sh/flext-infra/blob/0.12.0-dev/docs/prd/hierarchy-enforcement.md)
+refuses new derivations once this ships.
 
-Deletion-first, one minor release. The flext-infra `upstream-ownership` gate refuses
-consumer re-derivations once this ships; ai-hub migrates in the same campaign. No alias
-for any removed consumer API.
+## State of implementation
+
+Read at `0.12.0-dev` on 2026-12-24, after
+[#932](https://github.com/flext-sh/flext-core/pull/932).
+
+| Requirement                | State                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| R-001, R-003, R-004, R-005 | Implemented                                                                                                                    |
+| R-006                      | Implemented with the layers of R-005                                                                                           |
+| R-002                      | Partial: `settings.home` exists; `bin_dir` waits for open question 1                                                           |
+| R-010                      | The [settings guide](../guides/settings.md#settings-and-config) states it; the configuration guide belongs to `flext-sh/flext` |
+| R-007, R-008, R-009        | Not started: there is no `${NAME}` expansion                                                                                   |
+| R-012                      | Not met at `4ca3bcec3`: with third-party modules, `c` loads 134 and `m` loads 374 (115 and 372 before #922 and #928)           |
+
+AC-001, AC-002 and AC-003 have tests in `tests/unit/`.
 
 ## Acceptance criteria
 
-- AC-1 `XDG_CONFIG_DIRS=/a:/b` gives `config_files()` = packaged, `/b/<ns>`, `/a/<ns>`,
-  user, override.
-- AC-2 `XDG_DATA_HOME=rel` gives `data_dir == ~/.local/share/<ns>`.
-- AC-3 `directories_for(Path("/tmp/h")).state_dir == Path("/tmp/h/.local/state/<ns>")`
-  under any environment.
-- AC-4 Undeclared `${X}` fails naming the file; `${A:-${HOME}/x}` resolves; a cycle
-  fails at the bound.
-- AC-5 YAML `${<NS>_STATE_DIR}/sub` and the TOML equivalent load expanded with no
-  consumer code.
-- AC-6 Fresh-process module counts for the package and each letter change by at most 2
-  and stay below 100.
+| ID     | Requirement         | Pass condition                                                                                                  |
+| ------ | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| AC-001 | R-001, R-005        | `XDG_CONFIG_DIRS=/a:/b` gives `config_files()` in the order packaged, `/b/<ns>`, `/a/<ns>`, user, override      |
+| AC-002 | R-003               | `XDG_DATA_HOME=rel` gives `data_dir == ~/.local/share/<ns>`                                                     |
+| AC-003 | R-004               | `directories_for(Path("/tmp/h")).state_dir == Path("/tmp/h/.local/state/<ns>")` under any environment           |
+| AC-004 | R-007, R-009, R-014 | An undeclared `${X}` fails and names the file; `${A:-${HOME}/x}` resolves; a cycle fails at the bound           |
+| AC-005 | R-006, R-007, R-008 | YAML `${<NS>_STATE_DIR}/sub` and its TOML equivalent load expanded, with no consumer code                       |
+| AC-006 | R-012               | In a fresh process, the module count of the package and of each letter changes by at most 2 and stays below 100 |
+
+R-002 and R-010 have no criterion yet. `make check` and `make tests` cover R-011 and
+R-013.
+
+## Success metrics
+
+| Metric                                               | Numeric target | Measurement method               | Review point     |
+| ---------------------------------------------------- | -------------: | -------------------------------- | ---------------- |
+| New modules added to the package and to each letter  |           <= 2 | `sys.modules` in a fresh process | the pull request |
+| Branch coverage of the new code                      |          100 % | coverage report of the tests     | the pull request |
+
+## User journey
+
+```mermaid
+flowchart LR
+    A[Consumer declares namespace and placeholders] --> B[FlextConfig reads the layers]
+    B --> C[Declared names expand]
+    C --> D[The model validates]
+    C -- unknown name --> E[Error that names the file]
+```
+
+## Scope boundary
+
+```mermaid
+flowchart LR
+    I[Directories, layers, expansion at load] -. excluded .-> O[Binding at render, loading engine, consumer loaders]
+```
 
 ## Assumptions and risks
 
-- Hosts with `/etc/xdg/<ns>` gain a layer; document it in the settings guide.
-- ADR-010 §3a names `set_app_namespace` while the code has `apply_app_namespace`; align
-  in the same change.
-- The per-member lazy engine is not integrated on the tip (`flextlazy_namespace.py`
-  absent); the change must pass with both the current and the ADR-018 generated forms.
+| Assumption or risk                                                                                                                                                                                                                                   | Validation or response                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A host with `/etc/xdg/<ns>` gains a layer                                                                                                                                                                                                            | Document it in the settings guide                                                |
+| ADR-010 §3a names `set_app_namespace`; the code has `apply_app_namespace`                                                                                                                                                                            | Align both in the same change                                                    |
+| The engine of ADR-018 is in the tip since [#922](https://github.com/flext-sh/flext-core/pull/922), and no generated facade uses it yet                                                                                                               | The change passes with the current form and with the generated form              |
+| The ceiling of 100 modules in AC-006 already fails without this change (see the state above, and the [measurement of each letter](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md#current-state-measured)) | Check the limit of 2 now; the ceiling also depends on the hierarchical reuse PRD |
+| `<PACKAGE>_CONFIG_DIR` used to replace the packaged directory; it is now the highest layer                                                                                                                                                           | State the change of behavior in the release notes                                |
 
 ## Open questions
 
-- `bin_dir` has no XDG variable: keep it in core or move it to consumers?
-- Owner class name for the grammar constants under the ADR-018 suffix rule.
+1. `bin_dir` has no XDG variable. Does it stay in core or move to the consumers?
+2. What is the name of the class that owns the grammar constants, under the suffix rule
+   of ADR-018?
+3. The layers of `config` use the package name, and `settings.config_dir` uses the
+   application name. Does `<ns>` in R-005 stay the package, as implemented?
 
-## PRD set
+## Approval
 
-This PRD is one of four that organize the same capability by owning library, lowest
-layer first. Implementation order follows the table.
-
-| Order | Repository           | PRD                                        | Scope                                                                              |
-| ----- | -------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| 1     | flext-sh/flext-core  | `docs/prd/runtime-dirs-config-settings.md` | XDG directories, config layers, ingress `${…}` expansion, config/settings contract |
-| 2     | flext-sh/flext-cli   | `docs/prd/deferred-binding.md`             | Deferred binding of verbatim values to a chosen home; portability check            |
-| 3     | flext-sh/flext-infra | `docs/prd/hierarchy-enforcement.md`        | Generated MRO facades, lazy wiring, upstream-ownership and budget gates            |
-| 4     | datacosmos-br/ai-hub | `docs/prd/declare-only-runtime-config.md`  | First consumer: delete re-derivations, keep declarations only                      |
-
-The research evidence for the whole set is in `docs/prd/README.md` of each repository
-carrying a PRD of the set.
-
-## References
-
-- `src/flext_core/_settings.py` (directories, `apply_app_namespace` l.639, `cache_dir`
-  l.694, `runtime_dir` l.742), `src/flext_core/_config.py` (`config_files`),
-  `src/flext_core/config_sources.py`.
-- `docs/guides/settings.md` (`runtime_dir` section).
-- flext-sh/flext ADR-005, ADR-010, ADR-016, ADR-018, ADR-028.
-- Evidence: `docs/prd/README.md` §8–§12.
+| Stakeholder    | Decision | Date       |
+| -------------- | -------- | ---------- |
+| FLEXT operator | Pending  | 2026-12-24 |
