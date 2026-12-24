@@ -8,7 +8,8 @@
 - [Composition root](#composition-root)
 - [Settings and the runtime hook](#settings-and-the-runtime-hook)
 - [Operations are the API](#operations-are-the-api)
-  - [Transports (target contract, not yet implemented)](#transports-target-contract-not-yet-implemented)
+  - [Running an operation](#running-an-operation)
+  - [Transports (target contract, partly implemented)](#transports-target-contract-partly-implemented)
 - [Registry composition](#registry-composition)
 - [Failures](#failures)
 - [Forbidden forms](#forbidden-forms)
@@ -305,21 +306,21 @@ class FlextBillingServiceBase(s[int]):
 
 ## Operations are the API
 
-A public instance method declared below `FlextService` is an operation. It takes nothing
-or exactly one Pydantic request model, returns `p.Result[...]` and has a one-line
-docstring, which is its summary. `u.service_operations(Service)` discovers the
-operations of a service class and returns frozen `m.ServiceOperation` values (`name`,
-`summary`, `request`), sorted by name.
+An operation is a public instance method declared below `FlextService` and decorated
+with `@h.handler(...)` (command) or `@h.query(...)` (read). A method without that
+declaration is never exposed. It takes nothing or exactly one request, returns
+`p.Result[...]` and has a docstring whose first line is its summary.
+`u.service_operations(Service)` discovers the operations of a service class and returns
+frozen `m.ServiceOperation` values sorted by name.
 
-The example below discovers no-input operations with constructor-supplied data.
-Request-bearing discovery currently binds the request schema to a concrete model
-annotation; schema/carrier separation is not implemented. That boundary still needs
-owner alignment with the fleet typing rule, rather than a protocol or alias workaround.
+The signature names the request by its `p` protocol; the decorator names the concrete
+model once: `@h.handler(command=m.Domain.Request)`. The example below shows input-less
+operations with constructor-supplied data.
 
 ```python
 from __future__ import annotations
 
-from flext_core import m, p, r, s, u
+from flext_core import h, m, p, r, s, u
 
 
 class GreeterService(s[str]):
@@ -329,6 +330,7 @@ class GreeterService(s[str]):
     name: str = m.Field(description="Name supplied by the composition root.")
     ping_response: str = m.Field(description="Liveness response supplied by the root.")
 
+    @h.query()
     def greet(self) -> p.Result[str]:
         """Greet a person by name.
 
@@ -338,6 +340,7 @@ class GreeterService(s[str]):
         """
         return r[str].ok(f"{self.greeting} {self.name}")
 
+    @h.query()
     def ping(self) -> p.Result[str]:
         """Answer a liveness ping.
 
@@ -391,17 +394,62 @@ if not pinged.success or pinged.value != greeter.ping_response:
   classes declaring one operation name, and a service without operations, fail the same
   way.
 
-### Transports (target contract, not yet implemented)
+### Running an operation
+
+A transport runs an operation only through `u.invoke_operation`. It parses the payload
+once, builds the service only when the input is valid, and returns the operation's own
+result. For example:
+
+```python
+from __future__ import annotations
+
+from flext_core import c, h, p, r, s, u
+
+
+class PingService(s[str]):
+    """Answer pings."""
+
+    @h.query()
+    def ping(self) -> p.Result[str]:
+        """Answer a liveness ping.
+
+        Returns:
+            The service name.
+
+        """
+        return r[str].ok(type(self).__name__)
+
+
+(ping,) = u.service_operations(PingService)
+answered = u.invoke_operation(ping, PingService, {})
+if not answered.success:
+    message = "Expected the operation to run"
+    raise RuntimeError(message)
+rejected = u.invoke_operation(ping, PingService, {"force": True})
+if rejected.error_code != c.ErrorCode.VALIDATION_ERROR:
+    message = "Expected the unknown field to be refused"
+    raise RuntimeError(message)
+```
+
+- `payload` is a mapping, or the request instance the transport already built.
+- A strict request accepts the text a transport carries, such as a date or a number.
+- A rejected payload fails with `c.ErrorCode.VALIDATION_ERROR`. `error` and
+  `error_data["errors"]` name each location and rule without the input Pydantic would
+  print. Payload keys and the text of a custom validator remain, so such a validator must
+  not repeat a secret. `exception` keeps the native error, which carries the input; do
+  not print or log it.
+- Exceptions raised by `provide` or by the operation escape unchanged.
+- Do not add `@u.validate_call` to an operation or parse again in the handler.
+
+### Transports (target contract, partly implemented)
 
 ADR-019 Decision 5 (amended 2026-10-24) makes operations the only surface a transport
 serves. Epic `flext-itpd1.11.8` delivers it; until its slices land, the current
 behavior above is what runs.
 
-- Core (`flext-itpd1.11.8.1`): input-less operations may carry metadata
-  (`@h.handler(command=None, default=True)`), `@h.query` marks read-only operations,
-  and `m.ServiceOperation` gains `public_name`, `kind`, `default` and `output`. The
-  blanket exclusion of every `FlextService` name, which currently hides legitimate
-  operations such as `validate`, is replaced by an explicit rule.
+- Core, in the code: `@h.query`, input-less declarations, `u.invoke_operation`, and
+  `public_name`, `kind`, `default` and `output` on `m.ServiceOperation`. Still open: the
+  exclusion of every `FlextService` name, which hides operations such as `validate`.
 - CLI: `main = cli.entry(<facade>)` in `api.py`; commands and options derive from the
   operations, never from a hand-kept route list.
 - HTTP: `web.application(<facade>)` maps queries to GET and commands to POST.

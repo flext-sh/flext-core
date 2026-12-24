@@ -248,6 +248,16 @@ if not invalid.failure:
     raise RuntimeError(message)
 ```
 
+`from_validation` is the only conversion from a validation error to a failure;
+`result.to_model`, `u.parse_model` and `u.invoke_operation` reuse it. Its `error` and
+`error_data` name the location and the rule and leave out the input that Pydantic would
+print. Never write `try: Model.model_validate(...) except ...: r.fail(str(exc))`:
+`str(exc)` repeats the input, which may be a credential.
+
+Two parts still come from the caller or the model: a location names the mapping keys of
+the payload, and the message of a custom validator is kept as written. A validator of a
+field that may hold a credential must not put the value in its message.
+
 For ad-hoc local failures there is also `r[T].fail_op(...)`, but for structured
 cross-boundary failures prefer the canonical `e.fail_*` helpers shown below.
 

@@ -8,6 +8,10 @@
 - [Users and use cases](#users-and-use-cases)
 - [Requirements](#requirements)
 - [Proposed design](#proposed-design)
+  - [Layer ownership and MRO chain](#layer-ownership-and-mro-chain)
+  - [Lazy surface](#lazy-surface)
+  - [Public API](#public-api)
+  - [Minimal consumer (declarations only)](#minimal-consumer-declarations-only)
 - [Migration](#migration)
 - [Acceptance criteria](#acceptance-criteria)
 - [Assumptions and risks](#assumptions-and-risks)
@@ -131,10 +135,13 @@ the `_models` family and is exported by the generated lazy `__init__`. Directori
 class AcmeSettings(FlextSettings):
     model_config = FlextSettingsConfig.SettingsConfigDict(env_prefix="ACME_")
 
+
 class AcmeConfig(FlextConfig):
     PLACEHOLDERS: ClassVar = {"ACME_VENV": lambda: sys.prefix}
     VERBATIM_DOMAINS: ClassVar = frozenset({"agents"})
     Acme: Annotated[AcmeModels.Root, m.Field(description="Acme policy")]
+
+
 # config/acme.yaml:  Acme: {db: "${ACME_STATE_DIR}/db.sqlite"}
 ```
 
