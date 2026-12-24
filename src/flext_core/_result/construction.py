@@ -379,8 +379,9 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         This is the only conversion from a native validation error to a failure:
         ``to_model``, ``u.parse_model`` and ``u.invoke_operation`` reuse it. The
-        message and ``error_data`` name each location and rule and never carry
-        the rejected input, which may be a credential.
+        message and ``error_data`` name each location and rule without the
+        rejected input Pydantic would print, which may be a credential. Payload
+        keys and the text a custom validator writes are kept as they are.
 
         Args:
             data: Raw input of any shape; the model alone decides whether it fits.

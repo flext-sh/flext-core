@@ -8,7 +8,8 @@
 - [Composition root](#composition-root)
 - [Settings and the runtime hook](#settings-and-the-runtime-hook)
 - [Operations are the API](#operations-are-the-api)
-  - [Transports (target contract, not yet implemented)](#transports-target-contract-not-yet-implemented)
+  - [Running an operation](#running-an-operation)
+  - [Transports (target contract, partly implemented)](#transports-target-contract-partly-implemented)
 - [Registry composition](#registry-composition)
 - [Failures](#failures)
 - [Forbidden forms](#forbidden-forms)
@@ -433,8 +434,10 @@ if rejected.error_code != c.ErrorCode.VALIDATION_ERROR:
 - `payload` is a mapping, or the request instance the transport already built.
 - A strict request accepts the text a transport carries, such as a date or a number.
 - A rejected payload fails with `c.ErrorCode.VALIDATION_ERROR`. `error` and
-  `error_data["errors"]` name each location and rule and never repeat the input.
-  `exception` keeps the native error, which does; do not print or log it.
+  `error_data["errors"]` name each location and rule without the input Pydantic would
+  print. Payload keys and the text of a custom validator remain, so such a validator must
+  not repeat a secret. `exception` keeps the native error, which carries the input; do
+  not print or log it.
 - Exceptions raised by `provide` or by the operation escape unchanged.
 - Do not add `@u.validate_call` to an operation or parse again in the handler.
 
