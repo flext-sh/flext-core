@@ -573,7 +573,7 @@ dev = [
 [[package]]
 name = "flext-infra"
 version = "0.12.20"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#44a5bb73249e37402db63c8fd1beb3291a8af7c5" }
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#597da4a24793fe502cb44ed2d5488597b845dd90" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-cli" },
