@@ -5,8 +5,8 @@
 - **Decision date:** 2026-12-24
 - **Target phase:** MVP
 - **Shared record:**
-  [PRD set, measured state and reuse matrix](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-runtime-configuration/00-index.md);
-  this PRD is the first of four
+  [PRD set, measured state and reuse matrix](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/runtime-configuration.md);
+  this PRD is the first of three
 - **Governing ADRs:**
   [ADR-005](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/005-config-settings-constants-templates-schemas-ssot.md)
   (§§1, 2 and 5, amendment 2026-12-22),
@@ -40,7 +40,7 @@ An application needs to know where its files live and what its configuration say
 answers only in part. Before the first slice it knew the user's directories, not the
 system ones, and it could not answer for another home. A configuration file still cannot
 refer to those directories. ADR-010 §3a calls a path derived by hand drift, and ADR-005
-forbids a loader in a consumer, yet AI Hub has to write both.
+forbids a loader in a consumer, yet a consumer has to write both today.
 
 ## Goals
 
@@ -119,7 +119,8 @@ class AcmeConfig(FlextConfig):
 ```
 
 The change is one minor release and deletes first: no removed consumer API keeps an
-alias. AI Hub migrates in the same campaign, and the `upstream-ownership` gate of the
+alias. The first consumer migrates in the same campaign, and the `upstream-ownership`
+gate of the
 [flext-infra PRD](https://github.com/flext-sh/flext-infra/blob/0.12.0-dev/docs/prd/hierarchy-enforcement.md)
 refuses new derivations once this ships.
 
@@ -179,13 +180,13 @@ flowchart LR
 
 ## Assumptions and risks
 
-| Assumption or risk                                                                                                                                                                                                                                            | Validation or response                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| A host with `/etc/xdg/<ns>` gains a layer                                                                                                                                                                                                                     | Document it in the settings guide                                                |
-| ADR-010 §3a names `set_app_namespace`; the code has `apply_app_namespace`                                                                                                                                                                                     | Align both in the same change                                                    |
-| The engine of ADR-018 is not integrated                                                                                                                                                                                                                       | The change passes with the current form and with the generated form              |
-| The ceiling of 100 modules in AC-006 already fails without this change (see the state above, and the [measurement of each letter](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-hierarchical-reuse/plan.md#current-state-measured)) | Check the limit of 2 now; the ceiling also depends on the hierarchical reuse PRD |
-| `<PACKAGE>_CONFIG_DIR` used to replace the packaged directory; it is now the highest layer                                                                                                                                                                    | State the change of behavior in the release notes                                |
+| Assumption or risk                                                                                                                                                                                                                                   | Validation or response                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A host with `/etc/xdg/<ns>` gains a layer                                                                                                                                                                                                            | Document it in the settings guide                                                |
+| ADR-010 §3a names `set_app_namespace`; the code has `apply_app_namespace`                                                                                                                                                                            | Align both in the same change                                                    |
+| The engine of ADR-018 is not integrated                                                                                                                                                                                                              | The change passes with the current form and with the generated form              |
+| The ceiling of 100 modules in AC-006 already fails without this change (see the state above, and the [measurement of each letter](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md#current-state-measured)) | Check the limit of 2 now; the ceiling also depends on the hierarchical reuse PRD |
+| `<PACKAGE>_CONFIG_DIR` used to replace the packaged directory; it is now the highest layer                                                                                                                                                           | State the change of behavior in the release notes                                |
 
 ## Open questions
 
