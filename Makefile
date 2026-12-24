@@ -1,8 +1,8 @@
+# @flext-generated: full
 
-# @flext-generated: continuous
 # @flext-owner: flext-infra/config/codegen.yaml + flext-infra/src/flext_infra/templates/project/base/Makefile.j2
 # @flext-adjust: edit the owner configuration or template; never this projection
-# @flext-regenerate: make gen
+# @flext-regenerate: make check
 # flext-core — generated project interface.
 # Managed by flext-infra codegen conform for new and existing repositories.
 # === SECTION: header (managed) ===
@@ -142,7 +142,12 @@ VERB_CONTRACT := $(filter 1 TRUE Y YES true y yes True Yes,$(OPTIONS) $(HELP))
 ifeq ($(strip $(CI)),Y)
 override APPROVAL_CONTEXT := Y
 ifneq ($(filter $(if $(VERB_CONTRACT),,upg) _upg% _provision-upg,$(MAKECMDGOALS)),)
+# Only the Release job that stamps a version may relock in CI. That mode never
+# upgrades: it records the stamped version in the existing root UV lock, and
+# the release refuses any other lock change.
+ifneq ($(UPG_RELEASE_LOCK)/$(GITHUB_JOB)/$(GITHUB_WORKFLOW_REF),1/version/$(GITHUB_REPOSITORY)/.github/workflows/release.yml@$(GITHUB_REF))
 $(error Resolution and member propagation are forbidden in CI)
+endif
 endif
 endif
 
@@ -356,7 +361,7 @@ endif
 # === SECTION: verb dispatch (managed) ===
 # Source: config:make.verbs and the canonical gate vocabulary. A verb exists
 # only in the profiles it declares (make.verbs[].profiles).
-override PUBLIC_VERBS := setup upg mod check check-full gen lints tests tests-full tests-harness help build clean release-plan release-version release-tag release-build release-publish
+override PUBLIC_VERBS := setup upg mod check check-full gen lints tests tests-full tests-harness verify-attestation help build clean release-plan release-version release-tag release-build release-publish
 SCRIPT_VERBS :=
 
 CUSTOM_MAKEFILE := $(MAKEFILE_ROOT)/custom.mk
@@ -880,6 +885,9 @@ VERB_ARGUMENTS_tests-full :=
 VERB_DESCRIPTION_tests-harness := Run only harness gate tests with the harness that provides their inputs. Keep the persistent Testmon selection. Set MARKER to restrict the run to one harness gate.
 VERB_ARGUMENTS_tests-harness := MARKER
 
+VERB_DESCRIPTION_verify-attestation := Prove one tree, repository and commit from signed gate receipt documents before any gate runs. Set TREE and COMMIT to the proved revision, DOCUMENTS to space-separated signed document files and optionally ALLOWED_SIGNERS; an unproven tree fails.
+VERB_ARGUMENTS_verify-attestation := TREE COMMIT DOCUMENTS ALLOWED_SIGNERS
+
 VERB_DESCRIPTION_help := Discover the declared public interface without effects.
 VERB_ARGUMENTS_help :=
 
@@ -917,7 +925,7 @@ help: _builtin-help
 else
 help: _builtin_require_workspace
 endif
-PROFILE_VERBS_ACTIVATED := mod check check-full gen lints tests tests-full tests-harness build release-plan release-version release-tag release-build release-publish
+PROFILE_VERBS_ACTIVATED := mod check check-full gen lints tests tests-full tests-harness verify-attestation build release-plan release-version release-tag release-build release-publish
 PROFILE_VERBS_HOOKED := $(foreach v,$(PROFILE_VERBS_ACTIVATED),$(if $(filter pre-$(v) _custom-$(v) post-$(v),$(CUSTOM_DECLARED_TARGETS)),$(v)))
 PROFILE_VERBS_DIRECT := $(filter-out $(PROFILE_VERBS_HOOKED),$(PROFILE_VERBS_ACTIVATED))
 
@@ -984,14 +992,28 @@ endif
 # operation to their physical workspace owner before resolving anything.
 ifeq ($(PROJECT_ROOT),$(RUNTIME_ROOT))
 
-.PHONY: _upg_locked
+.PHONY: _upg_locked _upg_release_supported
+_upg_release_supported:
+	@:
 _provision-upg:
 	+@$(PROVISION_LOCKED) _upg_locked
+ifeq ($(UPG_RELEASE_LOCK),1)
+_upg_locked: _builtin_require_workspace
+	+@set -eu; \
+	test -n "$(PROVISION_LOCK_HELD)"; \
+	test -s "$(RUNTIME_ROOT)/uv.lock"; \
+	mise_bin="$(MISE)"; \
+	$(RESOLVE_DESIRED_PYTHON); \
+	$(UV) lock --project "$(RUNTIME_ROOT)" --python "$$desired_python" --no-python-downloads; \
+	$(INSTALL_RUNTIME_RECIPE)
+else
 _upg_locked: _builtin_require_workspace _upg_toolchain
 	+@$(SELF_MAKE) _upg_lifecycle
+endif
 
 else
 _provision-upg: _builtin_require_workspace
+	@$(if $(filter 1,$(UPG_RELEASE_LOCK)),$(error Release relock requires the physical workspace owner),:)
 	+@"$(SELF_MAKE_EXECUTABLE)" --no-print-directory -C "$(RUNTIME_ROOT)" -f "$(RUNTIME_ROOT)/Makefile" upg
 endif
 
@@ -1071,7 +1093,10 @@ _builtin-help:
 #       new worktree or a merged tip needs no manual `git submodule update`.
 #       A member with tracked or untracked changes, or a detached HEAD that no
 #       ref contains, fails loud and is never touched: no work is discarded and
-#       a branch keeps its commits. No recursion; nested gitlinks belong to
+#       a branch keeps its commits. A linked lane never advances its members -
+#       their WIP is the lane's own work - and a member with an in-progress
+#       merge is kept, so the commit concluding it is never blocked by setup
+#       (flext-juqqx). No recursion; nested gitlinks belong to
 #       their own setup. Git fetches a recorded commit absent from the clone.
 #       Checkout refuses to overwrite ignored files that collide with the gitlink.
 # Free: no
@@ -1464,7 +1489,7 @@ _builtin_fix_all: _builtin_require_environment
 _builtin_clean_generated: _builtin_require_interpreter
 	@$(PROJECT_FLEXT_INFRA) maintenance clean --repository-root "$(PROJECT_ROOT)" $(if $(filter 1,$(strip $(CHECK))),--check,--apply)
 
-# Heavy verbs (check, check-full, tests, tests-full, tests-harness, mod)
+# Heavy verbs (check, check-full, tests without TESTS, tests-full, tests-harness, mod)
 # admit themselves into the per-host FIFO queue and arm their wall-time budget only once
 # admitted (FLEXT ADR-032, config Infra.gate_admission): queue time never
 # counts against a budget. GEN_PROFILE=1 / MOD_PROFILE=1 capture cProfile.
@@ -1519,6 +1544,22 @@ _builtin-tests: _builtin_tests_all
 _builtin-tests-full: _builtin_tests_full_all
 _builtin-tests-harness: _builtin_tests_harness_all
 _builtin-clean: _builtin_clean_generated
+_builtin-verify-attestation: _builtin_verify_attestation_all
+
+# Signed gate receipts prove one tree before any gate runs: TREE and COMMIT
+# name the proved revision, DOCUMENTS lists the signed receipt files and
+# ALLOWED_SIGNERS overrides the native Git setting. An unproven tree fails.
+_builtin_verify_attestation_all: _builtin_require_environment
+	@$(if $(value TREE),,$(error TREE names the tree to prove))
+	@$(if $(value COMMIT),,$(error COMMIT names the commit to prove))
+	@$(if $(value DOCUMENTS),,$(error DOCUMENTS lists the signed receipt documents))
+	@set --; for document in $(DOCUMENTS); do set -- "$$@" --documents "$$document"; done; \
+	$(PROJECT_FLEXT_INFRA) workspace verify-attestation \
+		--repository-root "$(PROJECT_ROOT)" \
+		--tree "$(TREE)" \
+		--commit "$(COMMIT)" \
+		"$$@" \
+		$(if $(ALLOWED_SIGNERS),--allowed-signers "$(ALLOWED_SIGNERS)")
 _builtin-mod: _builtin_mod_apply
 # The repository's release capability elects these product operations.
 # Operator values cross the shell boundary as environment data.

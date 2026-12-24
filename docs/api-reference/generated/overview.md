@@ -1,15 +1,15 @@
 # flext-core API Overview
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Next Pages](#next-pages)
 
 <!-- TOC END -->
 
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
-
 - Package: `flext_core`
-- Version: `0.12.12`
+- Version: `0.12.13`
 - Description: Enterprise Foundation Framework - Modern Python 3.13 + Clean Architecture
 - Doc summary: Flext Core package.
 - Classifiers: Development Status :: 3 - Alpha, Framework :: Pydantic :: 2, Framework ::

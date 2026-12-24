@@ -1,5 +1,7 @@
 # flext-core
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Purpose](#purpose)
@@ -12,9 +14,7 @@
 
 <!-- TOC END -->
 
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
-
-**Version**: `0.12.12` | **Python**: see `pyproject.toml` `requires-python` | **Project
+**Version**: `0.12.13` | **Python**: see `pyproject.toml` `requires-python` | **Project
 class**: `domain`
 
 > **Alpha (0.12.0).** This package is alpha quality. Every package in the workspace must
