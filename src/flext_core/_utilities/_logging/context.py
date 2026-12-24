@@ -42,7 +42,7 @@ class FlextUtilitiesLoggingContextBinding:
             Control within the operation's native logging context.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         scopes = cls._scope_keys.get()
         token = cls._scope_keys.set({
             **scopes,
@@ -62,7 +62,7 @@ class FlextUtilitiesLoggingContextBinding:
             Binding success or the context failure.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         try:
             structlog.contextvars.bind_contextvars(**context)
             scopes = cls._scope_keys.get()
@@ -84,7 +84,7 @@ class FlextUtilitiesLoggingContextBinding:
             Binding success or the context failure.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         try:
             structlog.contextvars.bind_contextvars(**context)
             return flext_core.r[bool].ok(value=True)
@@ -101,7 +101,7 @@ class FlextUtilitiesLoggingContextBinding:
             Clearing success or the context failure.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         try:
             structlog.contextvars.clear_contextvars()
             cls._scope_keys.set({})
@@ -119,7 +119,7 @@ class FlextUtilitiesLoggingContextBinding:
             Unbinding success or the context failure.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         try:
             scopes = dict(cls._scope_keys.get())
             structlog.contextvars.unbind_contextvars(*scopes.pop(scope, ()))
@@ -138,7 +138,7 @@ class FlextUtilitiesLoggingContextBinding:
             Unbinding success or the context failure.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         try:
             structlog.contextvars.unbind_contextvars(*keys)
             cls._scope_keys.set({
