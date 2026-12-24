@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, MutableMapping, Sequence
 from typing import Any
 
-from flext_core.flextlazy_exports import FlextLazyExports
+from flext_core.flextlazy_namespace import lazy
 
 
 def install_lazy_exports(
@@ -31,10 +31,6 @@ def install_lazy_exports(
         lazy_imports,
         public_exports=public_exports,
     )
-
-
-lazy = FlextLazyExports()
-"""Shared lazy owner used by package-level exports: the single runtime owner."""
 
 
 __all__ = ("install_lazy_exports", "lazy")

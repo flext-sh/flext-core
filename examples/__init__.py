@@ -20,7 +20,19 @@ if TYPE_CHECKING:
     from examples.shared import ExamplesFlextShared
     from examples.typings import t
     from examples.utilities import u
-    from flext_core import config, core, d, e, h, r, s, settings, x
+    from flext_core import (
+        config,
+        core,
+        d,
+        e,
+        h,
+        lazy,
+        lazy_namespace,
+        r,
+        s,
+        settings,
+        x,
+    )
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -36,6 +48,8 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "d": "flext_core",
     "e": "flext_core",
     "h": "flext_core",
+    "lazy": "flext_core",
+    "lazy_namespace": "flext_core",
     "m": ".models",
     "p": ".protocols",
     "r": "flext_core",
@@ -58,6 +72,8 @@ __all__ = (
     "d",
     "e",
     "h",
+    "lazy",
+    "lazy_namespace",
     "m",
     "p",
     "r",
