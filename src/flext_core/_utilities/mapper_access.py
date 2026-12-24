@@ -7,7 +7,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 
 import flext_core
 from flext_core import _models, _utilities, p, t
@@ -53,7 +52,7 @@ class FlextUtilitiesMapperAccess:
         """
         if isinstance(value, p.ValidatorSpec):
             return str(value)
-        if isinstance(value, (*flext_core.c.SCALAR_TYPES, Path)):
+        if isinstance(value, flext_core.c.CONTAINER_TYPES):
             return value
         return FlextUtilitiesMapperAccess._container_or_string(value)
 

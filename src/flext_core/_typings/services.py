@@ -17,11 +17,12 @@ from collections.abc import (
 )
 from concurrent.futures import Future
 from datetime import date, datetime, time, tzinfo
+from decimal import Decimal
 from enum import Enum
 from logging import Formatter, Handler, LogRecord
 from pathlib import Path
 from types import GenericAlias, ModuleType, TracebackType, UnionType
-from typing import BinaryIO, TextIO, TypeAliasType
+from typing import Annotated, BinaryIO, TextIO, TypeAliasType
 
 import flext_core
 from flext_core import _typings
@@ -31,11 +32,15 @@ from flext_core._typings import FlextTypesPydantic
 class FlextTypesServices:
     """Type aliases for service registration and runtime mappings."""
 
+    # Native leaves are strict: a lax datetime reads any number or bytes as an
+    # epoch offset, so an amount would silently become a 1970 timestamp.
     type JsonPayload = (
         FlextTypesPydantic.JsonValue
         | FlextTypesPydantic.SerializeAsAny[FlextTypesPydantic.BaseModelInstance]
         | Path
-        | datetime
+        | Annotated[datetime, FlextTypesPydantic.Strict()]
+        | Annotated[date, FlextTypesPydantic.Strict()]
+        | Annotated[Decimal, FlextTypesPydantic.Strict()]
     )
 
     # Python inputs keep their native types until the target validates them,
