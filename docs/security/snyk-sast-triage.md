@@ -17,7 +17,7 @@
 
 <!-- TOC END -->
 
-Gerado do scan Snyk (dump 2026-08-06). Bead: `mro-flgu`
+Gerado do scan Snyk (dump 2026-08-06).
 
 ## Resumo
 
