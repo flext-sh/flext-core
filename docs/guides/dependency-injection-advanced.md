@@ -18,7 +18,7 @@ This guide focuses on real `FlextContainer` usage with the current API. Examples
 backed by executable code from the `examples/` package.
 
 Services do not use the container. A service declares each collaborator as a port
-(`t.Port[p.X]`) and the project's `api.py` passes adapters to its constructor; see
+(`t.Port[p.X]`) and selects its implementation in that field; see
 [Service Patterns](service-patterns.md). `FlextContainer` is the registry of the core
 runtime (settings, context, command bus, logger) and the tool for infrastructure code
 that composes that runtime. It has no protocol-keyed binding and no string-keyed
@@ -188,4 +188,4 @@ or reserved factory name raises as for any other write.
 - Let a registration error propagate: it names the rule the write broke.
 - Use `scope(...)` for isolation when composing runtime contexts.
 - Never resolve a service's collaborator from the container inside the service; pass it
-  as a port from the composition root.
+  as a port.
