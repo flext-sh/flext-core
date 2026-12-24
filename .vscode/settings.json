@@ -1,3 +1,4 @@
+// @flext-generated: merge
 {
   "[markdown]": {
     "editor.defaultFormatter": "rvben.rumdl",
@@ -29,7 +30,6 @@
     "**/.mimosa": true,
     "**/.omo": true,
     "**/.pylance_cache": true,
-    "**/.pyrefly_cache": true,
     "**/.pytest_cache": true,
     "**/.reports": true,
     "**/.ropeproject": true,
@@ -51,6 +51,7 @@
     "**/dist": true,
     "**/node_modules": true,
     "**/protos": true,
+    "**/ragops-demo": true,
     "**/site": true,
     "**/target": true,
     "**/typings": true,
@@ -74,7 +75,6 @@
     "**/.mimosa/**": true,
     "**/.omo/**": true,
     "**/.pylance_cache/**": true,
-    "**/.pyrefly_cache/**": true,
     "**/.pytest_cache/**": true,
     "**/.reports/**": true,
     "**/.ropeproject/**": true,
@@ -96,6 +96,7 @@
     "**/dist/**": true,
     "**/node_modules/**": true,
     "**/protos/**": true,
+    "**/ragops-demo/**": true,
     "**/site/**": true,
     "**/target/**": true,
     "**/typings/**": true,
@@ -200,7 +201,6 @@
     "**/.mimosa": true,
     "**/.omo": true,
     "**/.pylance_cache": true,
-    "**/.pyrefly_cache": true,
     "**/.pytest_cache": true,
     "**/.reports": true,
     "**/.ropeproject": true,
@@ -222,6 +222,7 @@
     "**/dist": true,
     "**/node_modules": true,
     "**/protos": true,
+    "**/ragops-demo": true,
     "**/site": true,
     "**/target": true,
     "**/typings": true,
