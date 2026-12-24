@@ -81,7 +81,10 @@ class FlextUtilitiesPydantic(
         source = value
         if (
             root_model
-            or isinstance(value, (*flext_core.c.SCALAR_TYPES, Mapping, AbstractSet))
+            or isinstance(
+                value,
+                (*flext_core.c.PAYLOAD_LEAF_TYPES, Mapping, AbstractSet),
+            )
             or (
                 isinstance(value, Sequence)
                 and not isinstance(value, flext_core.c.STR_BYTES_TYPES)

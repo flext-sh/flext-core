@@ -32,6 +32,7 @@ import flext_core
 from flext_core import _utilities, p, t
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import ModuleType
 
 
@@ -153,6 +154,45 @@ class FlextUtilitiesDiscovery:
             )
             raise TypeError(msg)
         return operations
+
+    @staticmethod
+    def invoke_operation[R: p.Base](
+        operation: p.ServiceOperation,
+        provide: Callable[[], p.Service[R]],
+        payload: p.ModelInput,
+    ) -> p.Result[t.JsonPayload]:
+        """Parse one transport payload and run its catalogued operation.
+
+        Every transport calls this and nothing else (ADR-019 Decision 5). The
+        payload is a mapping, or the request instance a transport already
+        built, which passes through unchanged. A transport carries text, so a
+        strict request still accepts a date, an enum or a number written as
+        text (ADR-041 Decision 1). Rejected input returns before
+        ``provide`` builds the service, so it reaches no adapter. An input-less
+        operation rejects any field. Exceptions the operation raises escape.
+
+        Args:
+            operation: Operation reported by ``service_operations``.
+            provide: Builds the owning service once the input is valid.
+            payload: Raw mapping or an instance of the operation's request.
+
+        Returns:
+            The operation's own result, or the validation failure.
+
+        """
+        request = operation.request
+        if request is None:
+            rejected = flext_core.r.from_validation(
+                payload.model_dump()
+                if isinstance(payload, p.HasModelDump)
+                else payload,
+                flext_core.m.ContractModel,
+            )
+            return rejected if rejected.failure else operation.handler(provide())
+        parsed = flext_core.r.from_validation(payload, request, strict=False)
+        if parsed.failure:
+            return parsed
+        return operation.handler(provide(), parsed.value)
 
     @staticmethod
     @functools.cache

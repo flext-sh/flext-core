@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from tests.unit.test_config_toml_sections import TestsFlextCoreConfigTomlSections
     from tests.unit.test_lazy_namespace import TestsFlextCoreLazyNamespace
     from tests.unit.test_lazy_no_prediscovery import TestsFlextCoreLazyNoPrediscovery
+    from tests.unit.test_payload_native_leaves import TestsFlextCorePayloadNativeLeaves
     from tests.unit.test_service_operation_listing import (
         TestsFlextCoreServiceOperationListing,
     )
@@ -27,6 +28,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "TestsFlextCoreConfigTomlSections": ".test_config_toml_sections",
     "TestsFlextCoreLazyNamespace": ".test_lazy_namespace",
     "TestsFlextCoreLazyNoPrediscovery": ".test_lazy_no_prediscovery",
+    "TestsFlextCorePayloadNativeLeaves": ".test_payload_native_leaves",
     "TestsFlextCoreServiceOperationListing": ".test_service_operation_listing",
     "TestsFlextCoreUtilitiesModelsFamily": ".test_utilities_models_family",
 }
@@ -34,6 +36,7 @@ __all__ = (
     "TestsFlextCoreConfigTomlSections",
     "TestsFlextCoreLazyNamespace",
     "TestsFlextCoreLazyNoPrediscovery",
+    "TestsFlextCorePayloadNativeLeaves",
     "TestsFlextCoreServiceOperationListing",
     "TestsFlextCoreUtilitiesModelsFamily",
 )

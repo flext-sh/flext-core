@@ -7,7 +7,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 
 import flext_core
 from flext_core import _utilities, t
@@ -144,7 +143,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
             elif isinstance(data, flext_core.p.ValidatorSpec):
                 seed_current = str(data)
             elif data is None or isinstance(
-                data, (*flext_core.c.SCALAR_TYPES, Path, list, tuple)
+                data, (*flext_core.c.CONTAINER_TYPES, list, tuple)
             ):
                 seed_current = data
         return seed_current

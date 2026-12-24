@@ -14,7 +14,8 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -44,15 +45,16 @@ class TestsFlextCoreTypingsAliases:
 
     @staticmethod
     def test_container_types_membership() -> None:
-        """CONTAINER_TYPES extends the scalar set with Path."""
-        tm.that(c.CONTAINER_TYPES, eq=(str, int, float, bool, datetime, Path))
+        """CONTAINER_TYPES extends the payload leaves with Path."""
+        tm.that(c.PAYLOAD_LEAF_TYPES, eq=(*c.SCALAR_TYPES, date, Decimal))
+        tm.that(c.CONTAINER_TYPES, eq=(*c.PAYLOAD_LEAF_TYPES, Path))
 
     @staticmethod
     def test_container_and_collection_types_include_collections() -> None:
         """CONTAINER_AND_COLLECTION_TYPES adds list/dict/tuple to CONTAINER_TYPES."""
         tm.that(
             c.CONTAINER_AND_COLLECTION_TYPES,
-            eq=(str, int, float, bool, datetime, Path, list, dict, tuple),
+            eq=(*c.CONTAINER_TYPES, list, dict, tuple),
         )
 
     @staticmethod

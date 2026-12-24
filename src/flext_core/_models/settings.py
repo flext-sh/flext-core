@@ -17,6 +17,7 @@ from pydantic import AliasChoices, ConfigDict, model_validator
 
 from flext_core import FlextSettingsConfig, c, t
 from flext_core._models import FlextModelsBase, FlextModelsPydantic
+from flext_core._settings_directories import FlextSettingsDirectories
 
 if TYPE_CHECKING:
     from warnings import deprecated
@@ -44,6 +45,9 @@ class FlextModelsSettings:
             ),
         ]
     ] = FlextSettingsConfig.SettingsConfigDict
+
+    AppDirectories = FlextSettingsDirectories.AppDirectories
+    """Directories of one home, declared by their layer-zero settings owner."""
 
     class SettingsValue(FlextModelsBase.ImmutableValueModel):
         """Frozen settings branch model that preserves Pydantic env coercion."""

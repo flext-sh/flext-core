@@ -91,7 +91,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             The admitted event.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         _ = logger, method_name
         level = logging.getLevelNamesMapping()[str(event_dict["level"]).upper()]
         admitted_level = (
