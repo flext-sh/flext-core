@@ -147,22 +147,25 @@ class TestsFlextCoreUtilitiesConfig:
 
     @staticmethod
     def test_config_env_override_nested_default_var_present() -> None:
-        # AI_HUB present -> outer wins, inner default never used.
+        # SAMPLE_HUB present -> outer wins, inner default never used.
         """Test config env override nested default var present."""
         expanded = u.config_env_override(
-            "${AI_HUB:-${HOME}/.ai-hub}",
-            {"AI_HUB": "/x/.ai-hub", "HOME": "/x"},
+            "${SAMPLE_HUB:-${HOME}/.sample-hub}",
+            {"SAMPLE_HUB": "/x/.sample-hub", "HOME": "/x"},
         )
 
-        tm.that(expanded, eq="/x/.ai-hub")
+        tm.that(expanded, eq="/x/.sample-hub")
 
     @staticmethod
     def test_config_env_override_nested_default_var_absent() -> None:
-        # AI_HUB absent -> inner ${HOME} default resolves.
+        # SAMPLE_HUB absent -> inner ${HOME} default resolves.
         """Test config env override nested default var absent."""
-        expanded = u.config_env_override("${AI_HUB:-${HOME}/.ai-hub}", {"HOME": "/x"})
+        expanded = u.config_env_override(
+            "${SAMPLE_HUB:-${HOME}/.sample-hub}",
+            {"HOME": "/x"},
+        )
 
-        tm.that(expanded, eq="/x/.ai-hub")
+        tm.that(expanded, eq="/x/.sample-hub")
 
     @staticmethod
     def test_config_env_override_nested_fallback_chain() -> None:
