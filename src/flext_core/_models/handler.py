@@ -235,11 +235,19 @@ class FlextModelsHandler:
         scope: Annotated[
             str,
             FlextModelsPydantic.Field(
-                default="read",
                 pattern="^(read|write|admin)$",
-                description="Access scope required to invoke this operation.",
+                description=(
+                    "Access scope required to invoke this operation. A silent "
+                    "query needs read; every other silent kind needs write."
+                ),
             ),
-        ] = "read"
+        ] = FlextModelsPydantic.Field(
+            default_factory=lambda declared: (
+                "read"
+                if declared.get("handler_type") == c.HandlerType.QUERY
+                else "write"
+            ),
+        )
         execution_mode: Annotated[
             str,
             FlextModelsPydantic.Field(

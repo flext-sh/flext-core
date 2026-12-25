@@ -292,7 +292,13 @@ with `@h.handler(...)` (command) or `@h.query(...)` (read). A method without tha
 declaration is never exposed. It takes nothing or exactly one request, returns
 `p.Result[...]` and has a docstring whose first line is its summary.
 `u.service_operations(Service)` discovers the operations of a service class and returns
-frozen `m.ServiceOperation` values sorted by name.
+frozen `m.ServiceOperation` values sorted by name. A transport that publishes only part
+of the service passes `names=("greet",)`; a name the service does not declare raises
+`TypeError`.
+
+`operation.scope` is what a caller needs. A query needs `read` and a command needs
+`write`, unless `options=m.DecoratorConfig(scope=...)` says otherwise. Declare what only
+reads as `@h.query`.
 
 The signature names the request by its `p` protocol; the decorator names the concrete
 model once: `@h.handler(command=m.Domain.Request)`. The example below shows input-less

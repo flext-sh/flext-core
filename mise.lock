@@ -205,32 +205,32 @@ url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/865785430
 provenance = "github-attestations"
 
 [[tools."github:qltysh/qlty"]]
-version = "0.680.0"
+version = "0.681.0"
 backend = "github:qltysh/qlty"
 specifiers = ["latest"]
 
 [tools."github:qltysh/qlty"."platforms.linux-x64"]
-checksum = "sha256:ca943cabea2a7f8999d74e718ae217b9e9bd63a12f854d44a3765990fbfecf2a"
-url = "https://github.com/qltysh/qlty/releases/download/v0.680.0/qlty-x86_64-unknown-linux-gnu.tar.xz"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/857274521"
+checksum = "sha256:dbd80e214451c35273008220d2de7d4bc9f52422e19cb622895308d66b8f0f67"
+url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492762"
 provenance = "github-attestations"
 
 [tools."github:qltysh/qlty"."platforms.linux-x64-musl"]
-checksum = "sha256:7e3f371e9d5a2a72b3edab927276083bd00a744fb3f0aca70fe559a704c3c9ee"
-url = "https://github.com/qltysh/qlty/releases/download/v0.680.0/qlty-x86_64-unknown-linux-musl.tar.xz"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/857274549"
+checksum = "sha256:1735c57274a298f0aaf7b0fe6be7d6692a7973e19ae1eb0994881ab188b659fb"
+url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-x86_64-unknown-linux-musl.tar.xz"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492768"
 provenance = "github-attestations"
 
 [tools."github:qltysh/qlty"."platforms.macos-arm64"]
-checksum = "sha256:6cd3d196f747d6b4dbd02d8a5c19f3be04e8ca1ccb151a6b8912feaf50c9d2db"
-url = "https://github.com/qltysh/qlty/releases/download/v0.680.0/qlty-aarch64-apple-darwin.tar.xz"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/857274391"
+checksum = "sha256:11e47f15eaf1b4e0c569da61099457bb8e08d06a4cc52a2cf8f0b4381e861946"
+url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492627"
 provenance = "github-attestations"
 
 [tools."github:qltysh/qlty"."platforms.windows-x64"]
-checksum = "sha256:9105d7f0ab6a1b5a48845eb84e033cd267a5bfec7fd6e31926422ac7ed230d85"
-url = "https://github.com/qltysh/qlty/releases/download/v0.680.0/qlty-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/857274484"
+checksum = "sha256:2725123cd0110283443b842b6d550aae277052503f6b6d10fa6f03b992d46fcb"
+url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492723"
 provenance = "github-attestations"
 
 [[tools."github:rtk-ai/rtk"]]
