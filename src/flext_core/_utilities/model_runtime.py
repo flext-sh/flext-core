@@ -45,7 +45,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
             type(previous) is type(candidate)
             and any(
                 type(previous) is scalar_type
-                for scalar_type in flext_core.c.SCALAR_TYPES
+                for scalar_type in flext_core.c.PAYLOAD_LEAF_TYPES
             )
             and previous == candidate
         )
