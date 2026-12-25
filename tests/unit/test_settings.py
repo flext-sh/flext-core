@@ -426,7 +426,7 @@ class TestsFlextCoreSettings:
             ):
                 tm.that(
                     FlextSettings.directories_for(home),
-                    eq=m.AppDirectories(
+                    eq=FlextSettings.AppDirectories(
                         home=home,
                         cache_dir=home / ".cache" / namespace,
                         config_dir=home / ".config" / namespace,
@@ -454,7 +454,7 @@ class TestsFlextCoreSettings:
                     resolved.model_dump(),
                     eq={
                         name: getattr(current, name)
-                        for name in m.AppDirectories.model_fields
+                        for name in FlextSettings.AppDirectories.model_fields
                     },
                 )
 
