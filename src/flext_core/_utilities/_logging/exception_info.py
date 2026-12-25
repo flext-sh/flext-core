@@ -11,6 +11,8 @@ import traceback
 from types import TracebackType
 from typing import TYPE_CHECKING
 
+import flext_core
+
 if TYPE_CHECKING:
     from flext_core import p, t
 
@@ -70,7 +72,7 @@ class FlextUtilitiesLoggingExceptionInfo:
             exception = info[1]
             event["_original_exception"] = exception
             event["exception_type"] = type(exception).__name__
-            event["exception_message"] = str(exception)
+            event["exception_message"] = flext_core.e.error_text(exception)
         return event
 
     @staticmethod

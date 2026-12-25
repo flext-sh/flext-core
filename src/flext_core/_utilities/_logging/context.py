@@ -165,7 +165,7 @@ class FlextUtilitiesLoggingContextBinding:
 
         """
         if isinstance(value, BaseException):
-            return str(value)
+            return flext_core.e.error_text(value)
         if isinstance(value, tuple):
             admitted = _utilities.FlextUtilitiesBase.type_adapter(
                 TypeForm(t.JsonPayload),
