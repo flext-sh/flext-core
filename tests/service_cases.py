@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableMapping, MutableSequence
 from typing import TYPE_CHECKING, Annotated, override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from typing_extensions import TypeForm
 
 from tests import m, p, r, s, tm, u
@@ -258,11 +258,11 @@ class TestsFlextFlextServiceFixtures:
         return TestsFlextServiceConfig(name=name, version=version, temp_dir=temp_dir)
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_container")
+@FlextInfraTestRunner.nodes.mark.usefixtures("clean_container")
 class TestsFlextFlextServiceLifecycleCases(TestsFlextFlextServiceFixtures):
     """Exercise lifecycle service behavior with an isolated container."""
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
+    @FlextInfraTestRunner.nodes.mark.integration
     def test_lifecycle_service_execution(self) -> None:
         """Test lifecycle service execution."""
         lifecycle_service = self.LifecycleService()
@@ -271,7 +271,7 @@ class TestsFlextFlextServiceLifecycleCases(TestsFlextFlextServiceFixtures):
         tm.that(result.value, eq="ready")
         tm.fail(lifecycle_service.initialized)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
+    @FlextInfraTestRunner.nodes.mark.integration
     def test_lifecycle_service_initialization(self, temp_dir: Path) -> None:
         """Test lifecycle service initialization with settings."""
         lifecycle_service = self.LifecycleService()
@@ -287,7 +287,7 @@ class TestsFlextFlextServiceLifecycleCases(TestsFlextFlextServiceFixtures):
         effective_config = tm.not_none(lifecycle_service.service_config)
         tm.that(effective_config.name, eq="test_service")
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
+    @FlextInfraTestRunner.nodes.mark.integration
     def test_lifecycle_service_health_check(self, temp_dir: Path) -> None:
         """Test lifecycle service health check."""
         lifecycle_service = self.LifecycleService()
@@ -302,7 +302,7 @@ class TestsFlextFlextServiceLifecycleCases(TestsFlextFlextServiceFixtures):
         tm.fail(health_before)
         tm.ok(health_after)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
+    @FlextInfraTestRunner.nodes.mark.integration
     def test_lifecycle_service_shutdown(self, temp_dir: Path) -> None:
         """Test lifecycle service shutdown."""
         lifecycle_service = self.LifecycleService()
@@ -318,7 +318,7 @@ class TestsFlextFlextServiceLifecycleCases(TestsFlextFlextServiceFixtures):
         tm.ok(lifecycle_service.shutdown_called)
         tm.fail(lifecycle_service.health_check())
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
+    @FlextInfraTestRunner.nodes.mark.integration
     def test_lifecycle_service_failure_modes(self, temp_dir: Path) -> None:
         """Test lifecycle service failure modes."""
         lifecycle_service = self.LifecycleService()

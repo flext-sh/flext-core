@@ -12,7 +12,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContainer, m, p, t, tm
 
@@ -71,7 +71,7 @@ class TestsFlextCoreContainer:
         tm.ok(scoped.settings is not parent_settings)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "overrides",
         [None, {"custom_key": "custom_value"}],
         ids=["none", "mapping"],

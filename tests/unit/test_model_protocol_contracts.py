@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, p, tm
 
@@ -58,7 +58,7 @@ class TestsModelProtocolContracts:
     @staticmethod
     def test_nested_payload_rejects_invalid_author() -> None:
         """The concrete field schema rejects invalid nested external input."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
             m.Project.model_validate_json(
                 '{"name":"protocol-project","version":"1.0","authors":[{"name":7}]}'
             )

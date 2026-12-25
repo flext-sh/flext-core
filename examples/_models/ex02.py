@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import examples
-from examples import c, p
+from examples import c, p, r
 from flext_core import m
 
 
@@ -26,13 +25,13 @@ class ExamplesFlextModelsEx02:
 
         @staticmethod
         def connect() -> p.Result[bool]:
-            return examples.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
         @staticmethod
         def query(sql: str) -> p.Result[p.ConfigMap]:
             if "INVALID" in sql:
-                return examples.r[p.ConfigMap].fail("invalid query")
-            return examples.r[p.ConfigMap].ok(m.ConfigMap(root={"rows": 1}))
+                return r[p.ConfigMap].fail("invalid query")
+            return r[p.ConfigMap].ok(m.ConfigMap(root={"rows": 1}))
 
     class CacheService(m.Value):
         """Cache service model used in example 02 settings integration."""
@@ -47,10 +46,10 @@ class ExamplesFlextModelsEx02:
         @staticmethod
         def set(key: str, value: str) -> p.Result[bool]:
             if not key:
-                return examples.r[bool].fail("missing key")
+                return r[bool].fail("missing key")
             if not value:
-                return examples.r[bool].fail("missing value")
-            return examples.r[bool].ok(value=True)
+                return r[bool].fail("missing value")
+            return r[bool].ok(value=True)
 
     class EmailService(m.Value):
         """Email service model used in example 02 settings integration."""
@@ -65,8 +64,8 @@ class ExamplesFlextModelsEx02:
         @staticmethod
         def send(to: str, subject: str, body: str) -> p.Result[bool]:
             if not to or not subject or (not body):
-                return examples.r[bool].fail("invalid email payload")
-            return examples.r[bool].ok(value=True)
+                return r[bool].fail("invalid email payload")
+            return r[bool].ok(value=True)
 
 
 __all__: list[str] = ["ExamplesFlextModelsEx02"]

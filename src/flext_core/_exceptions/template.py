@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import t
+from flext_core import c, m, t
 from flext_core._utilities import FlextUtilitiesPydantic
 
 if TYPE_CHECKING:
@@ -20,7 +19,7 @@ if TYPE_CHECKING:
 class FlextExceptionsTemplate:
     """Template rendering helpers for exception and result messages."""
 
-    type TemplateValues = Mapping[str, t.JsonPayload | None] | flext_core.m.ConfigMap
+    type TemplateValues = Mapping[str, t.JsonPayload | None] | m.ConfigMap
 
     @staticmethod
     def _template_values(
@@ -38,7 +37,7 @@ class FlextExceptionsTemplate:
             if params is not None
             else {}
         )
-        if isinstance(params, flext_core.m.BaseModel):
+        if isinstance(params, m.BaseModel):
             payload |= {
                 f"{field_name}_description": field_help
                 for field_name, field_info in type(params).model_fields.items()
@@ -53,7 +52,7 @@ class FlextExceptionsTemplate:
             for key, value in values.items()
             if value is not None
         }
-        return flext_core.m.ConfigMap.model_validate(payload)
+        return m.ConfigMap.model_validate(payload)
 
     @staticmethod
     def render_template(
@@ -79,13 +78,11 @@ class FlextExceptionsTemplate:
         except KeyError as exc:
             missing_key = str(exc).strip("'")
             raise ValueError(
-                flext_core.c.ERR_TEMPLATE_MISSING_VALUE.format(
-                    key=missing_key, template=template
-                ),
+                c.ERR_TEMPLATE_MISSING_VALUE.format(key=missing_key, template=template),
             ) from exc
 
     @staticmethod
-    def validation_issues(error: flext_core.c.ValidationError) -> list[t.JsonDict]:
+    def validation_issues(error: c.ValidationError) -> list[t.JsonDict]:
         """List each location and rule that rejected the input, without the input.
 
         The message of a few native rules quotes the input, such as the received
@@ -101,7 +98,7 @@ class FlextExceptionsTemplate:
                 "loc": ".".join(map(str, issue["loc"])),
                 "type": issue["type"],
                 "msg": issue["type"]
-                if issue["type"] in flext_core.c.VALIDATION_RULES_QUOTING_INPUT
+                if issue["type"] in c.VALIDATION_RULES_QUOTING_INPUT
                 else issue["msg"],
             }
             for issue in error.errors(
@@ -120,7 +117,7 @@ class FlextExceptionsTemplate:
             The text of the exception, without the input of a validation error.
 
         """
-        if not isinstance(error, flext_core.c.ValidationError):
+        if not isinstance(error, c.ValidationError):
             return str(error)
         return "; ".join(
             f"{issue['loc'] or error.title}: {issue['msg']}"

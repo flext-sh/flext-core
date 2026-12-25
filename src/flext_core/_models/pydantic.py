@@ -17,7 +17,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence, Set as AbstractSet
 from types import EllipsisType
 from typing import (
-    TYPE_CHECKING,
     Annotated,
     ClassVar,
     Literal,
@@ -50,7 +49,7 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 from typing_extensions import TypeForm
 
-from flext_core import FlextLazyNamespaceMeta, FlextTypingNativeExport, _models, c, t
+from flext_core import FlextTypingNativeExport, c, t
 
 
 class FlextModelsPydantic:
@@ -175,26 +174,7 @@ class FlextModelsPydantic:
                 raise TypeError(msg)
             return ref
 
-    class ModelMeta(type(pydantic.BaseModel), FlextLazyNamespaceMeta):
-        """Metaclass of a model that may also inherit a lazy facade."""
-
-        __hash__ = type.__hash__
-
-        if not TYPE_CHECKING:
-
-            def __getattr__(cls, name: str) -> object:
-                """Read pydantic's private attributes first, then facade parts.
-
-                Returns:
-                    The class attribute.
-
-                """
-                try:
-                    return super().__getattr__(name)
-                except AttributeError:
-                    return FlextLazyNamespaceMeta.__getattr__(cls, name)
-
-    class BaseModel(pydantic.BaseModel, metaclass=ModelMeta):
+    class BaseModel(pydantic.BaseModel):
         """Canonical BaseModel exported through the FLEXT models facade.
 
         Every FLEXT model inherits ``hide_input_in_errors`` from here: the text of
@@ -248,6 +228,15 @@ class FlextModelsPydantic:
 
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
+
+    ENFORCED_CONFIG: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+        hide_input_in_errors=True,
+        extra=c.EXTRA_CONFIG_FORBID,
+        defer_build=c.MODEL_DEFER_BUILD,
+        use_enum_values=c.MODEL_USE_ENUM_VALUES,
+        validate_default=c.MODEL_VALIDATE_DEFAULT,
+    )
+    """The policy every enforced model and every empty collection validates with."""
 
     field_validator = FlextTypingNativeExport(pydantic.field_validator)
     model_validator = FlextTypingNativeExport(pydantic.model_validator)
@@ -375,10 +364,9 @@ class FlextModelsPydantic:
             if adapter is None:
                 resolved_contract = resolve_contract()
                 seed = FlextModelsPydantic._empty_collection_seed(resolved_contract)
-                # ``FlextModelsBase`` subclasses this module's owner: read it on use.
                 native_adapter = FlextModelsPydantic.type_adapter(
                     resolved_contract,
-                    config=_models.FlextModelsBase.ArbitraryTypesModel.model_config,
+                    config=FlextModelsPydantic.ENFORCED_CONFIG,
                 )
                 adapter = native_adapter
             return adapter.validate_json(seed)

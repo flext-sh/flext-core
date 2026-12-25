@@ -44,7 +44,7 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-import flext_core
+from flext_core import FlextSettings, FlextStrictYamlConfigSource
 from flext_core._constants import FlextConstantsConfig
 
 if TYPE_CHECKING:
@@ -211,7 +211,7 @@ class FlextConfig(BaseSettings):
 
         """
         override = os.environ.get(
-            f"{flext_core.FlextSettings.app_env_prefix(cls._package_namespace())}CONFIG_DIR"
+            f"{FlextSettings.app_env_prefix(cls._package_namespace())}CONFIG_DIR"
         )
         return Path(override) if override else cls._packaged_config_dir()
 
@@ -234,10 +234,7 @@ class FlextConfig(BaseSettings):
         highest_first = (
             explicit,
             cls._user_config_dir(),
-            *(
-                root / namespace
-                for root in flext_core.FlextSettings.system_config_roots()
-            ),
+            *(root / namespace for root in FlextSettings.system_config_roots()),
         )
         overlays = dict.fromkeys(root for root in highest_first if root != packaged)
         return (packaged, *reversed(overlays))
@@ -254,7 +251,7 @@ class FlextConfig(BaseSettings):
             The operator's optional preference directory for this package.
 
         """
-        root = flext_core.FlextSettings.platform_config_root()
+        root = FlextSettings.platform_config_root()
         return root / cls._package_namespace()
 
     @classmethod
@@ -544,7 +541,7 @@ class FlextConfig(BaseSettings):
             env_settings,
             # NOTE (multi-agent): one canonical loader rejects duplicate keys
             # before settings construction; consumers never add local parsers.
-            flext_core.FlextStrictYamlConfigSource(
+            FlextStrictYamlConfigSource(
                 settings_cls,
                 yaml_file=list(sections),
                 deep_merge=True,
@@ -610,7 +607,7 @@ class FlextConfig(BaseSettings):
 
         """
         sections = cls._source_sections()
-        source = flext_core.FlextStrictYamlConfigSource(
+        source = FlextStrictYamlConfigSource(
             cls, sections=sections, overlays=cls._source_overlays(sections)
         )
         documents: list[tuple[str, JsonValue]] = [

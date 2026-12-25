@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from hypothesis import assume, given, settings, strategies as st
 
 from tests import FlextContainer, c, tm
@@ -23,7 +23,7 @@ class TestsFlextCoreContainerProperties:
     never internal registries or DI wiring.
     """
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def container() -> Iterator[FlextContainer]:
         """Yield the shared container and reset the singleton afterwards.

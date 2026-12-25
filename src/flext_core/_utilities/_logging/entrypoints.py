@@ -9,11 +9,12 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core._utilities import _logging
+from flext_core import c
 from flext_core._utilities._logging import (
+    FlextUtilitiesLoggingBoundLogger,
     FlextUtilitiesLoggingComposition,
     FlextUtilitiesLoggingContextBinding,
+    FlextUtilitiesLoggingNative,
 )
 
 if TYPE_CHECKING:
@@ -35,9 +36,9 @@ class FlextUtilitiesLoggingEntrypoints(
             The caller's canonical logger.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
+        structlog = FlextUtilitiesLoggingNative.native_logging
         native = structlog.stdlib.LoggerFactory(
-            ignore_frame_names=list(flext_core.c.LOGGING_EMITTER_MODULES)
+            ignore_frame_names=list(c.LOGGING_EMITTER_MODULES)
         )()
         return cls.create_module_logger(native.name)
 
@@ -83,7 +84,7 @@ class FlextUtilitiesLoggingEntrypoints(
         if context.get("exc_info") is None and sys.exc_info()[0] is not None:
             context["exc_info"] = True
         return cls._direct_logger().log(
-            level if level is not None else flext_core.c.LogLevel.INFO,
+            level if level is not None else c.LogLevel.INFO,
             message,
             *args,
             **context,
@@ -102,7 +103,7 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        return cls.log(message, *args, level=flext_core.c.LogLevel.DEBUG, **context)
+        return cls.log(message, *args, level=c.LogLevel.DEBUG, **context)
 
     @classmethod
     def trace(
@@ -133,7 +134,7 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        return cls.log(message, *args, level=flext_core.c.LogLevel.WARNING, **context)
+        return cls.log(message, *args, level=c.LogLevel.WARNING, **context)
 
     @classmethod
     def info(
@@ -145,7 +146,7 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        return cls.log(message, *args, level=flext_core.c.LogLevel.INFO, **context)
+        return cls.log(message, *args, level=c.LogLevel.INFO, **context)
 
     @classmethod
     def error(
@@ -157,7 +158,7 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        return cls.log(message, *args, level=flext_core.c.LogLevel.ERROR, **context)
+        return cls.log(message, *args, level=c.LogLevel.ERROR, **context)
 
     @classmethod
     def fatal(
@@ -169,7 +170,7 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        return cls.log(message, *args, level=flext_core.c.LogLevel.CRITICAL, **context)
+        return cls.log(message, *args, level=c.LogLevel.CRITICAL, **context)
 
     @classmethod
     def fetch_logger(cls, name: str) -> p.Logger:
@@ -200,7 +201,7 @@ class FlextUtilitiesLoggingEntrypoints(
         selected = runtime_settings
         if selected is None and options is not None:
             selected = cls.logging_settings()
-        return _logging.FlextUtilitiesLoggingBoundLogger(
+        return FlextUtilitiesLoggingBoundLogger(
             name,
             owner=FlextUtilitiesLoggingEntrypoints,
             context=context,
