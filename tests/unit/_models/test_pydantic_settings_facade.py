@@ -1,7 +1,7 @@
 """Behavioral settings-source contracts for SDK types and runtime presets.
 
-Exercises the wide pydantic-settings contracts consumed through ``t`` exactly as
-fleet consumers do: observable override behavior only, never pydantic
+Exercises the pydantic-settings contracts that consumers read through
+``FlextSettingsConfig``: observable override behavior only, never pydantic
 internals or identity introspection.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -14,10 +14,10 @@ import sys
 from pathlib import Path
 from typing import override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from typing_extensions import TypeForm
 
-from tests import FlextSettingsConfig, m, t, tm, u
+from tests import FlextSettingsConfig, m, tm, u
 
 
 class TestsFlextCorePydanticSettingsFacade:
@@ -36,7 +36,7 @@ class TestsFlextCorePydanticSettingsFacade:
     def test_native_settings_alias_accepts_the_public_preset() -> None:
         """The native annotation accepts the original settings instance."""
         instance = FlextSettingsConfig.BaseSettings()
-        adapter = u.type_adapter(TypeForm(t.PydanticBaseSettings))
+        adapter = u.type_adapter(TypeForm(FlextSettingsConfig.BaseSettings))
         tm.ok(adapter.validate_python(instance) is instance)
 
     class _TopicSettings(FlextSettingsConfig.BaseSettings):
@@ -48,16 +48,16 @@ class TestsFlextCorePydanticSettingsFacade:
         @classmethod
         def settings_customise_sources(
             cls,
-            settings_cls: type[t.PydanticBaseSettings],
-            init_settings: t.PydanticBaseSettingsSource,
-            env_settings: t.PydanticBaseSettingsSource,
-            dotenv_settings: t.PydanticBaseSettingsSource,
-            file_secret_settings: t.PydanticBaseSettingsSource,
-        ) -> tuple[t.PydanticBaseSettingsSource, ...]:
+            settings_cls: type[FlextSettingsConfig.BaseSettings],
+            init_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+            env_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+            dotenv_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+            file_secret_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+        ) -> tuple[FlextSettingsConfig.PydanticBaseSettingsSource, ...]:
             """Init-only resolution proves the override is consulted.
 
             Returns:
-                The resulting ``tuple[t.PydanticBaseSettingsSource, ...]``.
+                The constructor source alone.
 
             """
             _ = (settings_cls, env_settings, dotenv_settings, file_secret_settings)
@@ -87,7 +87,7 @@ class TestsFlextCorePydanticSettingsFacade:
             tm.that(self._TopicSettings(topic="explicit").topic, eq="explicit")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_settings_entry_loads_pydantic_settings_only_on_access(
         tmp_path: Path,
     ) -> None:

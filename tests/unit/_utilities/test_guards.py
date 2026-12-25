@@ -16,8 +16,8 @@ from collections.abc import Iterator, Mapping, MutableMapping, MutableSequence, 
 from types import MappingProxyType
 from typing import override
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, p, r, t, tm, u
 
@@ -83,7 +83,7 @@ class TestsFlextCoreGuards:
         tm.that(subject is mapping, truth=True)
         tm.that(events, eq=[])
         tm.that(1 in subject, truth=True)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(LookupError) as raised:
+        with FlextInfraTestRunner.nodes.raises(LookupError) as raised:
             subject[1]
         tm.that(raised.value is failure, truth=True)
         tm.that(events, eq=["contains", "getitem"])
@@ -132,7 +132,7 @@ class TestsFlextCoreGuards:
         tm.that(subject is result, truth=True)
         tm.that(events, eq=[])
         tm.that(subject.success, truth=True)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
             _ = subject.value
         tm.that(raised.value is failure, truth=True)
         tm.that(events, eq=["success", "value"])
@@ -185,7 +185,7 @@ class TestsFlextCoreGuards:
         class Base(metaclass=NativeClassCheck):
             """Native base with an observable subclass-check failure."""
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.subclass_view(str, Base)
         tm.that(raised.value is failure, truth=True)
 
@@ -212,7 +212,7 @@ class TestsFlextCoreGuards:
     # matches_type — string specs
     # ------------------------------------------------------------------
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "spec", "expected"),
         [
             ("x", "str", True),
@@ -236,7 +236,7 @@ class TestsFlextCoreGuards:
         tm.that(u.matches_type(value, spec) is expected, truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "spec", "expected"),
         [
             (" a ", "string_non_empty", True),
@@ -283,7 +283,7 @@ class TestsFlextCoreGuards:
         tm.fail(u.matches_type(mapping, "no_such_spec"))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "spec",
         ["string_non_empty", "dict_non_empty", "list_non_empty"],
     )
@@ -301,7 +301,7 @@ class TestsFlextCoreGuards:
     # matches_type — type and tuple specs
     # ------------------------------------------------------------------
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "spec", "expected"),
         [
             (5, int, True),
@@ -328,7 +328,7 @@ class TestsFlextCoreGuards:
     # container — recursive JSON-compatibility contract
     # ------------------------------------------------------------------
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [
             "x",
@@ -352,7 +352,7 @@ class TestsFlextCoreGuards:
         tm.that(u.container_value(value) is True, truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [object(), [1, object()], {"a": object()}, {"a": [object()]}],
     )
@@ -370,7 +370,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
     """Scalar classification and collection membership contracts."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             ("x", True),
@@ -390,7 +390,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
         tm.that(u.scalar(value) is expected, truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             ("x", True),
@@ -436,7 +436,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
         tm.that(first.handled is second.handled, truth=False)
         first.handled.append("first")
         tm.that(second.handled, eq=[])
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.Tests.PublicPayload.model_validate({})
         payload = m.Tests.PublicPayload.model_validate({
             "rawName": " alice ",
@@ -452,7 +452,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             ([1], True),
@@ -479,7 +479,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
     # emptiness / non-empty guards
     # ------------------------------------------------------------------
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [
             (None, True),
@@ -500,7 +500,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
         tm.that(u.empty_value(value) is expected, truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [("x", True), (" a ", True), ("", False), ("   ", False), (1, False)],
     )
@@ -537,7 +537,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
                 raise failure
 
         native = NativeMapping()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
             u.dict_non_empty(native)
         tm.that(raised.value is failure, truth=True)
         tm.that(events, eq=["bool"])
@@ -551,7 +551,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
         tm.that(u.instance_of("x", int) is False, truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "container", "expected"),
         [
             (1, [1, 2, 3], True),

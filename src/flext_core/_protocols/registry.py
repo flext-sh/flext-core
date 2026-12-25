@@ -9,15 +9,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from collections.abc import MutableSequence
-
-    from flext_core._protocols import FlextProtocolsService
-
-
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import c
 from flext_core._protocols import (
@@ -25,6 +17,11 @@ from flext_core._protocols import (
     FlextProtocolsEntity,
     FlextProtocolsPydantic,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+
+    from flext_core._protocols import FlextProtocolsService
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

@@ -45,8 +45,7 @@ required validation.
 
 ## Quality Gates
 
-Consult `make help` for the current command surface. Local agents use `ai-hub run --
-COMMAND`, for example `ai-hub run -- make lints`. Keep bootstrap, internal recipes,
+Consult `make help` for the current command surface. Keep bootstrap, internal recipes,
 hooks and CI direct. `make setup` installs the committed frozen locks; only `make upg`
 resolves updates and writes locks. After source changes, run `make gen` to regenerate
 managed files and lazy exports, then `make lints` and incremental `make tests`. Commit

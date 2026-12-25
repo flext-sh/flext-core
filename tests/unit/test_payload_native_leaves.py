@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextDispatcher, m, p, t, tm, u
 
@@ -18,7 +18,7 @@ class TestsFlextCorePayloadNativeLeaves:
     """Amounts, dates and timestamps are never read as one another."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [
             Decimal("1500.00"),
@@ -42,7 +42,7 @@ class TestsFlextCorePayloadNativeLeaves:
         tm.that(u.normalize_to_container(stored), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "equal"),
         [
             (Decimal("2.5"), Decimal("2.50")),
@@ -71,11 +71,11 @@ class TestsFlextCorePayloadNativeLeaves:
     @staticmethod
     def test_encoded_number_is_never_read_as_a_timestamp() -> None:
         """Bytes have no payload form, even when they spell an epoch offset."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ConfigMap.model_validate({"field": b"1500"})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("document", "expected"),
         [
             ('{"field": "1500.00"}', "1500.00"),
@@ -107,7 +107,7 @@ class TestsFlextCorePayloadNativeLeaves:
             tm.ok(type(stored) is type(expected))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [
             {"field": {"amount": Decimal("1500.00")}},
@@ -118,7 +118,7 @@ class TestsFlextCorePayloadNativeLeaves:
         payload: p.GuardInput,
     ) -> None:
         """Nested collections admit JSON only; an amount there fails loudly."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             u.normalize_to_json_value(payload)
 
 

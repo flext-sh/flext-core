@@ -18,7 +18,7 @@ import operator
 from collections.abc import Mapping
 from typing import override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, p, r, s, tm
 
@@ -116,7 +116,7 @@ class TestsFlextService:
     # --- ServiceUserData: public model state -----------------------------
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         (c.ContextKey.USER_ID, "name"),
         [(1, "test_user"), (2, "other"), (99, "édge-café")],
     )

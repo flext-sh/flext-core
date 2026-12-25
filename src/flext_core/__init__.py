@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from flext_core.constants import FlextConstants, c
     from flext_core.container import FlextContainer
     from flext_core.context import FlextContext
-    from flext_core.decorators import FlextDecoratorsRuntime, d
+    from flext_core.decorators import FlextDecorators, d
     from flext_core.dispatcher import FlextDispatcher
     from flext_core.exceptions import FlextExceptions, e
     from flext_core.flextlazy_bootstrap import FlextLazyBootstrap
@@ -58,7 +58,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextContainer": ".container",
     "FlextContext": ".context",
     "FlextCore": ".api",
-    "FlextDecoratorsRuntime": ".decorators",
+    "FlextDecorators": ".decorators",
     "FlextDispatcher": ".dispatcher",
     "FlextExceptions": ".exceptions",
     "FlextHandlers": ".handlers",
@@ -111,7 +111,7 @@ __all__ = (
     "FlextContainer",
     "FlextContext",
     "FlextCore",
-    "FlextDecoratorsRuntime",
+    "FlextDecorators",
     "FlextDispatcher",
     "FlextExceptions",
     "FlextHandlers",

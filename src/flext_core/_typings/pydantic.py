@@ -33,7 +33,6 @@ import typing_extensions
 from pydantic import JsonValue, json_schema as pydantic_json_schema
 from pydantic_core import core_schema
 
-import flext_core
 from flext_core._constants import FlextConstantsValidation
 
 if TYPE_CHECKING:
@@ -54,11 +53,6 @@ class FlextTypesPydantic:
 
     # String constraints
     type ConfigDict = pydantic.ConfigDict
-    type SettingsConfigDict = flext_core.FlextSettingsConfig.SettingsConfigDict
-    type PydanticBaseSettings = flext_core.FlextSettingsConfig.BaseSettings
-    type PydanticBaseSettingsSource = (
-        flext_core.FlextSettingsConfig.PydanticBaseSettingsSource
-    )
     type ComputedFieldInfo = pydantic.fields.ComputedFieldInfo
     type FieldInfo = pydantic.fields.FieldInfo
     type StrictStr = pydantic.StrictStr

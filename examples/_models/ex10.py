@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-import flext_core
-from examples import p
+from examples import p, r
 from flext_core import m
 
 
@@ -52,7 +51,7 @@ class ExamplesFlextModelsEx10:
 
         @staticmethod
         def handle(message: p.Examples.Message) -> p.Result[str]:
-            return flext_core.r[str].ok(message.text)
+            return r[str].ok(message.text)
 
 
 __all__: list[str] = ["ExamplesFlextModelsEx10"]

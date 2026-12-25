@@ -18,7 +18,7 @@ import math
 from collections.abc import Mapping, MutableMapping
 from datetime import UTC, datetime
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from typing_extensions import TypeForm
 
 from tests import c, m, t, tm, u
@@ -32,7 +32,7 @@ class TestsFlextCoreJsonPayload:
         """Models must be serialized before crossing the JSON boundary."""
         model = m.ConfigMap(root={"name": "sample"})
         adapter: t.TypeAdapter[t.JsonValue] = u.type_adapter(TypeForm(t.JsonValue))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python(model)
 
     @staticmethod
@@ -47,7 +47,7 @@ class TestsFlextCoreJsonPayload:
         """The JSON branch must not silently admit arbitrary model instances."""
         model = m.Metadata(attributes={"name": "sample"})
         adapter: t.TypeAdapter[t.JsonValue] = u.type_adapter(TypeForm(t.JsonValue))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python({"items": [{"model": model}]})
 
     @staticmethod
@@ -55,7 +55,7 @@ class TestsFlextCoreJsonPayload:
         """An unconstrained value must not enter through an unrestricted branch."""
         adapter: t.TypeAdapter[t.JsonPayload] = u.type_adapter(TypeForm(t.JsonPayload))
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python(object())
 
 
@@ -81,11 +81,11 @@ class TestsFlextCoreTypingsContainers:
     def test_dict_getitem_missing_key_raises_key_error() -> None:
         """m.Dict[missing] raises KeyError, matching dict semantics."""
         d = m.Dict(root={"key": "value"})
-        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError):
+        with FlextInfraTestRunner.nodes.raises(KeyError):
             _ = d["missing"]
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("present", "expected"),
         [("key", True), ("missing", False)],
     )
@@ -166,7 +166,7 @@ class TestsFlextCoreTypingsContainers:
     @staticmethod
     def test_dict_rejects_non_mapping_root() -> None:
         """Constructing m.Dict from a non-mapping value fails validation."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.Dict.model_validate(["not", "a", "mapping"])
 
     # ---- m.ConfigMap: shares the mapping contract --------------------------
@@ -227,13 +227,13 @@ class TestsFlextCoreTypedCollectionAliases:
     @staticmethod
     def test_object_list_rejects_non_sequence_root() -> None:
         """Constructing m.ObjectList from a mapping fails validation."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.ObjectList.model_validate({"not": "a list"})
 
     # ---- c.SCALAR_TYPES: runtime scalar contract ---------------------------
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "scalar",
         ["text", 42, math.pi, True, datetime(2025, 1, 1, tzinfo=UTC)],
     )
@@ -245,7 +245,7 @@ class TestsFlextCoreTypedCollectionAliases:
         tm.ok(isinstance(scalar, c.SCALAR_TYPES))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "nonscalar", [[c.Action.LIST], {"dict": 1}, ("tuple",)]
     )
     def test_scalar_types_rejects_containers(
@@ -263,7 +263,7 @@ class TestsFlextCoreTypedCollectionAliases:
             TypeForm(tuple[int, str])
         )
         tm.that(adapter.validate_python((1, "x")), eq=(1, "x"))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python((1, "x", "extra"))
 
     @staticmethod
@@ -273,7 +273,7 @@ class TestsFlextCoreTypedCollectionAliases:
             TypeForm(tuple[int, str, bool]),
         )
         tm.that(adapter.validate_python((1, "x", True)), eq=(1, "x", True))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python((1, "x"))
 
     @staticmethod
@@ -283,7 +283,7 @@ class TestsFlextCoreTypedCollectionAliases:
             TypeForm(tuple[int, int])
         )
         tm.that(adapter.validate_python((1, 2)), eq=(1, 2))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             adapter.validate_python((1, 2, 3))
 
     @staticmethod
