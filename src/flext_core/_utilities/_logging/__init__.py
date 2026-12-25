@@ -24,6 +24,9 @@ if TYPE_CHECKING:
     from flext_core._utilities._logging.context import (
         FlextUtilitiesLoggingContextBinding,
     )
+    from flext_core._utilities._logging.entrypoints import (
+        FlextUtilitiesLoggingEntrypoints,
+    )
     from flext_core._utilities._logging.exception_info import (
         FlextUtilitiesLoggingExceptionInfo,
     )
@@ -42,6 +45,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextUtilitiesLoggingBoundLogger": ".bound_logger",
     "FlextUtilitiesLoggingComposition": ".composition",
     "FlextUtilitiesLoggingContextBinding": ".context",
+    "FlextUtilitiesLoggingEntrypoints": ".entrypoints",
     "FlextUtilitiesLoggingExceptionInfo": ".exception_info",
     "FlextUtilitiesLoggingHandlers": ".handlers",
     "FlextUtilitiesLoggingLevels": ".levels",
@@ -55,6 +59,7 @@ __all__ = (
     "FlextUtilitiesLoggingBoundLogger",
     "FlextUtilitiesLoggingComposition",
     "FlextUtilitiesLoggingContextBinding",
+    "FlextUtilitiesLoggingEntrypoints",
     "FlextUtilitiesLoggingExceptionInfo",
     "FlextUtilitiesLoggingHandlers",
     "FlextUtilitiesLoggingLevels",

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 class FlextUtilitiesLoggingState:
     """Hold elected settings, options, threshold and the shared async writer."""
 
-    class Snapshot:
+    class _Snapshot:
         """Mutable elected state snapshot outside the facade MRO."""
 
         def __init__(self) -> None:
@@ -32,10 +32,10 @@ class FlextUtilitiesLoggingState:
             self.threshold: int | None = None
             self.async_writer: FlextUtilitiesLoggingAsyncWriter | None = None
 
-    _current: ClassVar[Snapshot | None] = None
+    _current: ClassVar[_Snapshot | None] = None
 
     @staticmethod
-    def current() -> FlextUtilitiesLoggingState.Snapshot:
+    def current() -> FlextUtilitiesLoggingState._Snapshot:
         """Return the one elected state owned by this part.
 
         Returns:
@@ -43,7 +43,7 @@ class FlextUtilitiesLoggingState:
 
         """
         if FlextUtilitiesLoggingState._current is None:
-            FlextUtilitiesLoggingState._current = FlextUtilitiesLoggingState.Snapshot()
+            FlextUtilitiesLoggingState._current = FlextUtilitiesLoggingState._Snapshot()
         return FlextUtilitiesLoggingState._current
 
     @classmethod
