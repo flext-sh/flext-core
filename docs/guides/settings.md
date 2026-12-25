@@ -219,6 +219,12 @@ As the XDG specification requires, a relative `XDG_DATA_HOME`, `XDG_STATE_HOME`,
 important directory first. macOS and Windows have no XDG system lists, so both are
 empty there.
 
+A consumer that reads a root shared by every application, rather than its own
+directory, reads it from the same owner. `FlextSettings.platform_config_root()`
+returns the user config root and `FlextSettings.platform_state_root()` returns the
+user state root, both without the application namespace and under the same rules,
+so a relative `XDG_CONFIG_HOME` or `XDG_STATE_HOME` is ignored.
+
 `directories_for(home)` returns the same user directories for any home as a frozen
 `m.AppDirectories`. It touches no file. Environment variables describe the process
 home, so they apply only when `home` equals `settings.home`.

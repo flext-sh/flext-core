@@ -161,6 +161,16 @@ class FlextSettingsDirectories(BaseSettings):
         return FlextSettingsDirectories._platform_root("config")
 
     @staticmethod
+    def platform_state_root() -> Path:
+        """Return the OS-native state root shared by every application namespace.
+
+        Returns:
+            The platform state root, including its existing environment override.
+
+        """
+        return FlextSettingsDirectories._platform_root("state")
+
+    @staticmethod
     def system_config_roots() -> tuple[Path, ...]:
         """Return the system config roots shared with configuration loading.
 
