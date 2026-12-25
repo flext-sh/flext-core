@@ -97,16 +97,25 @@ class TestsFlextContainerMemory:
     @staticmethod
     @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_leak_detection() -> None:
-        """Detect potential memory leaks in resource lifecycle."""
+        """Detect memory retained by repeated resource lifecycles.
+
+        One lifecycle runs before the measurement: the first use in a process
+        loads modules and fills type caches once, which is not a leak.
+        """
+
+        def run_lifecycle() -> None:
+            """Bind ten services and clear the shared container."""
+            container = FlextContainer.shared()
+            for i in range(10):
+                _ = container.bind(f"service_{i}", f"value_{i}")
+            container.clear()
+
+        run_lifecycle()
         tracemalloc.start()
         try:
             initial_memory = get_memory_usage()
             for _ in range(10):
-                container = FlextContainer.shared()
-                for i in range(10):
-                    _ = container.bind(f"service_{i}", f"value_{i}")
-                container.clear()
-                del container
+                run_lifecycle()
             final_memory = get_memory_usage()
         finally:
             tracemalloc.stop()
