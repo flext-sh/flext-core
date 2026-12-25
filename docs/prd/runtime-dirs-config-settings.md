@@ -85,7 +85,7 @@ forbids a loader in a consumer, yet a consumer has to write both today.
 | R-001 | Must     | `system_data_dirs` and `system_config_dirs` (`tuple[Path, ...]`) come from `XDG_DATA_DIRS` (default `/usr/local/share:/usr/share`) and `XDG_CONFIG_DIRS` (default `/etc/xdg`), joined with the application namespace; relative entries are dropped | MVP   |
 | R-002 | Must     | `bin_dir` (`~/.local/bin`) and `home` (`Path`) are computed fields of `settings`                                                                                                                                                                   | MVP   |
 | R-003 | Must     | A relative `XDG_*_HOME` is ignored, as the specification says, before the namespace is joined                                                                                                                                                      | MVP   |
-| R-004 | Must     | `FlextSettings.directories_for(home: Path) -> m.AppDirectories` gives every directory for `home`; environment overrides apply only when `home == settings.home`; it returns a value and does no I/O                                                | MVP   |
+| R-004 | Must     | `FlextSettings.directories_for(home: Path) -> FlextSettings.AppDirectories` gives every directory for `home`; environment overrides apply only when `home == settings.home`; it returns a value and does no I/O                                    | MVP   |
 | R-005 | Must     | `FlextConfig` reads its layers from lowest to highest: packaged `config/`, `system_config_dirs` in reverse specification order, the user `config_dir`, `<NS>_CONFIG_DIR`                                                                           | MVP   |
 | R-006 | Must     | Files of the same name merge in depth and replace lists; files of different names keep concatenating lists. Inside a layer, the file order and the path-derived sections of the ADR-005 amendment apply                                            | MVP   |
 | R-007 | Must     | Expansion happens in `FlextStrictYamlConfigSource`, before validation, with the grammar `${NAME}` and `${NAME:-default}`, up to a bounded fixed point; an unknown name or a residue is refused; the domains in `VERBATIM_DOMAINS` are skipped      | MVP   |
@@ -99,7 +99,7 @@ forbids a loader in a consumer, yet a consumer has to write both today.
 
 The new public names are `home`, `bin_dir`, `system_data_dirs`, `system_config_dirs` and
 `directories_for` on `FlextSettings`; `PLACEHOLDERS` and `VERBATIM_DOMAINS` on
-`FlextConfig`; `m.AppDirectories`, `c.XdgEnv.*` and `c.Placeholder.PATTERN`. No public
+`FlextConfig`; `FlextSettings.AppDirectories`, `c.XdgEnv.*` and `c.Placeholder.PATTERN`. No public
 module is added, and every subclass inherits them. Directories are computed when read,
 and the table is built inside `fetch_global`, so an import does no work.
 
