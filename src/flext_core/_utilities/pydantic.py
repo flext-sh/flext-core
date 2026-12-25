@@ -10,17 +10,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence, Set as AbstractSet
+from collections.abc import Mapping, Sequence, Set as AbstractSet
 from pathlib import Path
-from types import EllipsisType
-from typing import Annotated, TypeAliasType, get_args, get_origin
 
 from pydantic import BaseModel, validate_call, with_config
 from pydantic_core import from_json, to_json, to_jsonable_python
-from typing_extensions import TypeForm
 
 import flext_core
-from flext_core import FlextTypingNativeExport, _utilities, t
+from flext_core import FlextTypingNativeExport, t
 from flext_core._models import FlextModelsPydantic
 from flext_core._utilities import (
     FlextUtilitiesTypingAdapterJson,
@@ -29,9 +26,9 @@ from flext_core._utilities import (
 
 
 class FlextUtilitiesPydantic(
-    FlextModelsPydantic,
     FlextUtilitiesTypingAdapterJson,
     FlextUtilitiesTypingAdapterScalars,
+    FlextModelsPydantic,
 ):
     """Runtime utilities: field helpers, validators, type adapters, JSON handlers.
 
@@ -44,7 +41,8 @@ class FlextUtilitiesPydantic(
 
     # Re-exports inherited from FlextModelsPydantic (Field, SkipValidation,
     # AfterValidator, PlainValidator, WrapValidator, PlainSerializer,
-    # computed_field, model_serializer, field_validator, model_validator):
+    # computed_field, model_serializer, field_validator, model_validator,
+    # type_adapter, empty):
     # single declaring root per pydantic name keeps the facade collision law
     # green; the u.field_validator/u.model_validator pass-throughs retired at
     # census zero (fleet, merges and the standalone consumer).
@@ -171,98 +169,6 @@ class FlextUtilitiesPydantic(
             if attributes is None
             else dict(attributes)
         })
-
-    @staticmethod
-    def _empty_collection_seed[ContractT](contract: TypeForm[ContractT]) -> bytes:
-        """Select a native JSON seed without discarding the original contract.
-
-        Returns:
-            The empty object or array input for the collection shape.
-
-        Raises:
-            TypeError: The contract has no supported collection shape.
-
-        """
-        current: t.TypeFormSpecifier = contract
-        while True:
-            origin = get_origin(current)
-            if origin is Annotated:
-                current = get_args(current)[0]
-            elif isinstance(current, TypeAliasType):
-                current = current.__value__
-            elif isinstance(origin, TypeAliasType):
-                current = origin.__value__
-            else:
-                break
-        resolved = origin or current
-        if isinstance(resolved, type) and not issubclass(
-            resolved, (*flext_core.c.STR_BINARY_TYPES, BaseModel)
-        ):
-            if issubclass(resolved, Mapping):
-                return flext_core.c.EMPTY_COLLECTION_JSON_SEEDS["object"]
-            if issubclass(resolved, (Sequence, AbstractSet)):
-                return flext_core.c.EMPTY_COLLECTION_JSON_SEEDS["array"]
-        msg = f"empty default requires a collection contract; got {contract!r}"
-        raise TypeError(msg)
-
-    @staticmethod
-    def empty[ContractT](
-        contract: TypeForm[ContractT] | EllipsisType = ...,
-        *,
-        contract_factory: Callable[[], TypeForm[ContractT]] | None = None,
-    ) -> Callable[[], ContractT]:
-        """Build a lazy factory that validates a fresh empty input in full.
-
-        Only the outer collection shape selects the JSON seed. The cached
-        adapter retains the original contract, including aliases, element types
-        and constraints; no JSON schema is requested for arbitrary element types.
-        ``contract_factory`` resolves a type after its enclosing declaration
-        exists. Exactly one contract source is required. Resolution and adapter
-        construction happen on the first value, never while declaring a field.
-
-        Args:
-            contract: A collection contract already available at declaration.
-            contract_factory: Resolve a contract once its declarations exist.
-
-        Returns:
-            A zero-argument factory with independent validated collection values.
-
-        Raises:
-            TypeError: Exactly one contract source must be supplied.
-
-        """
-        resolve_contract: Callable[[], TypeForm[ContractT]]
-        if contract_factory is None:
-            if isinstance(contract, EllipsisType):
-                msg = "empty requires a collection contract or contract_factory"
-                raise TypeError(msg)
-            fixed_contract = contract
-
-            def resolve_fixed_contract() -> TypeForm[ContractT]:
-                return fixed_contract
-
-            resolve_contract = resolve_fixed_contract
-        elif isinstance(contract, EllipsisType):
-            resolve_contract = contract_factory
-        else:
-            msg = "empty accepts either contract or contract_factory, not both"
-            raise TypeError(msg)
-        adapter: t.ValueAdapter[ContractT] | None = None
-        seed = b""
-
-        def factory() -> ContractT:
-            nonlocal adapter, seed
-            if adapter is None:
-                resolved_contract = resolve_contract()
-                seed = FlextUtilitiesPydantic._empty_collection_seed(resolved_contract)
-                native_adapter = _utilities.FlextUtilitiesBase.type_adapter(
-                    resolved_contract,
-                    config=flext_core.m.ArbitraryTypesModel.model_config,
-                )
-                adapter = native_adapter
-            return adapter.validate_json(seed)
-
-        return factory
 
 
 __all__: tuple[str, ...] = ("FlextUtilitiesPydantic",)
