@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     )
     from flext_core._utilities._logging.handlers import FlextUtilitiesLoggingHandlers
     from flext_core._utilities._logging.levels import FlextUtilitiesLoggingLevels
+    from flext_core._utilities._logging.native import FlextUtilitiesLoggingNative
     from flext_core._utilities._logging.processors import (
         FlextUtilitiesLoggingProcessors,
     )
@@ -44,6 +45,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextUtilitiesLoggingExceptionInfo": ".exception_info",
     "FlextUtilitiesLoggingHandlers": ".handlers",
     "FlextUtilitiesLoggingLevels": ".levels",
+    "FlextUtilitiesLoggingNative": ".native",
     "FlextUtilitiesLoggingProcessors": ".processors",
     "FlextUtilitiesLoggingState": ".state",
     "FlextUtilitiesLoggingStream": ".stream",
@@ -56,6 +58,7 @@ __all__ = (
     "FlextUtilitiesLoggingExceptionInfo",
     "FlextUtilitiesLoggingHandlers",
     "FlextUtilitiesLoggingLevels",
+    "FlextUtilitiesLoggingNative",
     "FlextUtilitiesLoggingProcessors",
     "FlextUtilitiesLoggingState",
     "FlextUtilitiesLoggingStream",

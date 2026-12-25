@@ -12,6 +12,7 @@ from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from importlib.abc import InspectLoader
 from importlib.machinery import PathFinder
 from importlib.util import resolve_name
+from itertools import pairwise
 from types import CodeType
 
 from flext_core.flextlazy_exports import FlextLazyExports
@@ -81,7 +82,8 @@ class FlextLazyDecoder(FlextLazyExports):
         Class statements live in a module, a class body or the type-parameter
         scope of a PEP 695 class, never in a function, so only those code
         objects are walked and nothing is decoded. The result is kept in
-        memory for every later read of the module.
+        memory for every later read of the module. A name two statements
+        declare is left out: only the loaded module tells which one ran.
 
         Returns:
             ``{qualname: (body, scope holding its statement)}``.
@@ -91,6 +93,7 @@ class FlextLazyDecoder(FlextLazyExports):
         if cached is not None:
             return cached
         classes: dict[str, tuple[CodeType, CodeType]] = {}
+        repeated: set[str] = set()
         pending = [self._module_code(module_path)]
         while pending:
             scope = pending.pop()
@@ -98,10 +101,15 @@ class FlextLazyDecoder(FlextLazyExports):
                 if not isinstance(const, CodeType):
                     continue
                 if not const.co_flags & inspect.CO_OPTIMIZED:
+                    if const.co_qualname in classes:
+                        repeated.add(const.co_qualname)
                     classes[const.co_qualname] = (const, scope)
                     pending.append(const)
                 elif const.co_name.startswith(self.generic_scope_prefix):
                     pending.append(const)
+        for name in [*classes] if repeated else ():
+            if any(f"{name}.".startswith(f"{twice}.") for twice in repeated):
+                del classes[name]
         self.class_cache[module_path] = classes
         return classes
 
@@ -136,8 +144,8 @@ class FlextLazyDecoder(FlextLazyExports):
             ``("Outer", "Inner")``).
 
         Raises:
-            TypeError: If a base is not a dotted name or the statement passes
-                keywords (a metaclass).
+            TypeError: If a base is not a dotted name, the statement passes
+                keywords (a metaclass) or a decorator may change the class.
 
         """
         body, scope = self._class_statement(module_path, qualname)
@@ -159,9 +167,10 @@ class FlextLazyDecoder(FlextLazyExports):
         # base to follow.
         generic = scope.co_name.startswith(self.generic_scope_prefix)
         skipped = packing | {op["STORE_FAST"]}
-        for opcode, argument in units[index + (4 if generic else 3) :]:
+        start = index + (4 if generic else 3)
+        for position, (opcode, argument) in enumerate(units[start:], start + 1):
             if opcode in {op["CALL"], op["CALL_FUNCTION_EX"]}:
-                if None in bases:
+                if None in bases or units[position][0] == op["CALL"]:
                     break
                 return tuple(base for base in bases if base is not None)
             if generic and self._generic_index(scope, bases, opcode, argument):
@@ -194,8 +203,8 @@ class FlextLazyDecoder(FlextLazyExports):
             else:
                 break
         msg = (
-            f"class {module_path}.{qualname} has a base or keyword that is not "
-            "a dotted name"
+            f"class {module_path}.{qualname} has a decorator, or a base or keyword "
+            "that is not a dotted name"
         )
         raise TypeError(msg)
 
@@ -305,40 +314,67 @@ class FlextLazyDecoder(FlextLazyExports):
         """Return the names the class body stores, mangled as the class stores them.
 
         Returns:
-            The member names in binding order.
+            The member names in binding order, each of ``__slots__`` included.
 
         """
         body, _ = self._class_statement(module_path, qualname)
-        store, extend = dis.opmap["STORE_NAME"], dis.opmap["EXTENDED_ARG"]
-        delete = dis.opmap["DELETE_NAME"]
-        raw, names, stored, prefix = body.co_code, body.co_names, dict[str, None](), 0
-        # Inline ``CACHE`` units never carry ``STORE_NAME``; ``EXTENDED_ARG``
-        # prefixes fold into the argument.
-        for index in range(0, len(raw), 2):
-            opcode, argument = raw[index], prefix | raw[index + 1]
-            prefix = argument << 8 if opcode == extend else 0
+        store, stored = dis.opmap["STORE_NAME"], dict[str, None]()
+        for previous, (opcode, argument) in pairwise(self._units(body)):
             if opcode == store:
-                stored[names[argument]] = None
-            elif opcode == delete:
-                stored.pop(names[argument], None)
+                name = body.co_names[argument]
+                stored[name] = None
+                if name == "__slots__":
+                    stored.update(self._slot_names(body, previous))
         return tuple(stored)
 
     @staticmethod
-    def _super_names(codes: Iterable[object]) -> frozenset[str]:
-        """Return the names functions read beside ``super``, nested ones included.
+    def _slot_names(body: CodeType, unit: tuple[int, int]) -> dict[str, None]:
+        """Return the names a constant ``__slots__`` adds to its class.
+
+        Raises:
+            ImportError: If the body computes them.
+
+        """
+        opcode, argument = unit
+        slots = body.co_consts[argument] if opcode == dis.opmap["LOAD_CONST"] else None
+        if isinstance(slots, str):
+            return {slots: None}
+        if isinstance(slots, tuple):
+            return dict.fromkeys(map(str, slots))
+        msg = f"class {body.co_qualname} computes its __slots__"
+        raise ImportError(msg)
+
+    @staticmethod
+    def _super_names(codes: Iterable[CodeType]) -> frozenset[str] | None:
+        """Return the names functions read from ``super``, nested ones included.
+
+        ``super().name`` compiles to one instruction that carries the name. Any
+        other use hands the object on, so the names it reads are unknown.
 
         Returns:
-            Every name a function that calls ``super`` loads.
+            The names, or ``None`` when any name may be read.
 
         """
         found: set[str] = set()
-        pending = [code for code in codes if isinstance(code, CodeType)]
+        read = dis.opmap["LOAD_SUPER_ATTR"]
+        pending = list(codes)
         while pending:
             code = pending.pop()
-            if code.co_flags & inspect.CO_OPTIMIZED:
-                if "super" in code.co_names:
-                    found.update(code.co_names)
-                pending.extend(c for c in code.co_consts if isinstance(c, CodeType))
+            if not code.co_flags & inspect.CO_OPTIMIZED:
+                continue
+            pending.extend(c for c in code.co_consts if isinstance(c, CodeType))
+            if "super" not in code.co_names:
+                continue
+            units = FlextLazyDecoder._units(code)
+            loads = {(code.co_names.index("super") << 1) | flag for flag in (0, 1)}
+            named = [argument >> 2 for opcode, argument in units if opcode == read]
+            opened = sum(
+                opcode == dis.opmap["LOAD_GLOBAL"] and argument in loads
+                for opcode, argument in units
+            )
+            if opened != len(named):
+                return None
+            found.update(code.co_names[index] for index in named)
         return frozenset(found)
 
     def _import_route(self, module_path: str, name: str) -> tuple[str, str] | None:
@@ -385,8 +421,7 @@ class FlextLazyDecoder(FlextLazyExports):
         prefixes fold into the argument and inline ``CACHE`` units are
         skipped. ``dis.get_instructions`` builds an object per instruction
         and measured 65 times slower over the 660 parts of flext-infra and
-        flext-cli (377 ms against 5.7 ms). Only statement scopes and module
-        code are decoded, never class bodies.
+        flext-cli (377 ms against 5.7 ms).
 
         Returns:
             The decoded instructions in order.

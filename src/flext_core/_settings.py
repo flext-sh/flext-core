@@ -37,7 +37,8 @@ import threading
 from collections.abc import Generator, Mapping, MutableMapping, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from functools import singledispatchmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, ClassVar, Protocol, Self
@@ -173,6 +174,8 @@ class FlextSettings(BaseSettings):
         | JsonValue
         | Path
         | datetime
+        | date
+        | Decimal
         | bytes
         | SecretStr
         | SecretBytes

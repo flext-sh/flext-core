@@ -42,7 +42,7 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
             ValueError: If factories conflict or sink failures are not propagated.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         if options.handlers and options.logger_factory is not None:
             msg = "Select native handlers or a logger factory, not both"
             raise ValueError(msg)
@@ -90,7 +90,7 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
             The configured native handler.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         handler = FlextUtilitiesLoggingStream.StreamHandler(stream)
         handler.include_callsite = not console_renderer
         processors: MutableSequence[Processor] = [

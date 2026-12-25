@@ -10,12 +10,14 @@ import builtins
 import inspect
 import sys
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Generator, Iterable, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from importlib.machinery import PathFinder
 from itertools import count
 from threading import RLock, get_ident
-from typing import TYPE_CHECKING, override
-from weakref import WeakKeyDictionary, WeakSet, WeakValueDictionary
+from types import CodeType, FunctionType
+from typing import TYPE_CHECKING, Generic, override
+from weakref import WeakKeyDictionary, WeakSet, WeakValueDictionary, finalize
 
 from flext_core.flextlazy_decoder import FlextLazyDecoder
 
@@ -27,10 +29,12 @@ PLAIN: frozenset[str] = frozenset({
     "__annotations__",
     "__classcell__",
     "__classdictcell__",
+    "__firstlineno__",
     "__orig_bases__",
     "__parameters__",
     "__qualname__",
     "__slots__",
+    "__static_attributes__",
     "__type_params__",
 })
 """The special names a class body stores without defining a special method."""
@@ -48,9 +52,20 @@ class FlextLazy(FlextLazyDecoder):
     answers natively from then on. Python never asks the metaclass for a name
     ``super`` misses, for a special method or for ``__init_subclass__``: the
     parts that store those are loaded before Python looks.
+
+    Static introspection reads the class without asking anybody, so it sees the
+    loaded parts only: ``inspect.getattr_static``, ``inspect.signature``, a
+    special method ``object`` has too, read from the class itself, and the
+    ``issubclass`` and ``isinstance`` checks of ``Protocol`` and ``ABC``, which
+    also remember a negative answer. A part imported by the path of its module,
+    or while its package was importing, becomes a base at the next lazy read. A
+    name added to a class after its body is known once that class is loaded.
+    Another thread may read a value the ``__init_subclass__`` of a facade is
+    still replacing.
     """
 
     __slots__ = (
+        "completed",
         "facades",
         "following",
         "live",
@@ -58,6 +73,7 @@ class FlextLazy(FlextLazyDecoder):
         "members",
         "nodes",
         "orders",
+        "owed",
         "serial",
         "specials",
         "supers",
@@ -71,24 +87,30 @@ class FlextLazy(FlextLazyDecoder):
         self.lock = RLock()
         # Numbers the classes that repeat the name of another one.
         self.serial = count(1)
-        # Classes whose ``super`` continuations a thread is loading.
-        self.following: set[tuple[type, int]] = set()
+        # What a thread is loading for a class: it looks again when that ends.
+        self.following: set[tuple[type, str, int]] = set()
         self.facades: WeakKeyDictionary[type, tuple[ClassNode, ...]] = (
             WeakKeyDictionary()
         )
-        # Facades by part package, until their order is first decoded.
+        # Facades by part package and part name, until their order is decoded.
         self.unread: dict[str, WeakSet[type]] = {}
         self.orders: WeakKeyDictionary[type, tuple[ClassNode, ...]] = (
             WeakKeyDictionary()
         )
-        # Facades with a loaded part that waits for the class hiding its names.
+        # Facades to settle again once their packages stop importing.
         self.waiting: WeakSet[type] = WeakSet()
-        # Classes no module attribute reaches: parametrized generics, locals.
+        # Facades their parts owe an ``__init_subclass__``, each with its lock.
+        self.owed: WeakKeyDictionary[type, RLock] = WeakKeyDictionary()
+        # Classes that have every special method of their parts.
+        self.completed: WeakSet[type] = WeakSet()
+        # Every class met alive, also those no module attribute reaches.
         self.live: WeakValueDictionary[ClassNode, type] = WeakValueDictionary()
         self.nodes: WeakKeyDictionary[type, ClassNode] = WeakKeyDictionary()
         self.members: dict[ClassNode, frozenset[str]] = {}
         self.specials: dict[ClassNode, frozenset[str]] = {}
-        self.supers: dict[ClassNode, frozenset[str]] = {}
+        self.supers: WeakKeyDictionary[type, frozenset[str] | None] = (
+            WeakKeyDictionary()
+        )
 
     @override
     def get(
@@ -121,27 +143,33 @@ class FlextLazy(FlextLazyDecoder):
             raise TypeError(msg)
         with self.lock:
             self.facades[facade] = tuple(parts)
-            for package, _ in parts:
-                self.unread.setdefault(package, WeakSet()).add(facade)
+            self.owed[facade] = RLock()
+            for package, name in parts:
+                for key in (package, name.rpartition(".")[2]):
+                    self.unread.setdefault(key, WeakSet()).add(facade)
+        for package, name in parts:
+            published = vars(sys.modules.get(package, builtins)).get(name)
+            if isinstance(published, type):
+                self.adopt(published)
+        if self._super_reads(self.node(facade)) != frozenset():
+            self._follow_super(facade)
 
     def compose(self, cls: type) -> None:
-        """Load what a facade must answer before the bases that follow it.
+        """Load what a facade must answer before the other bases do.
 
         ``class X(Facade, Other)`` reads ``Other`` natively, so an unloaded
-        part of ``Facade`` that stores one of those names is loaded first.
+        part of ``Facade`` that stores one of those names is loaded first. A
+        part that ``cls`` inherits through another base joins the facade too.
         """
         facades = self._facades(cls)
         if not facades:
             return
-        if cls.__new__ is not FlextLazyNamespace.__new__:
-            self.complete(cls)
-        self.follow_super(cls)
-        if all(
-            klass in facades[0].__mro__
-            for klass in cls.__mro__[cls.__mro__.index(facades[0]) :]
-        ):
+        self._complete_new(cls)
+        self._follow_super(cls)
+        if all(klass in facades[0].__mro__ for klass in cls.__mro__[1:]):
             return
         order = self.order(cls)
+        present = {self.node(klass) for klass in cls.__mro__}
         for facade in facades:
             inside = set(self.order(facade))
             after: set[str] = set()
@@ -149,36 +177,140 @@ class FlextLazy(FlextLazyDecoder):
                 if node not in inside:
                     after |= self.member_names(node)
                 elif (
-                    after & self.member_names(node)
-                    and self.loaded(node) not in facade.__mro__
-                ):
+                    node in present or after & self.member_names(node)
+                ) and self.loaded(node) not in facade.__mro__:
                     self._take(cls, node)
 
     def complete(self, cls: type, only: str | None = None) -> None:
+        """Load the parts of ``cls`` that store a special method, or ``only`` it.
+
+        A foreign ``__getattr__`` or ``__setattr__`` answers an instance before
+        the lazy one does, so nothing may be missing when a class has one:
+        every part is loaded.
+        """
+        if cls in self.completed or not self._facades(cls):
+            return
+        with self._once(cls, only or "special") as first:
+            if first:
+                self._load_specials(cls, only)
+
+    @contextmanager
+    def _once(self, cls: type, purpose: str) -> Generator[bool]:
+        """Tell whether this thread is not already loading ``purpose`` of ``cls``.
+
+        Yields:
+            ``False`` for a nested request, which the outer one completes.
+
+        """
+        running = cls, purpose, get_ident()
+        first = running not in self.following
+        self.following.add(running)
+        try:
+            yield first
+        finally:
+            if first:
+                self.following.discard(running)
+
+    def _missing(self, cls: type, node: ClassNode) -> bool:
+        """Return whether ``cls`` lacks the class of ``node`` and may load it now.
+
+        A module this thread is still executing may not have the class yet.
+        """
+        loaded = self.loaded(node)
+        return loaded not in cls.__mro__ and (
+            loaded is not None or not self._running(node[0].__eq__)
+        )
+
+    def _load_specials(self, cls: type, only: str | None) -> None:
         """Load the parts of ``cls`` that store a special method, or ``only`` it."""
-        for node in self.order(cls) if self._facades(cls) else ():
+        order = self.order(cls)
+        answers = {"__delattr__", "__getattr__", "__getattribute__", "__setattr__"}
+        every = only is None and (
+            any(answers & self._special_names(node) for node in order)
+            or any(
+                answers & vars(klass).keys()
+                for klass in cls.__mro__
+                if klass not in {FlextLazyNamespace, object}
+            )
+        )
+        for node in order:
             stored = self._special_names(node)
-            if (only in stored if only else stored) and (
-                self.loaded(node) not in cls.__mro__
+            if (every or (only in stored if only else stored)) and self._missing(
+                cls, node
             ):
                 self._take(cls, node)
+        if only is None and not self._importing(order):
+            self.completed.add(cls)
 
-    def follow_super(self, cls: type) -> None:
-        """Load the classes that ``super`` in a loaded one continues to."""
-        running = cls, get_ident()
-        if running in self.following:
-            # Loading for this same walk: it looks again when the load ends.
+    def _complete_new(self, cls: type) -> None:
+        """Load every special method once a loaded part answers ``__new__``."""
+        if cls.__new__ is not FlextLazyNamespace.__new__:
+            self.complete(cls)
+
+    def hook(self, cls: type) -> None:
+        """Run the ``__init_subclass__`` the parts of a facade owe it, once.
+
+        A hook that fails is owed again, and its error escapes on every read.
+        """
+        for facade in reversed(self._facades(cls)):
+            owed = self.owed.get(facade)
+            if owed is None:
+                continue
+            if not any(
+                "__init_subclass__" in self._special_names(node)
+                for node in self.order(facade)
+            ):
+                self.owed.pop(facade, None)
+                continue
+            with self._once(facade, "hook") as first:
+                if not first:
+                    return
+                self.complete(facade, "__init_subclass__")
+                # The hook may import the very module this thread is importing.
+                if owed.acquire(blocking=not self._running("__main__".__ne__)):
+                    try:
+                        self._run_hook(facade)
+                    finally:
+                        owed.release()
+            if facade in self.owed:
+                return
+            for heir in type.__subclasses__(facade):
+                # It was read while this hook ran, and waited for its turn.
+                self.hook(heir)
+
+    def _run_hook(self, facade: type) -> None:
+        """Run the hook of ``facade`` once every part that stores one is a base."""
+        if facade not in self.owed:
             return
-        self.following.add(running)
-        tried: set[ClassNode] = set()
+        # The hook that failed in another thread left the facade without parts.
+        self.complete(facade, "__init_subclass__")
+        if any(
+            "__init_subclass__" in self._special_names(node)
+            and self.loaded(node) not in facade.__mro__
+            for node in self.order(facade)
+        ):
+            self.waiting.add(facade)
+            return
+        owner = next(
+            klass for klass in facade.__mro__[1:] if "__init_subclass__" in vars(klass)
+        )
         try:
-            while (found := self._continuation(cls, tried)) is not None:
+            vars(owner)["__init_subclass__"].__func__(facade)
+        except BaseException:
+            # No part answers for a class whose creation did not end.
+            facade.__bases__ = (FlextLazyNamespace,)
+            self.completed.discard(facade)
+            raise
+        self.owed.pop(facade, None)
+
+    def _follow_super(self, cls: type) -> None:
+        """Load the classes that ``super`` in a loaded one continues to."""
+        with self._once(cls, "super") as first:
+            tried: set[ClassNode] = set()
+            while first and (found := self._continuation(cls, tried)) is not None:
                 tried.add(found)
-                # A module still importing settles the facade when it exports.
-                if found[0] not in sys.modules or self.loaded(found) is not None:
+                if self._missing(cls, found):
                     self._take(cls, found)
-        finally:
-            self.following.discard(running)
 
     def _continuation(self, cls: type, tried: set[ClassNode]) -> ClassNode | None:
         """Return the first class ``super`` needs that ``cls`` does not have yet."""
@@ -187,19 +319,32 @@ class FlextLazy(FlextLazyDecoder):
         for index, node in enumerate(order):
             if node not in present:
                 continue
-            names = set(self._super_reads(node))
-            for later in order[index + 1 :]:
-                stored = names & self.member_names(later) if names else names
-                if stored and later not in present and later not in tried:
-                    return later
-                names -= stored
+            found = self._next_read(node, order[index + 1 :], {*present, *tried})
+            if found is not None:
+                return found
+        return None
+
+    def _next_read(
+        self, node: ClassNode, later: Sequence[ClassNode], present: Container[ClassNode]
+    ) -> ClassNode | None:
+        """Return the first class of ``later`` that ``super`` in ``node`` misses."""
+        reads = self._super_reads(node)
+        names = set(reads or ())
+        for found in later:
+            if reads is not None and not names:
+                break
+            stored = names & self.member_names(found)
+            if (stored or reads is None) and found not in present:
+                return found
+            names -= stored
         return None
 
     def _take(self, cls: type, node: ClassNode) -> None:
         """Load the class of ``node`` into every facade ``cls`` inherits."""
-        self.adopt(self.load_class(node))
+        part = self.load_class(node)
+        self.adopt(part)
         for facade in self._facades(cls):
-            if node in self.order(facade):
+            if node in self.order(facade) and part not in facade.__mro__:
                 self.settle(facade, node)
 
     def _facades(self, cls: type) -> list[type]:
@@ -207,10 +352,13 @@ class FlextLazy(FlextLazyDecoder):
         return [klass for klass in cls.__mro__ if klass in self.facades]
 
     def names(self, cls: type) -> set[str]:
-        """Return the member names the parts of ``cls`` store; none is loaded."""
+        """Return the names the parts of ``cls`` store; none is loaded."""
         if not self._facades(cls):
             return set()
-        return set().union(*map(self.member_names, self.order(cls)))
+        order = self.order(cls)
+        return set().union(
+            *map(self.member_names, order), *map(self._special_names, order)
+        )
 
     def order(self, facade: type) -> tuple[ClassNode, ...]:
         """Return the C3 order of the classes ``facade`` inherits, once.
@@ -228,15 +376,18 @@ class FlextLazy(FlextLazyDecoder):
                     self.c3_merge([*chains, [chain[0] for chain in chains if chain]])
                 )
             else:
-                found = self.linearize([self.part_module(part) for part in parts])
+                found = self.linearize(parts)
             with self.lock:
                 self.orders[facade] = found
-                for package, _ in parts or ():
-                    self.unread[package].discard(facade)
+                for unread in self.unread.values() if parts else ():
+                    unread.discard(facade)
         return found
 
     def resolve(self, cls: type, name: str) -> bool:
         """Load the class that ``cls`` inherits ``name`` from.
+
+        A body may store a name only for the type checker. Its class does not
+        have it once loaded, and the search goes on.
 
         Returns:
             Whether a class declares ``name``.
@@ -244,19 +395,25 @@ class FlextLazy(FlextLazyDecoder):
         """
         if not self._facades(cls):
             return False
-        order = self.order(cls)
-        owner = next((node for node in order if name in self.member_names(node)), None)
-        if owner is None:
-            return False
-        self._take(cls, owner)
-        return True
+        self.hook(cls)
+        if any(name in vars(klass) for klass in cls.__mro__):
+            # The hook or another thread stored it since Python looked.
+            return True
+        special = name.startswith("__") and name.endswith("__")
+        stored = self._special_names if special else self.member_names
+        for node in self.order(cls):
+            if name in stored(node):
+                self._take(cls, node)
+                if name in stored(node):
+                    return True
+        return False
 
     def chain(self, cls: type) -> list[type]:
         """Return the ``__mro__`` of a class that inherits a facade.
 
         A facade shows exactly the classes it settled, so one its own facade
         part gains waits for ``settle``. Any other class merges its bases, and
-        follows its declared order once decoded. The replaceable base is last.
+        follows its declared order once decoded. The replaceable base ends it.
 
         Returns:
             The class and every loaded class it inherits.
@@ -273,7 +430,7 @@ class FlextLazy(FlextLazyDecoder):
                 native = [
                     klass
                     for klass in inherited
-                    if klass.__module__ == builtins.__name__ and klass not in bases
+                    if self._native(klass) and klass not in bases
                 ]
                 return [cls, *bases, *native, *ends]
             place = {node: index for index, node in enumerate(self.orders.get(cls, ()))}
@@ -293,74 +450,131 @@ class FlextLazy(FlextLazyDecoder):
         return [cls, *merged, *ends]
 
     def adopt(self, part: type) -> None:
-        """Make a loaded class a real base of every facade that inherits it."""
+        """Make a loaded class a real base of every facade that inherits it.
+
+        A facade that cannot take it says so to its own readers: whoever
+        imports the part asked nothing of that facade.
+        """
         node = self.node(part)
         with self.lock:
             unread = [
                 facade
-                for package, facades in self.unread.items()
-                if f"{node[0]}.".startswith(f"{package}.")
+                for key, facades in self.unread.items()
+                if key == part.__name__ or f"{node[0]}.".startswith(f"{key}.")
                 for facade in facades
             ]
         for facade in unread:
-            self.order(facade)
+            with suppress(Exception):
+                self.order(facade)
+        importing = self._importing((node,))
         with self.lock:
             affected = [
                 facade
                 for facade in self.facades
-                if facade in self.waiting
+                if (facade in self.waiting and not importing)
                 or (node in self.orders.get(facade, ()) and part not in facade.__mro__)
             ]
         for facade in affected:
-            self.settle(facade)
+            with suppress(Exception):
+                self.settle(facade)
 
     def settle(self, facade: type, owner: ClassNode | None = None) -> None:
         """Give ``facade`` its loaded classes as bases, in declared C3 order.
 
         A loaded class whose name an unloaded one hides would answer in its
-        place, so the hiding class is loaded first. While the package is still
-        importing, only ``owner``, which is being read, may load it; the other
-        classes wait for the next export.
+        place, so the hiding class is loaded first. While a package is still
+        importing, only ``owner``, which is being read, may load it: a part
+        that imports another one would close a cycle the sources do not have.
         """
         order = self.order(facade)
         for node in order:
             self.member_names(node)
-        while True:
-            with self.lock:
-                live = {node: found for node in order if (found := self.loaded(node))}
-                hidden = self._hidden(order, live)
-                blocking = hidden.get(owner) if owner else None
-                if blocking is None and hidden and not self._importing(facade, order):
-                    blocking = next(iter(hidden.values()))
-                if blocking is None:
-                    (self.waiting.add if hidden else self.waiting.discard)(facade)
-                    present = set(facade.__bases__)
-                    bases = [
-                        klass
-                        for node, klass in live.items()
-                        if klass in present or node not in hidden
-                    ]
-                    if set(bases) - present:
-                        facade.__bases__ = (*bases, FlextLazyNamespace)
-                    break
+        importing = self._importing(order)
+        loaded: list[type] = []
+        while (cause := self._bind(facade, owner, importing=importing)) is not None:
             # Another thread may hold the module lock: import outside ours.
-            self.adopt(self.load_class(blocking))
+            loaded.append(self.load_class(cause))
+        for part in loaded:
+            self.adopt(part)
+        if any("__init_subclass__" in vars(base) for base in facade.__mro__[1:-2]):
+            self.hook(facade)
+        if importing:
+            self.waiting.add(facade)
+            return
+        self.waiting.discard(facade)
         heirs = [facade]
         while heirs:
             heir = heirs.pop()
-            self.follow_super(heir)
+            self._complete_new(heir)
+            self._follow_super(heir)
             heirs.extend(type.__subclasses__(heir))
 
+    def _bind(
+        self, facade: type, owner: ClassNode | None, *, importing: bool
+    ) -> ClassNode | None:
+        """Give ``facade`` the loaded classes that nothing hides.
+
+        Returns:
+            The class to load before the others can join, if any may load now.
+
+        """
+        order = self.order(facade)
+        with self.lock:
+            live = {node: found for node in order if (found := self.loaded(node))}
+            hidden = self._hidden(order, live)
+            cause = hidden.get(owner) if owner else None
+            if cause and self._running(cause[0].__eq__):
+                # Its import, further up this thread, settles the facade.
+                cause = None
+            if cause is None and hidden and not importing:
+                cause = next(iter(hidden.values()))
+            if cause is None:
+                present = set(facade.__bases__)
+                bases = [
+                    klass
+                    for node, klass in live.items()
+                    if klass in present or node not in hidden
+                ]
+                if set(bases) - present:
+                    self._rebase(facade, bases)
+        return cause
+
     @staticmethod
-    def _importing(facade: type, order: Sequence[ClassNode]) -> bool:
+    def _rebase(facade: type, bases: Sequence[type]) -> None:
+        """Give ``facade`` its loaded bases.
+
+        Raises:
+            ImportError: If a part can be no base of a facade: it has slots, a
+                builtin base or a metaclass of its own.
+
+        """
+        refused = f"a part cannot be a base of {facade.__qualname__}"
+        foreign = [base for base in bases if not issubclass(type(facade), type(base))]
+        if foreign:
+            msg = f"{refused}: metaclass conflict with {foreign[0].__qualname__}"
+            raise ImportError(msg, name=facade.__module__)
+        try:
+            # First, so the layout never depends on which part came first.
+            facade.__bases__ = (FlextLazyNamespace, *bases)
+        except TypeError as exc:
+            msg = f"{refused}: {exc}"
+            raise ImportError(msg, name=facade.__module__) from exc
+        if issubclass(facade, Generic):
+            # A facade takes no type parameter of its parts.
+            vars(Generic)["__init_subclass__"].__get__(None, facade)()
+
+    def _importing(self, order: Iterable[ClassNode]) -> bool:
         """Return whether this thread is executing a module of these packages."""
         roots = {name.partition(".")[0] for name, _ in order}
-        roots.add(facade.__module__.partition(".")[0])
+        return self._running(lambda name: name.partition(".")[0] in roots)
+
+    @staticmethod
+    def _running(wanted: Callable[[str], bool]) -> bool:
+        """Return whether this thread is executing a module ``wanted`` accepts."""
         frame = inspect.currentframe()
         while frame is not None:
-            if (
-                frame.f_code.co_name == "<module>"
-                and str(frame.f_globals.get("__name__")).partition(".")[0] in roots
+            if frame.f_code.co_name == "<module>" and wanted(
+                str(frame.f_globals.get("__name__"))
             ):
                 return True
             frame = frame.f_back
@@ -371,44 +585,59 @@ class FlextLazy(FlextLazyDecoder):
     ) -> dict[ClassNode, ClassNode]:
         """Return each loaded class that must wait, with the unloaded cause.
 
-        A class waits while an unloaded one hides its names, and so does every
-        class that inherits it or whose names it hides in turn.
+        A class waits while an unloaded one hides its names or answers its
+        ``super``, and so does every class that inherits it, reads it through
+        ``super`` or whose names it hides in turn. One that stores ``__new__``
+        makes instances without asking, so it waits for every special method.
         """
-        hidden: dict[ClassNode, ClassNode] = {}
+        special = next(
+            (n for n in order if n not in live and self._special_names(n)), None
+        )
+        hidden = (
+            {n: special for n in live if "__new__" in self._special_names(n)}
+            if special
+            else {}
+        )
+        ready = live.keys() - hidden.keys()
+
+        def hide(node: ClassNode, cause: ClassNode) -> None:
+            hidden[node] = cause
+            ready.discard(node)
+
+        inherited = {node: [*map(self.node, live[node].__mro__)] for node in live}
         while True:
             known = len(hidden)
+            # ``super`` and inheritance point at later classes: walk backwards.
+            for index, node in reversed([*enumerate(order)]):
+                if node not in ready:
+                    continue
+                cause = next(
+                    (hidden[base] for base in inherited[node] if base in hidden), None
+                ) or self._next_read(node, order[index + 1 :], ready)
+                if cause is not None:
+                    hide(node, hidden.get(cause, cause))
             absent: dict[str, ClassNode] = {}
             for node in order:
                 stored = self.member_names(node)
-                if node in live:
+                if node in ready:
                     cause = next(
                         (absent[name] for name in stored if name in absent), None
                     )
-                    cause = cause or next(
-                        (
-                            hidden[base]
-                            for base in map(self.node, live[node].__mro__)
-                            if base in hidden
-                        ),
-                        None,
-                    )
                     if cause is None:
                         continue
-                    hidden.setdefault(node, cause)
-                else:
-                    cause = node
-                absent.update(dict.fromkeys(stored, cause))
+                    hide(node, cause)
+                absent.update(dict.fromkeys(stored, hidden.get(node, node)))
             if len(hidden) == known:
                 return hidden
 
     def linearize(self, parts: Sequence[ClassNode]) -> tuple[ClassNode, ...]:
-        """Return the C3 order of ``class X(*parts)`` without importing a part.
+        """Return the C3 order of the published ``parts`` without importing one.
 
         Returns:
             The classes in resolution order.
 
         Raises:
-            ImportError: If a class statement or base cannot be decoded.
+            ImportError: If a part is no class or its bases cannot be decoded.
 
         """
         chains: dict[ClassNode, list[ClassNode]] = {}
@@ -422,6 +651,10 @@ class FlextLazy(FlextLazyDecoder):
                 loaded = self.loaded(node)
                 if loaded is not None and loaded not in self.facades:
                     chains[node] = self._live_chain(loaded)
+                    for item in chains[node]:
+                        # The same statement is refused before it is loaded.
+                        if item[1] in self._module_classes(item[0]):
+                            self._base_nodes(item)
                 else:
                     bases = self._base_nodes(node)
                     chains[node] = [
@@ -431,7 +664,8 @@ class FlextLazy(FlextLazyDecoder):
             return chains[node]
 
         try:
-            return tuple(self.c3_merge([*(chain(part) for part in parts), parts]))
+            nodes = [self.part_module(part) for part in parts]
+            return tuple(self.c3_merge([*(chain(node) for node in nodes), nodes]))
         except (TypeError, LookupError, AttributeError) as exc:
             msg = f"inheritance order of {tuple(parts)!r} cannot be decoded: {exc}"
             raise ImportError(msg) from exc
@@ -465,20 +699,28 @@ class FlextLazy(FlextLazyDecoder):
             ``cls`` and every class it inherits, builtins left out.
 
         """
-        if cls.__module__ == builtins.__name__ or cls is FlextLazyNamespace:
+        if self._native(cls) or cls is FlextLazyNamespace:
             return []
         partial = any(klass in self.facades for klass in cls.__mro__)
         chain = [
             klass
             for klass in ((cls,) if partial else cls.__mro__)
-            if klass.__module__ != builtins.__name__
+            if not self._native(klass)
         ]
         for klass in chain:
             node = self.node(klass)
             self.live[node] = klass
-            self.members.setdefault(node, self.public_names(vars(klass)))
         nodes = [self.node(klass) for klass in chain]
         return [*nodes, *self.order(cls)] if partial else nodes
+
+    @staticmethod
+    def _native(klass: type) -> bool:
+        """Return whether ``klass`` comes with the parts and is none itself.
+
+        Python adds ``Generic`` to a class with type parameters and accepts it
+        as a base of no other one.
+        """
+        return klass is Generic or klass.__module__ == builtins.__name__
 
     def part_module(self, part: ClassNode) -> ClassNode:
         """Follow a published name, or a class nested in it, to its module.
@@ -541,10 +783,8 @@ class FlextLazy(FlextLazyDecoder):
         """Return the class one decoded base names.
 
         Returns:
-            The class statement that defines the base, or ``None`` for a builtin.
-
-        Raises:
-            LookupError: When no class statement, import or builtin binds it.
+            The class statement that defines the base, or ``None`` for a builtin
+            and for ``Generic``. A name bound in any other way is read live.
 
         """
         head, *path = base
@@ -554,17 +794,19 @@ class FlextLazy(FlextLazyDecoder):
             if name in classes and name != qualname:
                 return module_path, ".".join((name, *path))
         route = self._import_route(module_path, head)
-        if route is None:
-            if path or not isinstance(getattr(builtins, head, None), type):
-                msg = f"class {module_path}.{qualname} names an undecodable base {head}"
-                raise LookupError(msg)
+        if (
+            route is None
+            and not path
+            and isinstance(getattr(builtins, head, None), type)
+        ):
             return None
-        module, name = route
+        module, name = route or (module_path, head)
         if self._is_package(module) and name in vars(self.load(module)).get(
             "_LAZY_IMPORTS", {}
         ):
-            module, name = self.part_module(route)
-        return self._declared(module, ".".join((name, *path)))
+            module, name = self.part_module((module, name))
+        found = self._declared(module, ".".join((name, *path)))
+        return None if found == (Generic.__module__, Generic.__qualname__) else found
 
     def member_names(self, node: ClassNode) -> frozenset[str]:
         """Return the names the class body of ``node`` stores.
@@ -573,38 +815,51 @@ class FlextLazy(FlextLazyDecoder):
             The non-dunder member names.
 
         """
-        names = self.members.get(node)
-        if names is None:
-            names = self.public_names(self._class_members(*node))
-            self.members[node] = names
-        return names
+        if node not in self.members:
+            live = self.live.get(node)
+            self._learn(
+                node, self._class_members(*node) if live is None else vars(live)
+            )
+        return self.members[node]
 
     def _special_names(self, node: ClassNode) -> frozenset[str]:
         """Return the special methods the class body of ``node`` stores."""
-        found = self.specials.get(node)
-        if found is None:
-            live = self.loaded(node)
-            stored = self._class_members(*node) if live is None else vars(live)
-            found = frozenset(stored).difference(self.public_names(stored), PLAIN)
-            self.specials[node] = found
-        return found
+        self.member_names(node)
+        return self.specials[node]
 
-    def _super_reads(self, node: ClassNode) -> frozenset[str]:
-        """Return the names a loaded class may read through ``super``."""
-        found = self.supers.get(node)
-        if found is None:
-            live = self.loaded(node)
-            values = () if live is None else tuple(vars(live).values())
-            found = self._super_names(
-                getattr(function, "__code__", None)
-                for value in values
-                for function in (
-                    inspect.unwrap(getattr(value, "__func__", value)),
-                    *(getattr(value, name, None) for name in ("fget", "fset", "func")),
-                )
-            )
-            self.supers[node] = found
-        return found
+    def _learn(self, node: ClassNode, stored: Iterable[str]) -> None:
+        """Keep the names the class of ``node`` stores, special methods apart."""
+        members = self.public_names(stored)
+        self.specials[node] = frozenset(stored).difference(members, PLAIN)
+        self.members[node] = members
+
+    def _super_reads(self, node: ClassNode) -> frozenset[str] | None:
+        """Return the names a class reads through ``super``; ``None`` is any."""
+        live = self.loaded(node)
+        if live is None:
+            return frozenset()
+        if live not in self.supers:
+            self.supers[live] = self._super_names(self._functions(live))
+        return self.supers[live]
+
+    def _functions(self, klass: type) -> Iterable[CodeType]:
+        """Yield the code of the functions a class declares, wrapped ones too."""
+        with suppress(ImportError):
+            statement = self._module_classes(klass.__module__).get(klass.__qualname__)
+            for const in statement[0].co_consts if statement else ():
+                if isinstance(const, CodeType):
+                    yield const
+        for value in vars(klass).values():
+            found: tuple[object, ...] = (value,)
+            if isinstance(value, property):
+                found = value.fget, value.fset, value.fdel
+            elif isinstance(value, classmethod | staticmethod):
+                found = (value.__func__,)
+            for item in found:
+                function = item
+                while isinstance(function, FunctionType):
+                    yield function.__code__
+                    function = vars(function).get("__wrapped__")
 
     def node(self, klass: type) -> ClassNode:
         """Return the module and qualified name of ``klass``.
@@ -624,8 +879,14 @@ class FlextLazy(FlextLazyDecoder):
                 found = plain[0], name
                 self.nodes[klass] = found
                 self.live[found] = klass
-                self.members.pop(found, None)
+                self._forget(found)
+                finalize(klass, self._forget, found)
             return found
+
+    def _forget(self, node: ClassNode) -> None:
+        """Drop what is known of a class no module holds."""
+        self.members.pop(node, None)
+        self.specials.pop(node, None)
 
     @staticmethod
     def public_names(names: Iterable[str]) -> frozenset[str]:
@@ -669,6 +930,8 @@ class FlextLazy(FlextLazyDecoder):
         if found is None:
             msg = f"lazy part {node[0]}.{node[1]} is not a loaded class"
             raise ImportError(msg, name=node[0])
+        if self._bound(node) is found:
+            self._learn(node, vars(found))
         return found
 
     @staticmethod
@@ -709,7 +972,11 @@ class FlextLazyNamespaceMeta(type):
 
     @override
     def __new__(
-        mcs, name: str, bases: tuple[type, ...], namespace: dict[str, object]
+        mcs,
+        name: str,
+        bases: tuple[type, ...],
+        namespace: dict[str, object],
+        **options: object,
     ) -> type:
         """Give a class without bases the replaceable facade base.
 
@@ -719,15 +986,25 @@ class FlextLazyNamespaceMeta(type):
         """
         root = globals().get("FlextLazyNamespace")
         for base in bases:
-            lazy.complete(base, "__init_subclass__")
+            lazy.hook(base)
         return super().__new__(
-            mcs, name, bases or (() if root is None else (root,)), namespace
+            mcs,
+            name,
+            bases or (() if root is None else (root,)),
+            namespace,
+            **options,
         )
 
     def __init__(cls, *args: object, **kwargs: object) -> None:
         """Keep native lookup order when another base follows a facade."""
         super().__init__(*args, **kwargs)
-        lazy.compose(cls)
+        try:
+            lazy.compose(cls)
+        except BaseException:
+            # A class nobody got must not order the bases of its facades.
+            with suppress(TypeError):
+                cls.__bases__ = (FlextLazyNamespace,)
+            raise
 
     @override
     def mro(cls) -> list[type]:
@@ -762,9 +1039,7 @@ class FlextLazyNamespaceMeta(type):
             AttributeError: When no part declares ``name``.
 
         """
-        if not (name.startswith("__") and name.endswith("__")) and lazy.resolve(
-            cls, name
-        ):
+        if lazy.resolve(cls, name):
             return super().__getattribute__(name)
         msg = f"type object {cls.__name__!r} has no attribute {name!r}"
         raise AttributeError(msg, name=name, obj=cls)
@@ -785,8 +1060,9 @@ class FlextLazyNamespace(metaclass=FlextLazyNamespaceMeta):
                 TypeError: If no part takes the arguments.
 
             """
+            first = cls.__new__ is FlextLazyNamespace.__new__
             lazy.complete(cls)
-            if cls.__new__ is not FlextLazyNamespace.__new__:
+            if first and cls.__new__ is not FlextLazyNamespace.__new__:
                 return cls.__new__(cls, *args, **kwargs)
             if (args or kwargs) and cls.__init__ is object.__init__:
                 msg = f"{cls.__name__}() takes no arguments"
@@ -809,8 +1085,18 @@ class FlextLazyNamespace(metaclass=FlextLazyNamespaceMeta):
                 The bound attribute.
 
             """
-            getattr(type(self), name)
+            lazy.resolve(type(self), name)
             return object.__getattribute__(self, name)
+
+        def __setattr__(self, name: str, value: object) -> None:
+            """Assign through the property a part may declare."""
+            lazy.resolve(type(self), name)
+            object.__setattr__(self, name, value)
+
+        def __delattr__(self, name: str) -> None:
+            """Delete through the property a part may declare."""
+            lazy.resolve(type(self), name)
+            object.__delattr__(self, name)
 
 
 def lazy_namespace(facade: type, parts: Sequence[ClassNode]) -> None:

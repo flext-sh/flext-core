@@ -16,11 +16,6 @@ from flext_core._protocols._context import (
     FlextProtocolsContextScope,
     FlextProtocolsContextTokens,
 )
-from flext_core._protocols._context._scope import (
-    FlextProtocolsContextScopeFlextmodelscontextscopePart01,
-    FlextProtocolsContextScopeFlextmodelscontextscopePart02,
-    FlextProtocolsContextScopeFlextmodelscontextscopePart03,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -40,9 +35,6 @@ class FlextProtocolsContext(
     FlextProtocolsContextExport,
     FlextProtocolsContextScope,
     FlextProtocolsContextTokens,
-    FlextProtocolsContextScopeFlextmodelscontextscopePart03,
-    FlextProtocolsContextScopeFlextmodelscontextscopePart02,
-    FlextProtocolsContextScopeFlextmodelscontextscopePart01,
 ):
     """Public facade for FlextProtocolsContext."""
 
