@@ -28,6 +28,7 @@ from typing import (
 )
 
 import pydantic
+import pydantic.fields
 import pydantic_core
 import typing_extensions
 from pydantic import JsonValue, json_schema as pydantic_json_schema
