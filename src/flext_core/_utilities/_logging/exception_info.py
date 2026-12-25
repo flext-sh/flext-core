@@ -12,7 +12,7 @@ import traceback
 from types import TracebackType
 from typing import TYPE_CHECKING
 
-import flext_core
+from flext_core import c, e
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -75,7 +75,7 @@ class FlextUtilitiesLoggingExceptionInfo:
             exception = info[1]
             event["_original_exception"] = exception
             event["exception_type"] = type(exception).__name__
-            event["exception_message"] = flext_core.e.error_text(exception)
+            event["exception_message"] = e.error_text(exception)
         return event
 
     @staticmethod
@@ -108,7 +108,7 @@ class FlextUtilitiesLoggingExceptionInfo:
         margins = {"", *re.findall(r"^ +\| ", rendered, re.MULTILINE)}
         rewrites: dict[str, str] = {}
         for item in chain.values():
-            if isinstance(item, flext_core.c.ValidationError):
+            if isinstance(item, c.ValidationError):
                 native = str(item)
                 lines = native.splitlines(keepends=True)
                 forms = (
@@ -116,7 +116,7 @@ class FlextUtilitiesLoggingExceptionInfo:
                     repr(native)[1:-1],
                     repr(f'"{native}')[2:-1],
                 )
-                rewrites |= dict.fromkeys(forms, flext_core.e.error_text(item))
+                rewrites |= dict.fromkeys(forms, e.error_text(item))
         return rewrites
 
     @staticmethod

@@ -19,13 +19,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar, Self, override
 
-import flext_core
-from flext_core import _constants, _utilities
+from flext_core import p
+from flext_core._constants import FlextConstantsErrors
 from flext_core._models import FlextModelsPydantic
 from flext_core._typings import FlextTypingBase
+from flext_core._utilities import (
+    FlextUtilitiesPydantic,
+    FlextUtilitiesTypingAdapterJson,
+)
 
 if TYPE_CHECKING:
-    from flext_core import p, t
+    from flext_core import t
 
 
 class FlextResultBase[T](FlextModelsPydantic.BaseModel):
@@ -139,12 +143,10 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
             return
         arg0 = args[0]
         if arg0 is None or arg0 is type(None):
-            raise ValueError(
-                _constants.FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_NONE_FORBIDDEN
-            )
+            raise ValueError(FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_NONE_FORBIDDEN)
         if arg0 is object:
             raise ValueError(
-                _constants.FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_OBJECT_FORBIDDEN
+                FlextConstantsErrors.ERR_RESULT_TYPE_PARAM_OBJECT_FORBIDDEN
             )
 
     @staticmethod
@@ -157,11 +159,11 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
         """
         if value is None:
             raise ValueError(
-                _constants.FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_NONE
+                FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_NONE
             )
         if type(value) is object:
             raise ValueError(
-                _constants.FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_OBJECT
+                FlextConstantsErrors.ERR_RESULT_SUCCESS_PAYLOAD_CANNOT_BE_OBJECT
             )
 
     @staticmethod
@@ -182,12 +184,12 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
             return None
         payload = (
             error_data.model_dump(mode="json")
-            if isinstance(error_data, flext_core.p.HasModelDump)
+            if isinstance(error_data, p.HasModelDump)
             else error_data
         )
-        adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_dict_adapter()
+        adapter = FlextUtilitiesTypingAdapterJson.json_dict_adapter()
         return adapter.validate_python(
-            _utilities.FlextUtilitiesPydantic.normalize_to_json_value(payload),
+            FlextUtilitiesPydantic.normalize_to_json_value(payload),
             strict=True,
         )
 

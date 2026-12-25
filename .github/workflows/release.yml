@@ -166,7 +166,8 @@ jobs:
     needs: identity
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && needs.identity.outputs.proven != 'true')
+      (github.event_name == 'push' && needs.identity.outputs.proven != 'true' &&
+       (github.ref_type == 'branch' || needs.identity.outputs.release_commit == 'true'))
     # The called CI lists runs (tree proof) and prunes its own caches.
     permissions:
       actions: write

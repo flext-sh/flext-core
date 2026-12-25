@@ -230,6 +230,15 @@ class FlextModelsPydantic:
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
 
+    ENFORCED_CONFIG: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+        hide_input_in_errors=True,
+        extra=c.EXTRA_CONFIG_FORBID,
+        defer_build=c.MODEL_DEFER_BUILD,
+        use_enum_values=c.MODEL_USE_ENUM_VALUES,
+        validate_default=c.MODEL_VALIDATE_DEFAULT,
+    )
+    """The policy every enforced model and every empty collection validates with."""
+
     field_validator = FlextTypingNativeExport(pydantic.field_validator)
     model_validator = FlextTypingNativeExport(pydantic.model_validator)
     field_serializer = FlextTypingNativeExport(pydantic.field_serializer)
@@ -356,10 +365,9 @@ class FlextModelsPydantic:
             if adapter is None:
                 resolved_contract = resolve_contract()
                 seed = FlextModelsPydantic._empty_collection_seed(resolved_contract)
-                # ``FlextModelsBase`` subclasses this module's owner: read it on use.
                 native_adapter = FlextModelsPydantic.type_adapter(
                     resolved_contract,
-                    config=_models.FlextModelsBase.ArbitraryTypesModel.model_config,
+                    config=FlextModelsPydantic.ENFORCED_CONFIG,
                 )
                 adapter = native_adapter
             return adapter.validate_json(seed)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_core
+from flext_core import u
 from tests import c, tm
 
 if TYPE_CHECKING:
@@ -35,12 +35,12 @@ class TestsFlextUtilitiesContracts:
         @staticmethod
         def assert_safe_string_valid(raw: str, expected: str) -> None:
             """Assert safe string normalization for valid input."""
-            tm.that(flext_core.u.safe_string(raw), eq=expected)
+            tm.that(u.safe_string(raw), eq=expected)
 
         @staticmethod
         def assert_format_app_id(raw: str, expected: str) -> None:
             """Assert app id formatting behavior."""
-            tm.that(flext_core.u.format_app_id(raw), eq=expected)
+            tm.that(u.format_app_id(raw), eq=expected)
 
     @staticmethod
     def assert_safe_string_valid(raw: str, expected: str) -> None:
@@ -53,7 +53,7 @@ class TestsFlextUtilitiesContracts:
     @staticmethod
     def assert_format_app_id(raw: str, expected: str) -> None:
         """Assert app id formatting behavior."""
-        tm.that(flext_core.u.format_app_id(raw), eq=expected)
+        tm.that(u.format_app_id(raw), eq=expected)
 
 
 __all__: list[str] = ["TestsFlextUtilitiesContracts"]
