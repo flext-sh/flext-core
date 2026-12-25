@@ -19,6 +19,7 @@ from types import EllipsisType
 from typing import (
     TYPE_CHECKING,
     Annotated,
+    ClassVar,
     Literal,
     TypeAliasType,
     get_args,
@@ -194,7 +195,15 @@ class FlextModelsPydantic:
                     return FlextLazyNamespaceMeta.__getattr__(cls, name)
 
     class BaseModel(pydantic.BaseModel, metaclass=ModelMeta):
-        """Canonical BaseModel exported through the FLEXT models facade."""
+        """Canonical BaseModel exported through the FLEXT models facade.
+
+        Every FLEXT model inherits ``hide_input_in_errors`` from here: the text of
+        a validation error names the field and the rule, not the rejected input.
+        """
+
+        model_config: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+            hide_input_in_errors=True
+        )
 
         @override
         @classmethod
@@ -228,7 +237,14 @@ class FlextModelsPydantic:
             )
 
     class RootModel[RootValueT](pydantic.RootModel[RootValueT]):
-        """Canonical RootModel exported through the FLEXT models facade."""
+        """Canonical RootModel exported through the FLEXT models facade.
+
+        Hides the rejected input in errors like ``BaseModel``.
+        """
+
+        model_config: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+            hide_input_in_errors=True
+        )
 
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
