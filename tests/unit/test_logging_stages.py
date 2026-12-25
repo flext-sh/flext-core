@@ -19,7 +19,7 @@ import threading
 import traceback
 from collections.abc import Mapping, MutableSequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -146,6 +146,17 @@ class TestsFlextLoggingStages:
             return event_dict
 
         return observe
+
+    @staticmethod
+    def test_default_logs_stay_on_stderr_after_a_shared_redirect() -> None:
+        """Composing while one buffer receives both streams never claims stdout."""
+        shared, output, errors = io.StringIO(), io.StringIO(), io.StringIO()
+        with redirect_stdout(shared), redirect_stderr(shared):
+            u.configure_structlog(settings=m.StructlogOptions(async_logging=False))
+        with redirect_stdout(output), redirect_stderr(errors):
+            u.create_module_logger("tests.logging.shared").error("after redirect")
+        tm.that(output.getvalue(), empty=True)
+        tm.that(errors.getvalue(), has="after redirect")
 
     @staticmethod
     @flext_infra.FlextInfraTestRunner.nodes.mark.slow
