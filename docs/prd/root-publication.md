@@ -95,8 +95,8 @@ The installer remains without a member table and without a stand-in, as ADR-018 
 1. C-02 and C-04 first: only error text and a documented contract.
 2. C-03 after measuring: a test in a fresh process shows whether the factory loads early;
    if it does, the fix lands with the test.
-3. C-01 lands together with the first library that uses form (b) (the async client of
-   `flext-api`, if the operator chooses that form).
+3. C-01 has its first user: the asynchronous client of `flext-api`
+   ([flext-api #271](https://github.com/flext-sh/flext-api/pull/271)).
 
 ## Acceptance criteria
 

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 if TYPE_CHECKING:
-    from flext_core._utilities import FlextUtilitiesLogging
+    from flext_core._utilities._logging import FlextUtilitiesLoggingEntrypoints
 
 
 class FlextUtilitiesLoggingBoundLogger(
@@ -43,7 +43,7 @@ class FlextUtilitiesLoggingBoundLogger(
         self,
         name: str,
         *,
-        owner: type[FlextUtilitiesLogging],
+        owner: type[FlextUtilitiesLoggingEntrypoints],
         context: Mapping[str, t.JsonPayload | None] | None = None,
         runtime_settings: p.LoggingSettings | None = None,
         native_logger: p.NativeLoggingWrapper | None = None,
