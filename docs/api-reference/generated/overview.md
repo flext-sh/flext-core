@@ -20,11 +20,11 @@
 - Keywords: `clean-architecture`, `ddd`, `enterprise`, `flext`, `modern`, `solid`
 - Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`,
   `FlextSettingsDirectories`, `FlextCore`, `FlextCli`, `FlextStrictYamlConfigSource`,
-  `FlextConstants` (+18 more)
+  `FlextConstants` (+19 more)
 - Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
 - Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
   `PydanticBaseSettingsSource`, `settings`, `FlextSettingsDirectories`, `FlextCore`,
-  `core`, `FlextCli` (+20 more)
+  `core`, `FlextCli` (+21 more)
 - Exported module shortcuts: `lazy`
 - Generated module pages: `23`
 

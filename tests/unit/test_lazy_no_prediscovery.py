@@ -28,10 +28,15 @@ if TYPE_CHECKING:
 class TestsFlextCoreLazyNoPrediscovery:
     """Install reads and imports nothing; the first access imports the owner."""
 
+    PUBLICATION_ROUTES = (
+        "flext_core",
+        "flext_core.lazy",
+        "flext_core.flextlazy_exports",
+        "flext_core.flextlazy_bootstrap",
+    )
     REMOVED_MODULE_NAMES = (
         "FlextLazyMember",
         "FlextLazyInstance",
-        "FlextLazy",
         "FlextLazyDecoder",
         "FlextLazyNamespace",
         "FlextLazyNamespaceMeta",
@@ -105,9 +110,13 @@ class TestsFlextCoreLazyNoPrediscovery:
     @staticmethod
     def test_removed_machinery_no_longer_exists() -> None:
         """No stand-in, class-level lazy logic, decoder or compat alias remains."""
-        lazy_module = importlib.import_module("flext_core.lazy")
+        owners = tuple(
+            importlib.import_module(route)
+            for route in TestsFlextCoreLazyNoPrediscovery.PUBLICATION_ROUTES
+        )
         for name in TestsFlextCoreLazyNoPrediscovery.REMOVED_MODULE_NAMES:
-            tm.fail(hasattr(lazy_module, name), msg=name)
+            for owner in owners:
+                tm.fail(hasattr(owner, name), msg=f"{owner.__name__}.{name}")
         for name in TestsFlextCoreLazyNoPrediscovery.REMOVED_RUNTIME_NAMES:
             tm.fail(hasattr(lazy, name), msg=name)
         for spec in TestsFlextCoreLazyNoPrediscovery.REMOVED_SPECS:
