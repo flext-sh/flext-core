@@ -17,8 +17,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence, Set as AbstractSet
 from types import EllipsisType
 from typing import (
-    TYPE_CHECKING,
     Annotated,
+    ClassVar,
     Literal,
     TypeAliasType,
     get_args,
@@ -49,7 +49,8 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 from typing_extensions import TypeForm
 
-from flext_core import FlextLazyNamespaceMeta, FlextTypingNativeExport, _models, c, t
+from flext_core import FlextTypingNativeExport, _models, t
+from flext_core._constants import FlextConstantsBase, FlextConstantsPydantic
 
 
 class FlextModelsPydantic:
@@ -174,27 +175,16 @@ class FlextModelsPydantic:
                 raise TypeError(msg)
             return ref
 
-    class ModelMeta(type(pydantic.BaseModel), FlextLazyNamespaceMeta):
-        """Metaclass of a model that may also inherit a lazy facade."""
+    class BaseModel(pydantic.BaseModel):
+        """Canonical BaseModel exported through the FLEXT models facade.
 
-        __hash__ = type.__hash__
+        Every FLEXT model inherits ``hide_input_in_errors`` from here: the text of
+        a validation error names the field and the rule, not the rejected input.
+        """
 
-        if not TYPE_CHECKING:
-
-            def __getattr__(cls, name: str) -> object:
-                """Read pydantic's private attributes first, then facade parts.
-
-                Returns:
-                    The class attribute.
-
-                """
-                try:
-                    return super().__getattr__(name)
-                except AttributeError:
-                    return FlextLazyNamespaceMeta.__getattr__(cls, name)
-
-    class BaseModel(pydantic.BaseModel, metaclass=ModelMeta):
-        """Canonical BaseModel exported through the FLEXT models facade."""
+        model_config: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+            hide_input_in_errors=True
+        )
 
         @override
         @classmethod
@@ -228,7 +218,14 @@ class FlextModelsPydantic:
             )
 
     class RootModel[RootValueT](pydantic.RootModel[RootValueT]):
-        """Canonical RootModel exported through the FLEXT models facade."""
+        """Canonical RootModel exported through the FLEXT models facade.
+
+        Hides the rejected input in errors like ``BaseModel``.
+        """
+
+        model_config: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+            hide_input_in_errors=True
+        )
 
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
@@ -300,12 +297,12 @@ class FlextModelsPydantic:
                 break
         resolved = origin or current
         if isinstance(resolved, type) and not issubclass(
-            resolved, (*c.STR_BINARY_TYPES, pydantic.BaseModel)
+            resolved, (*FlextConstantsBase.STR_BINARY_TYPES, pydantic.BaseModel)
         ):
             if issubclass(resolved, Mapping):
-                return c.EMPTY_COLLECTION_JSON_SEEDS["object"]
+                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["object"]
             if issubclass(resolved, (Sequence, AbstractSet)):
-                return c.EMPTY_COLLECTION_JSON_SEEDS["array"]
+                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["array"]
         msg = f"empty default requires a collection contract; got {contract!r}"
         raise TypeError(msg)
 

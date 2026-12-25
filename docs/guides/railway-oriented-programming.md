@@ -252,7 +252,13 @@ Use `from_validation` to validate into a result; `result.to_model`, `u.parse_mod
 `u.invoke_operation` reuse it. Its `error` and `error_data` name the location and the
 rule and leave out the input that Pydantic would print.
 
-`str(exc)` of a validation error repeats that input, which may be a credential.
+Every model of `m` inherits `hide_input_in_errors` from `m.BaseModel` or `m.RootModel`,
+and `FlextSettings` and `FlextConfig` declare it, so do not declare it in a consumer. It
+is not enough by itself: `str(exc)` of a validation error still repeats the input when a
+native rule quotes it, such as an unknown union tag, and when the outermost validator is
+not a FLEXT model, such as a `TypeAdapter` or a foreign model that holds one; the
+outermost configuration decides. `exc.errors()` always carries it. The input may be a
+credential.
 `e.error_text(exc)` is the text to show instead, and the result combinators, the
 `e.fail_*` helpers, the decorators, the handlers, the container and the log fields all
 use it. Never write `r.fail(str(exc))`: write

@@ -120,7 +120,7 @@ class TestsFlextContainerMemory:
         finally:
             tracemalloc.stop()
         memory_increase = final_memory - initial_memory
-        permitted_growth_bytes = 1_000_000
+        permitted_growth_bytes = 100_000
         tm.that(
             memory_increase,
             lt=permitted_growth_bytes,
