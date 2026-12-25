@@ -1,6 +1,6 @@
 """Behavioral contract for FlextSettings override helpers with validation_alias fields.
 
-Regression origin (bd-9sg): a subclass field declared only via ``validation_alias``
+Regression origin: a subclass field declared only via ``validation_alias``
 with ``extra='forbid'`` must survive ``update_global`` / ``clone`` revalidation
 without raising "Extra inputs are not permitted". These tests assert the observable
 public contract only (return values, singleton propagation, error raising) — never

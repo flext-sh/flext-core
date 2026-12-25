@@ -47,7 +47,7 @@ class FlextUtilitiesPydantic(
     # computed_field, model_serializer, field_validator, model_validator):
     # single declaring root per pydantic name keeps the facade collision law
     # green; the u.field_validator/u.model_validator pass-throughs retired at
-    # census zero (fleet, merges and ai-hub).
+    # census zero (fleet, merges and the standalone consumer).
 
     validate_call = FlextTypingNativeExport(validate_call)
     with_config = FlextTypingNativeExport(with_config)

@@ -1,10 +1,8 @@
-# Microsoft Waza configuration for the ~/.ai-hub governance control plane.
+# Microsoft Waza configuration: token budgets for agent-facing Markdown.
 # Enforces the workspace standard: SKILL.md must stay <=500 tokens.
-# SSOT owner for SKILL.md / UNIVERSAL_CORE budgets: config.AiHub.skills.budget
-# (config/skills.yaml). Keep these waza limits equal to that typed budget.
-# Distributed to governed projects via `ai-hub ssot-relink`.
+# This file is authored in this repository; no generator writes it.
 #
-# waza 0.38.3 matcher rules (empirically verified, ai-hub-bw54):
+# waza 0.38.3 matcher rules (empirically verified):
 #   * Keys are matched with Go filepath.Match. There is NO `**`: a key
 #     containing `**` NEVER matches and its budget is silently dead. Use an
 #     exact repo-relative path, or a same-directory single-star glob
