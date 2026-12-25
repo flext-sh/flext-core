@@ -14,7 +14,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal, override
+from typing import Literal, override
 
 import pydantic
 from pydantic import (
@@ -38,7 +38,7 @@ from pydantic import (
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 
-from flext_core import FlextLazyNamespaceMeta, FlextTypingNativeExport
+from flext_core import FlextTypingNativeExport
 
 
 class FlextModelsPydantic:
@@ -163,26 +163,7 @@ class FlextModelsPydantic:
                 raise TypeError(msg)
             return ref
 
-    class ModelMeta(type(pydantic.BaseModel), FlextLazyNamespaceMeta):
-        """Metaclass of a model that may also inherit a lazy facade."""
-
-        __hash__ = type.__hash__
-
-        if not TYPE_CHECKING:
-
-            def __getattr__(cls, name: str) -> object:
-                """Read pydantic's private attributes first, then facade parts.
-
-                Returns:
-                    The class attribute.
-
-                """
-                try:
-                    return super().__getattr__(name)
-                except AttributeError:
-                    return FlextLazyNamespaceMeta.__getattr__(cls, name)
-
-    class BaseModel(pydantic.BaseModel, metaclass=ModelMeta):
+    class BaseModel(pydantic.BaseModel):
         """Canonical BaseModel exported through the FLEXT models facade."""
 
         @override
