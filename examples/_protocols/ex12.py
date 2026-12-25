@@ -14,19 +14,10 @@ from flext_core import FlextProtocols
 
 if TYPE_CHECKING:
     from examples import c, t
-    from flext_core import p
 
 
 class ExamplesFlextProtocolsEx12:
     """Own the structural contracts declared by its model source."""
-
-    @runtime_checkable
-    class RegistryLookupOptions(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        registry: p.Registry
-        category: str
-        plugin_name: str
 
     @runtime_checkable
     class CommandA(FlextProtocols.BaseModel, Protocol):

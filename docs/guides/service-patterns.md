@@ -30,7 +30,7 @@ covers what the kernel provides today.
 | Declarations     | `c → t → p → m → u`           | Data, types, port protocols, models, helpers                  |
 | Project base     | `base.py`                     | `Flext<X>ServiceBase(s[...])` and its runtime hook            |
 | Use cases        | `services/`                   | One service per use case; imports declarations and `p` ports  |
-| Adapters         | A package outside `services/` | Implement ports with the owner's libraries                    |
+| Adapters         | `adapters/`                   | Only for a port with two or more implementations              |
 | Composition root | The owning service            | Selects the implementation of each port it declares           |
 | Package facade   | `api.py`                      | Composes services by MRO; selects no implementation           |
 
@@ -71,9 +71,9 @@ if not missing_service.failure:
     raise RuntimeError(message)
 ```
 
-Fields are ports or business parameters the root fills from `config` and `settings`. The
-service module imports `p`, `t` and `m` at runtime: Pydantic resolves field annotations
-when the class is created, and `model_rebuild` is forbidden.
+Fields are ports or business parameters. The service module imports `p`, `t` and `m` at
+runtime: Pydantic resolves field annotations when the class is created, and
+`model_rebuild` is forbidden.
 
 ## Ports
 
@@ -120,7 +120,11 @@ class FixedClock:
 class StampService(s[int]):
     """Stamp an event with the time its clock reads."""
 
-    clock: t.Port[Clock] = m.Field(exclude=True, description="Clock the stamp reads.")
+    clock: t.Port[Clock] = m.Field(
+        default_factory=FixedClock,
+        exclude=True,
+        description="Clock the stamp reads.",
+    )
 
     def execute(self) -> p.Result[int]:
         """Stamp the event with the clock reading.
@@ -133,7 +137,7 @@ class StampService(s[int]):
 
 
 expected_now = 42
-stamped = StampService(clock=FixedClock()).execute()
+stamped = StampService().execute()
 if stamped.value != expected_now:
     message = "Unexpected stamped instant"
     raise RuntimeError(message)
@@ -158,8 +162,8 @@ else:
   conversion; it does not recursively validate generic arguments. Pydantic rejects a
   Protocol that is not runtime-checkable.
 - A port has no `None` default. The owning service names the factory of its
-  implementation as the field's `default_factory`; without one, the caller must supply
-  the port. The runtime seeds of `x` are the only typed absence (see below).
+  implementation as the field's `default_factory`. The runtime seeds of `x` are the only
+  typed absence (see below).
 
 ## Composition root
 
@@ -167,9 +171,7 @@ The owning service is the composition root of its ports: it names the factory of
 implementation, for every consumer and transport. `api.py` is only the MRO facade and
 selects none
 ([ADR-019 Decision 2](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md#decision)).
-There is no protocol-keyed container binding and no `compose()` step. A caller may still
-pass another implementation through the constructor, for example one instance shared by
-two services:
+There is no protocol-keyed container binding and no `compose()` step:
 
 ```python
 from __future__ import annotations
@@ -210,7 +212,11 @@ class SystemClock:
 class StampService(s[int]):
     """Stamp an event with the time its clock reads."""
 
-    clock: t.Port[Clock] = m.Field(exclude=True, description="Clock the stamp reads.")
+    clock: t.Port[Clock] = m.Field(
+        default_factory=SystemClock,
+        exclude=True,
+        description="Clock the stamp reads.",
+    )
 
     def execute(self) -> p.Result[int]:
         """Stamp the event with the clock reading.
@@ -222,32 +228,7 @@ class StampService(s[int]):
         return r[int].ok(self.clock.now())
 
 
-class AuditService(s[int]):
-    """Audit an event with the time its clock reads."""
-
-    clock: t.Port[Clock] = m.Field(
-        default_factory=SystemClock,
-        exclude=True,
-        description="Clock the audit reads.",
-    )
-
-    def execute(self) -> p.Result[int]:
-        """Audit the event with the clock reading.
-
-        Returns:
-            The resulting ``p.Result[int]``.
-
-        """
-        return r[int].ok(self.clock.now())
-
-
-clock = SystemClock()
-stamps = StampService(clock=clock)
-audit = AuditService(clock=clock)
-if stamps.execute().value != audit.execute().value:
-    message = "Both services must read the shared clock"
-    raise RuntimeError(message)
-if not isinstance(AuditService().clock, SystemClock):
+if not isinstance(StampService().clock, SystemClock):
     message = "The owning service must select its own clock"
     raise TypeError(message)
 ```
@@ -326,9 +307,9 @@ from flext_core import h, m, p, r, s, u
 class GreeterService(s[str]):
     """Greet people."""
 
-    greeting: str = m.Field(description="Greeting supplied by the composition root.")
-    name: str = m.Field(description="Name supplied by the composition root.")
-    ping_response: str = m.Field(description="Liveness response supplied by the root.")
+    greeting: str = m.Field(description="Greeting to use.")
+    name: str = m.Field(description="Name to greet.")
+    ping_response: str = m.Field(description="Liveness response.")
 
     @h.query()
     def greet(self) -> p.Result[str]:
@@ -483,12 +464,11 @@ callable on the same command route conflicts, regardless of priority. A binding 
 agree with the concrete command metadata. Dispatch preserves owned model identity and
 Result failures with their causes through the canonical executor.
 
-Instance plugin storage is isolated by default. Sharing requires injecting the same
-`p.Registry` explicitly; class scope is selected only with `c.RegistrationScope.CLASS`.
+Instance plugin storage is isolated by default: only holders of the same `p.Registry`
+instance share it. Class scope is selected only with `c.RegistrationScope.CLASS`.
 Registration preserves the plugin object, rejects conflicting replacements, validates
 before publication, and removal releases the key for registration again. The executable
-`examples/ex_12_flext_registry.py` demonstrates these contracts, including a service
-consuming a required `t.Port[p.Registry]` declared in its model owner through MRO.
+`examples/ex_12_flext_registry.py` demonstrates these contracts.
 
 ## Failures
 
