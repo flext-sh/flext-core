@@ -11,11 +11,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _handlers, c, p, t
-from flext_core._handlers import FlextHandlersPipeline
+from flext_core import c, m, p, t
+from flext_core._handlers import (
+    FlextHandlersCallable,
+    FlextHandlersCqrsBase,
+    FlextHandlersPipeline,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,7 +38,7 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
             settings: Optional handler configuration model.
 
         """
-        _handlers.FlextHandlersCqrsBase[MessageT_contra, ResultT].__init__(
+        FlextHandlersCqrsBase[MessageT_contra, ResultT].__init__(
             self, settings=settings
         )
 
@@ -67,67 +70,21 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
             >>> result = handler.handle("test")
 
         """
-
-        class CallableHandler(FlextHandlersFactory[t.Scalar, t.Scalar]):
-            """Dynamic handler created from callable."""
-
-            _handler_fn: Callable[[t.Scalar], t.Scalar]
-
-            def __init__(
-                self,
-                handler_fn: Callable[[t.Scalar], t.Scalar],
-                settings: p.HandlerConfig | None = None,
-            ) -> None:
-                super().__init__(settings=settings)
-                self._handler_fn = handler_fn
-
-            @override
-            def handle(self, message: t.Scalar) -> p.Result[t.Scalar]:
-                """Execute the wrapped callable.
-
-                Returns:
-                    The resulting ``p.Result[t.Scalar]``.
-
-                """
-                try:
-                    result = self._handler_fn(message)
-                    if isinstance(result, flext_core.r):
-                        return cast("p.Result[t.Scalar]", result)
-                    return flext_core.r[t.Scalar].ok(result)
-                except c.EXC_BROAD_RUNTIME as exc:
-                    return flext_core.r[t.Scalar].fail_op(
-                        "execute callable handler", exc
-                    )
-
         if handler_config is not None:
-            return CallableHandler(handler_fn=handler_callable, settings=handler_config)
+            return FlextHandlersCallable(
+                handler_fn=handler_callable, settings=handler_config
+            )
         resolved_type = handler_type or c.HandlerType.COMMAND
         resolved_name: str = handler_name or str(
             getattr(handler_callable, "__name__", "unknown_handler"),
         )
-        settings = flext_core.m.HandlerConfig(
+        settings = m.HandlerConfig(
             handler_id=f"callable_{id(handler_callable)}",
             handler_name=resolved_name,
             handler_type=resolved_type,
             handler_mode=resolved_type,
         )
-        return CallableHandler(handler_fn=handler_callable, settings=settings)
-
-    def __call__(self, message: MessageT_contra) -> p.Result[ResultT]:
-        """Callable interface that auto-scopes the correlation ID.
-
-        Scoping is active when ``_auto_context_scope=True``.
-
-        Returns:
-            The resulting ``p.Result[ResultT]``.
-
-        """
-        if not self._auto_context_scope:
-            return self.handle(message)
-        operation_name = f"{self.__class__.__qualname__}.handle"
-        with flext_core.FlextContext.new_correlation():
-            flext_core.FlextContext.apply_operation_name(operation_name)
-            return self.handle(message)
+        return FlextHandlersCallable(handler_fn=handler_callable, settings=settings)
 
 
 __all__: list[str] = ["FlextHandlersFactory"]

@@ -10,7 +10,7 @@ from collections.abc import MutableMapping
 from typing import TYPE_CHECKING, ClassVar
 from uuid import UUID
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextSettings, FlextSettingsConfig, m, t, tm, u
 
@@ -22,7 +22,7 @@ class TestsFlextCoreSettingsStateValidation:
     """Validate stored values independently of instance trust and serialization."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("invalid_port", [0, 65536])
+    @FlextInfraTestRunner.nodes.mark.parametrize("invalid_port", [0, 65536])
     def test_model_instance_overrides_revalidate_real_port_constraints(
         invalid_port: int,
     ) -> None:
@@ -38,13 +38,9 @@ class TestsFlextCoreSettingsStateValidation:
         nested = published.Ldap
         original = published.model_dump()
         bad = nested.model_copy(update={"port": invalid_port})
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            m.ValidationError, match="port"
-        ):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="port"):
             Owner.update_global(Ldap=bad)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            m.ValidationError, match="port"
-        ):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="port"):
             published.clone(Ldap=bad)
         tm.ok(published is Owner.fetch_global())
         tm.ok(published.Ldap is nested)
@@ -68,9 +64,7 @@ class TestsFlextCoreSettingsStateValidation:
         bad = nested.model_copy(
             update={"entries": [Connection().model_copy(update={"port": 0})]}
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            m.ValidationError, match="port"
-        ):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="port"):
             Owner.update_global(connections=bad)
         tm.ok(published is Owner.fetch_global())
         tm.ok(published.connections is nested)
@@ -125,11 +119,11 @@ class TestsFlextCoreSettingsStateValidation:
         with u.Tests.env_vars_context(
             env_vars={}, vars_to_clear=("FLEXT_REQUIRED_VALUE",)
         ):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="required_value"
             ):
                 Owner.update_global(required_value=0)
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="required_value"
             ):
                 Owner.fetch_global()
@@ -209,7 +203,7 @@ class TestsFlextCoreSettingsStateValidation:
         """Shared and indexed AliasPaths resolve before field-name overrides."""
 
         class Owner(FlextSettings):
-            model_config: ClassVar[t.SettingsConfigDict] = (
+            model_config: ClassVar[FlextSettingsConfig.SettingsConfigDict] = (
                 FlextSettingsConfig.SettingsConfigDict(
                     extra="forbid", populate_by_name=False
                 )
@@ -270,7 +264,7 @@ class TestsFlextCoreSettingsStateValidation:
         tm.ok(snapshot.branch is not published.branch)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("tuple_key", [False, True])
+    @FlextInfraTestRunner.nodes.mark.parametrize("tuple_key", [False, True])
     def test_invalid_mapping_keys_preserve_published_state(*, tuple_key: bool) -> None:
         """Frozen model keys, including tuple members, cannot bypass constraints."""
 
@@ -299,9 +293,7 @@ class TestsFlextCoreSettingsStateValidation:
             update={"entries": {bad_mapping_key: "invalid"}}
         )
         for operation in (Owner.update_global, published.clone):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                m.ValidationError, match="port"
-            ):
+            with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="port"):
                 operation(branch=bad_branch)
             tm.ok(published is Owner.fetch_global())
             tm.ok(published.branch is original_branch)

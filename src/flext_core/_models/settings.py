@@ -15,9 +15,8 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Self
 
 from pydantic import AliasChoices, ConfigDict, model_validator
 
-from flext_core import FlextSettingsConfig, c, t
+from flext_core import FlextSettingsConfig, FlextSettingsDirectories, c, t
 from flext_core._models import FlextModelsBase, FlextModelsPydantic
-from flext_core._settings_directories import FlextSettingsDirectories
 
 if TYPE_CHECKING:
     from warnings import deprecated

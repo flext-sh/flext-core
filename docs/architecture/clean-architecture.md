@@ -1,6 +1,6 @@
 # Clean Architecture
 
-<!-- Revision 2026-12-14.3; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-12-24.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -128,12 +128,11 @@ before acceptance.
 
 Check source paths, links and the stated revision when editing this guide. Follow
 the [root validation cycle](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test)
-for applicable gates. On the shared host, run the existing entrypoints from
-`flext-core/` through the local execution boundary:
+for applicable gates. Run the existing entrypoints from `flext-core/`:
 
 ```bash
-ai-hub run -- make check
-ai-hub run -- make tests
+make check
+make tests
 ```
 
 A primary check and an incremental test selection prove only their reported scope.

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import cast
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from hypothesis import given, strategies as st
 
 from tests import TestsFlextUtilities, c, h, r, t, tm
@@ -96,7 +96,7 @@ class TestsFlextCoreHandlersProperties(
         tm.fail(result, contains=c.Tests.VALIDATION_FAILED_FOR_TEST)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "handler_type",
         [
             c.HandlerType.COMMAND,
@@ -120,7 +120,7 @@ class TestsFlextCoreHandlersProperties(
     @staticmethod
     def test_invalid_handler_type_is_rejected() -> None:
         """A handler type outside the HandlerType enum is rejected."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             h.create_from_callable(
                 str,
                 handler_name="bad",

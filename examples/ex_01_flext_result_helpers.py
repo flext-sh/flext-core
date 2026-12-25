@@ -10,7 +10,7 @@ from collections.abc import MutableSequence, Sequence
 from typing import TYPE_CHECKING
 
 import examples
-from examples import ExamplesFlextShared
+from examples import ExamplesFlextShared, r
 
 if TYPE_CHECKING:
     from examples import p
@@ -25,8 +25,8 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
 
         def to_even(n: int) -> p.Result[int]:
             if n % 2 == 0:
-                return examples.r[int].ok(n)
-            return examples.r[int].fail(f"odd:{n}")
+                return r[int].ok(n)
+            return r[int].fail(f"odd:{n}")
 
         self.audit_check(
             "traverse.success",
@@ -49,13 +49,11 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
             .traverse([1, 3, 5], to_even, fail_fast=False)
             .error,
         )
-        acc_ok = examples.r.accumulate_errors(
-            examples.r[int].ok(1), examples.r[int].ok(2)
-        )
-        acc_fail = examples.r.accumulate_errors(
-            examples.r[int].ok(1),
-            examples.r[int].fail("e1"),
-            examples.r[int].fail("e2"),
+        acc_ok = r.accumulate_errors(r[int].ok(1), r[int].ok(2))
+        acc_fail = r.accumulate_errors(
+            r[int].ok(1),
+            r[int].fail("e1"),
+            r[int].fail("e2"),
         )
         self.audit_check("accumulate_errors.success", acc_ok.value)
         self.audit_check("accumulate_errors.failure", acc_fail.error)
@@ -68,19 +66,19 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
             cleaned = handle.model_copy(update={"cleaned": True})
             cleaned_values.append(cleaned.value)
 
-        success_resource = examples.r[int].with_resource(
+        success_resource = r[int].with_resource(
             make_handle,
-            lambda handle: examples.r[int].ok(handle.value * 2),
+            lambda handle: r[int].ok(handle.value * 2),
             cleanup=clean_handle,
         )
-        failure_resource = examples.r[int].with_resource(
+        failure_resource = r[int].with_resource(
             make_handle,
-            lambda _: examples.r[int].fail("resource op failed"),
+            lambda _: r[int].fail("resource op failed"),
             cleanup=clean_handle,
         )
-        no_cleanup_resource = examples.r[int].with_resource(
+        no_cleanup_resource = r[int].with_resource(
             make_handle,
-            lambda handle: examples.r[int].ok(handle.value + 1),
+            lambda handle: r[int].ok(handle.value + 1),
         )
         self.audit_check("with_resource.success", success_resource.unwrap_or(-1))
         self.audit_check("with_resource.failure", failure_resource.error)
@@ -92,8 +90,8 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
         self.section("side_effects_and_folds")
         side_effects: MutableSequence[int] = []
         error_effects: MutableSequence[str] = []
-        ok_value = examples.r[int].ok(7)
-        fail_value = examples.r[int].fail("oops")
+        ok_value = r[int].ok(7)
+        fail_value = r[int].fail("oops")
         self.audit_check("tap.success", ok_value.tap(side_effects.append).success)
         self.audit_check("tap.failure", fail_value.tap(side_effects.append).failure)
         self.audit_check("tap.log", side_effects)
@@ -148,8 +146,8 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
     def transform_chain_and_recover(self) -> None:
         """Exercise transformation and chaining APIs for success/failure paths."""
         self.section("transform_chain_and_recover")
-        base_ok = examples.r[int].ok(5)
-        base_fail = examples.r[int].fail("bad-number")
+        base_ok = r[int].ok(5)
+        base_fail = r[int].fail("bad-number")
         self.audit_check("map.success", base_ok.map(lambda n: n + 1).unwrap_or(-1))
         self.audit_check("map.failure", base_fail.map(lambda n: n + 1).failure)
         self.audit_check(
@@ -160,19 +158,19 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
         )
         self.audit_check(
             "flat_map.success",
-            base_ok.flat_map(lambda n: examples.r[int].ok(n * 2)).unwrap_or(-1),
+            base_ok.flat_map(lambda n: r[int].ok(n * 2)).unwrap_or(-1),
         )
         self.audit_check(
             "flat_map.failure",
-            base_ok.flat_map(lambda _: examples.r[int].fail("flat failed")).error,
+            base_ok.flat_map(lambda _: r[int].fail("flat failed")).error,
         )
         self.audit_check(
             "flat_map_chain.success",
-            base_ok.flat_map(lambda n: examples.r[int].ok(n - 2)).unwrap_or(-1),
+            base_ok.flat_map(lambda n: r[int].ok(n - 2)).unwrap_or(-1),
         )
         self.audit_check(
             "flat_map_chain.failure",
-            base_fail.flat_map(examples.r[int].ok).failure,
+            base_fail.flat_map(r[int].ok).failure,
         )
         bind_ok = self.bind_probe(base_ok, 3)
         bind_fail = self.bind_probe(base_fail, 3)
@@ -196,11 +194,11 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
         )
         self.audit_check(
             "lash.failure_recovered",
-            base_fail.lash(lambda e: examples.r[int].ok(len(e))).unwrap_or(-1),
+            base_fail.lash(lambda e: r[int].ok(len(e))).unwrap_or(-1),
         )
         self.audit_check(
             "lash.success_unchanged",
-            base_ok.lash(lambda _: examples.r[int].ok(99)).unwrap_or(-1),
+            base_ok.lash(lambda _: r[int].ok(99)).unwrap_or(-1),
         )
         self.audit_check("recover.failure", base_fail.recover(len).unwrap_or(-1))
         self.audit_check("recover.success", base_ok.recover(lambda _: 0).unwrap_or(-1))

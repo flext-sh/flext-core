@@ -10,7 +10,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import tm, u
 
@@ -47,7 +47,7 @@ class TestsFlextCoreServiceOperationListing:
             tm.that(listing[2].summary, eq="Report readiness.")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("module", "service", "names"),
         [
             ("alias_op_service", "AliasOpService", ["run_report"]),

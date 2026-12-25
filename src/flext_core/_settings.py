@@ -60,8 +60,8 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+from flext_core import FlextSettingsDirectories
 from flext_core._constants import FlextConstantsLogging, FlextConstantsSettings
-from flext_core._settings_directories import FlextSettingsDirectories
 
 if TYPE_CHECKING:
     from typing import Unpack

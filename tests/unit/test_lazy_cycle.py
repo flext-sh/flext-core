@@ -10,7 +10,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import lazy, tm
 
@@ -48,7 +48,7 @@ class TestsFlextCoreLazyCycle:
         )
         sys.path.insert(0, str(tmp_path))
         try:
-            with flext_infra.FlextInfraTestRunner.nodes.raises(ImportError):
+            with FlextInfraTestRunner.nodes.raises(ImportError):
                 lazy.load("cycle_permanent.a")
         finally:
             sys.path.remove(str(tmp_path))
@@ -80,7 +80,7 @@ class TestsFlextCoreLazyCycle:
         sys.path.insert(0, str(tmp_path))
         try:
             package = importlib.import_module("cycle_protocol")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 ImportError, match="lazy import of 'cycle_protocol.provider'"
             ) as failure:
                 pending = package.Export
@@ -115,7 +115,7 @@ class TestsFlextCoreLazyCycle:
         sys.path.insert(0, str(tmp_path))
         try:
             package = importlib.import_module("cycle_cache")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 ImportError, match="lazy import of 'cycle_cache.provider'"
             ):
                 pending = package.Export

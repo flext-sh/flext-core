@@ -19,7 +19,8 @@ from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 import flext_core
-from flext_core import _utilities, p
+from flext_core import c, m, p, r
+from flext_core._utilities import FlextUtilitiesArgs
 
 if TYPE_CHECKING:
     from flext_core import t
@@ -45,7 +46,7 @@ class FlextUtilitiesReliability:
 
         """
         if catch is None:
-            return flext_core.c.EXC_BROAD_RUNTIME_OS
+            return c.EXC_BROAD_RUNTIME_OS
         if isinstance(catch, type):
             return (catch,)
         return catch
@@ -70,9 +71,9 @@ class FlextUtilitiesReliability:
         """
         handled = FlextUtilitiesReliability._resolve_handled(catch)
         try:
-            return flext_core.r[TResult].ok(operation())
+            return r[TResult].ok(operation())
         except handled as exc:
-            return flext_core.r[TResult].fail_op(op_name, exc)
+            return r[TResult].fail_op(op_name, exc)
 
     @staticmethod
     def guard_result[TResult](
@@ -100,7 +101,7 @@ class FlextUtilitiesReliability:
         try:
             return operation()
         except handled as exc:
-            return flext_core.r[TResult].fail_op(op_name, exc)
+            return r[TResult].fail_op(op_name, exc)
 
     @staticmethod
     def retry[TResult](
@@ -121,45 +122,41 @@ class FlextUtilitiesReliability:
         Fast fail: explicit default values instead of 'or' fallback.
 
         """
-        opts_res = _utilities.FlextUtilitiesArgs.resolve_options(
+        opts_res = FlextUtilitiesArgs.resolve_options(
             options,
             kwargs,
-            flext_core.m.RetryOptions,
+            m.RetryOptions,
         )
         if opts_res.failure:
             # Preserve the validated options failure metadata for every consumer.
-            return flext_core.r[TResult].from_failure(opts_res)
+            return r[TResult].from_failure(opts_res)
         opts = opts_res.value
         max_att = (
-            opts.max_attempts
-            if opts.max_attempts is not None
-            else flext_core.c.MAX_RETRY_ATTEMPTS
+            opts.max_attempts if opts.max_attempts is not None else c.MAX_RETRY_ATTEMPTS
         )
         delay_sec = (
             opts.delay_seconds
             if opts.delay_seconds is not None
-            else flext_core.c.DEFAULT_RETRY_DELAY_SECONDS
+            else c.DEFAULT_RETRY_DELAY_SECONDS
         )
         last_failure: p.Result[TResult] | None = None
         for attempt in range(max_att):
             try:
                 result = operation()
-            except flext_core.c.EXC_BROAD_RUNTIME_OS as exc:
-                result = flext_core.r[TResult].fail_op("execute retry operation", exc)
+            except c.EXC_BROAD_RUNTIME_OS as exc:
+                result = r[TResult].fail_op("execute retry operation", exc)
             if result.success:
                 return result
             last_failure = result
             if attempt < max_att - 1:
                 current_delay = min(
-                    delay_sec * flext_core.c.DEFAULT_BACKOFF_MULTIPLIER**attempt,
-                    flext_core.c.DEFAULT_MAX_DELAY_SECONDS,
+                    delay_sec * c.DEFAULT_BACKOFF_MULTIPLIER**attempt,
+                    c.DEFAULT_MAX_DELAY_SECONDS,
                 )
                 if current_delay > 0:
                     time.sleep(current_delay)
         if last_failure is None:
-            return flext_core.r[TResult].fail(
-                flext_core.c.ERR_RUNTIME_RETRY_LOOP_ENDED_WITHOUT_RESULT
-            )
+            return r[TResult].fail(c.ERR_RUNTIME_RETRY_LOOP_ENDED_WITHOUT_RESULT)
         return (
             flext_core
             .r[TResult]

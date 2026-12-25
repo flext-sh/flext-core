@@ -22,7 +22,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextStrictYamlConfigSource, lazy, m, tm, u
 
@@ -79,7 +79,7 @@ def _install_package(root: Path, package: str, defaults: str) -> ModuleType:
     return lazy.load(f"{package}._config")
 
 
-@flext_infra.FlextInfraTestRunner.nodes.fixture
+@FlextInfraTestRunner.nodes.fixture
 def isolate_import_state() -> Iterator[None]:
     """Drop synthetic packages from the import cache between tests."""
     original_path = list(sys.path)
@@ -96,9 +96,7 @@ def isolate_import_state() -> Iterator[None]:
 class TestPackagedConfigWithUserPreferences:
     """Packaged defaults plus optional user overlay, keyed by package namespace."""
 
-    pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
-        "isolate_import_state"
-    )
+    pytestmark = FlextInfraTestRunner.nodes.mark.usefixtures("isolate_import_state")
 
     @staticmethod
     def _install_packaged(
@@ -207,7 +205,7 @@ class TestPackagedConfigWithUserPreferences:
             tm.that(epsilon.SynthConfig.fetch_global().greeting, eq="packaged")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "layout", ["site-packages", "src", "member/src"]
     )
     def test_nested_mro_declaration_uses_its_package_resource(
@@ -243,7 +241,7 @@ class TestPackagedConfigWithUserPreferences:
             tm.that(config is not parent.SynthConfig.fetch_global(), truth=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "layout", ["site-packages", "src", "member/src"]
     )
     def test_inherited_yaml_and_child_overrides_share_one_source_chain(
@@ -349,17 +347,15 @@ class TestPackagedConfigWithUserPreferences:
                 encoding="utf-8",
             )
             module = lazy.load("synthpkg_missing.declared")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 FileNotFoundError, match="declared config directory"
             ):
                 module.DeclaredConfig.fetch_global()
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "layout", ["site-packages", "src"]
-    )
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("installed", [True, False])
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize("layout", ["site-packages", "src"])
+    @FlextInfraTestRunner.nodes.mark.parametrize("installed", [True, False])
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "owner_names",
         [("resource-owner",), ("resource-owner", "competing-owner")],
     )
@@ -462,21 +458,17 @@ class DeclaredConfig(FlextConfig):
 class TestConfigLayers:
     """Packaged, system, user and explicit layers, lowest to highest."""
 
-    pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
-        "isolate_import_state"
-    )
+    pytestmark = FlextInfraTestRunner.nodes.mark.usefixtures("isolate_import_state")
 
     PACKAGE: ClassVar[str] = "synthpkg_layers"
     NAMESPACE: ClassVar[str] = "synthpkg-layers"
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @classmethod
     def layers(cls, tmp_path: Path) -> Iterator[dict[str, Path]]:
         """Yield every layer directory, lowest first, selected by its variable."""
         if sys.platform not in {"linux", "linux2"}:
-            flext_infra.FlextInfraTestRunner.nodes.skip(
-                "XDG directories are Linux-specific"
-            )
+            FlextInfraTestRunner.nodes.skip("XDG directories are Linux-specific")
         site = tmp_path / "site-packages"
         roots = {
             "packaged": site / cls.PACKAGE / "config",
@@ -557,7 +549,7 @@ class TestConfigLayers:
         packaged = self._write(layers["packaged"], "defaults.yaml", "entries: [1]\n")
         user = self._write(layers["user"], "defaults.yaml", "entries: [text]\n")
         module = self._load()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             module.LayeredConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(user) in notes)
@@ -590,7 +582,7 @@ class TestConfigLayers:
         """An explicit layer restates only what it changes of a declared set."""
         packaged = self._write(layers["packaged"], "defaults.yaml", "entries: [1]\n")
         module = self._load()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             FileNotFoundError, match="declared config files do not exist"
         ):
             module.DeclaredConfig.config_files()

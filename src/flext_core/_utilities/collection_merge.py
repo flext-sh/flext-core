@@ -13,9 +13,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities, c, t
-from flext_core._utilities import FlextUtilitiesGuardsTypeCore
+from flext_core import c, r, t
+from flext_core._utilities import FlextUtilitiesGuardsTypeCore, FlextUtilitiesPydantic
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -57,13 +56,11 @@ class FlextUtilitiesCollectionMerge:
         ) and FlextUtilitiesCollectionMerge._is_json_mapping(value):
             nested = FlextUtilitiesCollectionMerge._merge_deep(current_val, value)
             if nested.failure:
-                return flext_core.r[bool].from_failure(nested)
-            result[key] = _utilities.FlextUtilitiesPydantic.normalize_to_json_value(
-                nested.value
-            )
-            return flext_core.r[bool].ok(value=True)
+                return r[bool].from_failure(nested)
+            result[key] = FlextUtilitiesPydantic.normalize_to_json_value(nested.value)
+            return r[bool].ok(value=True)
         result[key] = value
-        return flext_core.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     @staticmethod
     def _merge_replace(
@@ -78,7 +75,7 @@ class FlextUtilitiesCollectionMerge:
         """
         result: t.MutableJsonMapping = dict(other)
         result.update(base)
-        return flext_core.r[t.JsonMapping].ok(result)
+        return r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_filter_none(
@@ -93,7 +90,7 @@ class FlextUtilitiesCollectionMerge:
         """
         result: t.MutableJsonMapping = dict(other)
         result.update({k: v for k, v in base.items() if v is not None})
-        return flext_core.r[t.JsonMapping].ok(result)
+        return r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_filter_empty(
@@ -112,7 +109,7 @@ class FlextUtilitiesCollectionMerge:
             for k, v in base.items()
             if not FlextUtilitiesGuardsTypeCore.empty_value(v)
         })
-        return flext_core.r[t.JsonMapping].ok(result)
+        return r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_append(
@@ -131,15 +128,13 @@ class FlextUtilitiesCollectionMerge:
             if FlextUtilitiesCollectionMerge._is_json_list(
                 current_val,
             ) and FlextUtilitiesCollectionMerge._is_json_list(value):
-                result[key] = (
-                    _utilities.FlextUtilitiesPydantic.normalize_to_json_value([
-                        *current_val,
-                        *value,
-                    ])
-                )
+                result[key] = FlextUtilitiesPydantic.normalize_to_json_value([
+                    *current_val,
+                    *value,
+                ])
                 continue
             result[key] = value
-        return flext_core.r[t.JsonMapping].ok(result)
+        return r[t.JsonMapping].ok(result)
 
     @staticmethod
     def _merge_deep(
@@ -160,8 +155,8 @@ class FlextUtilitiesCollectionMerge:
                 value,
             )
             if merge_result.failure:
-                return flext_core.r[t.JsonMapping].from_failure(merge_result)
-        return flext_core.r[t.JsonMapping].ok(result)
+                return r[t.JsonMapping].from_failure(merge_result)
+        return r[t.JsonMapping].ok(result)
 
     _MERGE_STRATEGIES: ClassVar[
         Mapping[
@@ -203,9 +198,7 @@ class FlextUtilitiesCollectionMerge:
             raise TypeError(msg)
         handler = FlextUtilitiesCollectionMerge._MERGE_STRATEGIES.get(strategy)
         if handler is None:
-            return flext_core.r[t.JsonMapping].fail(
-                f"Unknown merge strategy: {strategy}"
-            )
+            return r[t.JsonMapping].fail(f"Unknown merge strategy: {strategy}")
         return handler(other, base)
 
 

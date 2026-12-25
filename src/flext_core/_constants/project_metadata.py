@@ -19,8 +19,8 @@ if TYPE_CHECKING:
 class FlextConstantsProjectMetadata:
     """Fixed project-metadata constants exposed flat on `c.*`."""
 
-    # NOTE (multi-agent, mro-wkii.17.23 / agent: uv_overlay_owner): immutable
-    # pairs replace the model-less mapping while retaining the naming policy.
+    # NOTE (multi-agent): immutable pairs replace the model-less mapping while
+    # retaining the naming policy.
     SPECIAL_NAME_OVERRIDES: ClassVar[t.StrPairTuple] = (
         ("flext", "FlextRoot"),
         ("flext-core", "Flext"),
