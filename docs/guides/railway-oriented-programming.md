@@ -257,7 +257,9 @@ rule and leave out the input that Pydantic would print.
 `e.fail_*` helpers, the decorators, the handlers, the container and the log fields all
 use it. Never write `r.fail(str(exc))`: write
 `r.fail(e.error_text(exc), exception=exc)`. The native exception stays in `exception`,
-and its traceback still prints the input.
+and printing its traceback yourself still prints the input. The logger does not: in an
+event that carries an exception it writes `e.error_text` for every validation error of
+the chain, with its causes, contexts, notes and groups.
 
 Two parts still come from the caller or the model: a location names the mapping keys of
 the payload, and the message of a custom validator is kept as written. A validator of a
