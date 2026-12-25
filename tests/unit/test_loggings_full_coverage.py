@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import flext_infra
 
-from tests import c, p, tm, u
+from tests import FlextSettings, c, m, p, tm, u
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -330,6 +330,39 @@ class TestsFlextLoggings:
         tm.ok("tests/unit/test_loggings_full_coverage.py" in output)
         for module in c.LOGGING_EMITTER_MODULES:
             tm.fail(module.replace(".", "/") in output)
+
+    @staticmethod
+    def test_consumer_of_u_keeps_context_level_and_caller_identity() -> None:
+        """A class inheriting ``u`` logs under its policy as the calling module."""
+
+        class Consumer(u):
+            """Consumer facade composed from the public utilities."""
+
+        events: list[p.LoggingRecord] = []
+        Consumer.configure_structlog(
+            settings=m.StructlogOptions(observers=(events.append,)),
+            runtime_settings=FlextSettings(log_level="INFO", async_logging=False),
+        )
+        logger = Consumer.create_module_logger(
+            "tests.consumer.billing", context={"component": "billing"}
+        )
+        tm.ok(logger.bind(request_id="r-1").warning("bound emit"))
+        tm.ok(Consumer.info("direct emit", actor="tester"))
+
+        tm.that(
+            [(event.message, event.level) for event in events],
+            eq=[("bound emit", "warning"), ("direct emit", "info")],
+        )
+        bound, direct = (event.context for event in events)
+        tm.that(bound["component"], eq="billing")
+        tm.that(bound["request_id"], eq="r-1")
+        tm.that(bound["logger_name"], eq="tests.consumer.billing")
+        tm.that(direct["actor"], eq="tester")
+        tm.that(direct["logger_name"], eq=__name__)
+        tm.that(
+            direct["func_name"],
+            eq="test_consumer_of_u_keeps_context_level_and_caller_identity",
+        )
 
     @staticmethod
     def test_typed_level_entrypoints_emit_severity_and_carry_the_stack() -> None:
