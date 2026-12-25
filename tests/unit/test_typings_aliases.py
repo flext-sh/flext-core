@@ -13,6 +13,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 import tempfile
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -22,11 +23,24 @@ from typing import Literal
 import flext_infra
 import pydantic
 
-from tests import c, m, p, t, tm
+from tests import c, m, p, t, tm, u
 
 
 class TestsFlextCoreTypingsAliases:
     """Public contract of the ``t`` typing facade and its type-check tuples."""
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "alias", ["FieldInfo", "ComputedFieldInfo"]
+    )
+    def test_alias_evaluates_in_a_process_that_read_only_its_letter(alias: str) -> None:
+        """An alias resolves without another module having loaded its target."""
+        script = f"from flext_core import t; t.{alias}.__value__"
+        executed: p.Cli.CommandOutput = tm.ok(
+            u.Cli.run((sys.executable, "-c", script), m.Cli.RunRequest(check=False))
+        )
+        tm.that(executed.stderr, eq="")
+        tm.ok(u.Cli.process_succeeded(executed.outcome))
 
     @staticmethod
     def test_primitives_types_membership() -> None:
