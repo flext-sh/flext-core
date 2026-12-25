@@ -113,7 +113,7 @@ class FlextUtilitiesDiscovery:
             declared = {operation.name for operation in catalog}
             if unknown := sorted(set(names) - declared):
                 raise TypeError(
-                    flext_core.c.ERR_SERVICE_UNKNOWN_OPERATION.format(
+                    c.ERR_SERVICE_UNKNOWN_OPERATION.format(
                         service=service_type.__qualname__,
                         module=service_type.__module__,
                         unknown=", ".join(unknown),
