@@ -17,7 +17,7 @@ from collections.abc import Hashable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Annotated, ClassVar, Self, dataclass_transform, override
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
+from pydantic import ConfigDict, Field, TypeAdapter, field_validator
 
 from flext_core import _models, c, p, t
 from flext_core._models import FlextModelsPydantic
@@ -106,7 +106,7 @@ class FlextModelsBase:
 
         model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
-    class Metadata(BaseModel):
+    class Metadata(FlextModelsPydantic.BaseModel):
         """Standard metadata model with timestamps, audit info, tags, attributes."""
 
         model_config: ClassVar[ConfigDict] = ConfigDict(
@@ -257,7 +257,6 @@ class FlextModelsBase:
             ser_json_timedelta=c.SERIALIZATION_ISO8601,
             ser_json_bytes=c.SERIALIZATION_BASE64,
             val_json_bytes=c.SERIALIZATION_BASE64,
-            hide_input_in_errors=True,
             frozen=True,
         )
 
