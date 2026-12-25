@@ -20,11 +20,11 @@ from __future__ import annotations
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import flext_infra
 
-from tests import FlextStrictYamlConfigSource, lazy, tm, u
+from tests import FlextStrictYamlConfigSource, lazy, m, tm, u
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -410,17 +410,21 @@ class TestPackagedConfigWithUserPreferences:
             tm.ok(module.DeclaredConfig.fetch_global() is config)
 
     @staticmethod
-    def test_explicit_config_dir_env_override_replaces_the_root(
+    def test_explicit_config_dir_overlays_the_packaged_root(
         tmp_path: Path,
     ) -> None:
-        """Given ``<PKG>_CONFIG_DIR``, When loaded, Then that directory is used."""
+        """Given ``<PKG>_CONFIG_DIR``, When loaded, Then it wins over every layer."""
+        xdg = tmp_path / "xdg"
         explicit = tmp_path / "explicit-config"
         with u.Tests.env_vars_context(
             env_vars={
-                "XDG_CONFIG_HOME": str(tmp_path / "xdg"),
+                "XDG_CONFIG_HOME": str(xdg),
                 "SYNTHPKG_ZETA_CONFIG_DIR": str(explicit),
             },
         ):
+            TestPackagedConfigWithUserPreferences._seed_user_preferences(
+                xdg, "synthpkg-zeta", "greeting: operator\n"
+            )
             explicit.mkdir()
             (explicit / "defaults.yaml").write_text(
                 "greeting: explicit\n",
@@ -429,7 +433,180 @@ class TestPackagedConfigWithUserPreferences:
             module = _install_package(
                 tmp_path / "site-packages",
                 "synthpkg_zeta",
-                "greeting: packaged\n",
+                "greeting: packaged\nlevel: 4\n",
             )
 
-            tm.that(module.SynthConfig.fetch_global().greeting, eq="explicit")
+            config = module.SynthConfig.fetch_global()
+
+            tm.that(config.greeting, eq="explicit")
+            tm.that(config.level, eq=4)
+
+
+_LAYERED_SOURCE = """
+from typing import ClassVar
+
+from flext_core import FlextConfig
+
+
+class LayeredConfig(FlextConfig):
+    greeting: str = "unset"
+    entries: list[int] = []
+
+
+class DeclaredConfig(FlextConfig):
+    CONFIG_FILENAMES: ClassVar[tuple[str, ...]] = ("defaults.yaml", "extra.yaml")
+    entries: list[int]
+"""
+
+
+class TestConfigLayers:
+    """Packaged, system, user and explicit layers, lowest to highest."""
+
+    pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
+        "isolate_import_state"
+    )
+
+    PACKAGE: ClassVar[str] = "synthpkg_layers"
+    NAMESPACE: ClassVar[str] = "synthpkg-layers"
+
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @classmethod
+    def layers(cls, tmp_path: Path) -> Iterator[dict[str, Path]]:
+        """Yield every layer directory, lowest first, selected by its variable."""
+        if sys.platform not in {"linux", "linux2"}:
+            flext_infra.FlextInfraTestRunner.nodes.skip(
+                "XDG directories are Linux-specific"
+            )
+        site = tmp_path / "site-packages"
+        roots = {
+            "packaged": site / cls.PACKAGE / "config",
+            "system-b": tmp_path / "b" / cls.NAMESPACE,
+            "system-a": tmp_path / "a" / cls.NAMESPACE,
+            "user": tmp_path / "home" / cls.NAMESPACE,
+            "explicit": tmp_path / "explicit",
+        }
+        for root in roots.values():
+            root.mkdir(parents=True)
+        package = site / cls.PACKAGE
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "_config.py").write_text(_LAYERED_SOURCE, encoding="utf-8")
+        sys.path.insert(0, str(site))
+        with u.Tests.env_vars_context(
+            env_vars={
+                "XDG_CONFIG_DIRS": f"{tmp_path / 'a'}:{tmp_path / 'b'}",
+                "XDG_CONFIG_HOME": str(tmp_path / "home"),
+                "SYNTHPKG_LAYERS_CONFIG_DIR": str(roots["explicit"]),
+            },
+        ):
+            yield roots
+
+    @classmethod
+    def _load(cls) -> ModuleType:
+        """Import the synthetic package.
+
+        Returns:
+            The module declaring the layered configurations.
+
+        """
+        return lazy.load(f"{cls.PACKAGE}._config")
+
+    @staticmethod
+    def _write(root: Path, name: str, text: str) -> Path:
+        """Write one document of a layer.
+
+        Returns:
+            The written path.
+
+        """
+        path = root / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_layers_follow_the_specification_order(
+        self, layers: dict[str, Path]
+    ) -> None:
+        """The first system entry outranks the next, below user and explicit."""
+        expected = [
+            self._write(root, "defaults.yaml", f"greeting: {name}\n")
+            for name, root in layers.items()
+        ]
+        module = self._load()
+        tm.that(module.LayeredConfig.config_files(), eq=expected)
+        for name, path in reversed(list(zip(layers, expected, strict=True))):
+            tm.that(module.LayeredConfig().greeting, eq=name)
+            path.unlink()
+        tm.that(module.LayeredConfig().greeting, eq="unset")
+
+    def test_same_name_replaces_lists_and_other_names_concatenate(
+        self, layers: dict[str, Path]
+    ) -> None:
+        """A redeclared document restates its lists; a new one contributes."""
+        self._write(layers["packaged"], "defaults.yaml", "entries: [1]\n")
+        self._write(layers["packaged"], "extra.yaml", "entries: [2]\n")
+        self._write(layers["system-a"], "defaults.yaml", "greeting: system\n")
+        self._write(layers["user"], "defaults.yaml", "entries: [3]\n")
+        self._write(layers["explicit"], "added.toml", "entries = [4]\n")
+        config = self._load().LayeredConfig()
+        tm.that(config.greeting, eq="system")
+        tm.that(config.entries, eq=[2, 3, 4])
+
+    def test_rejected_list_item_never_blames_the_replaced_layer(
+        self, layers: dict[str, Path]
+    ) -> None:
+        """The failure note follows the merge: a replaced list supplies nothing."""
+        packaged = self._write(layers["packaged"], "defaults.yaml", "entries: [1]\n")
+        user = self._write(layers["user"], "defaults.yaml", "entries: [text]\n")
+        module = self._load()
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+            module.LayeredConfig.fetch_global()
+        notes = " ".join(caught.value.__notes__)
+        tm.ok(str(user) in notes)
+        tm.ok(str(packaged) not in notes)
+
+    def test_nested_section_replaces_its_lists_per_document(
+        self, layers: dict[str, Path]
+    ) -> None:
+        """Lists below shared mappings follow the same-name rule at any depth."""
+        module = self._load()
+
+        class SectionConfig(module.LayeredConfig):
+            """Config with one path-derived section."""
+
+            Section: dict[str, dict[str, list[int]]]
+
+        SectionConfig.__module__ = module.__name__
+        for name, text in (
+            ("packaged", "keep = [1]\nswap = [2]\n"),
+            ("user", "swap = [3]\n"),
+        ):
+            section = layers[name] / "Section"
+            section.mkdir()
+            self._write(section, "leaf.toml", text)
+        tm.that(SectionConfig().Section, eq={"leaf": {"keep": [1], "swap": [3]}})
+
+    def test_declared_files_may_come_from_the_explicit_layer(
+        self, layers: dict[str, Path]
+    ) -> None:
+        """An explicit layer restates only what it changes of a declared set."""
+        packaged = self._write(layers["packaged"], "defaults.yaml", "entries: [1]\n")
+        module = self._load()
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            FileNotFoundError, match="declared config files do not exist"
+        ):
+            module.DeclaredConfig.config_files()
+        extra = self._write(layers["explicit"], "extra.yaml", "entries: [2]\n")
+        self._write(layers["explicit"], "neighbour.yaml", "unknown: 1\n")
+        tm.that(module.DeclaredConfig.config_files(), eq=[packaged, extra])
+        tm.that(module.DeclaredConfig().entries, eq=[1, 2])
+
+    def test_explicit_layer_equal_to_the_packaged_root_adds_nothing(
+        self, layers: dict[str, Path]
+    ) -> None:
+        """Selecting the packaged directory keeps the operator layers above it."""
+        packaged = self._write(layers["packaged"], "defaults.yaml", "greeting: own\n")
+        user = self._write(layers["user"], "defaults.yaml", "greeting: user\n")
+        module = self._load()
+        with u.Tests.env_vars_context(
+            env_vars={"SYNTHPKG_LAYERS_CONFIG_DIR": str(layers["packaged"])},
+        ):
+            tm.that(module.LayeredConfig.config_files(), eq=[packaged, user])

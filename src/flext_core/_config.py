@@ -4,8 +4,9 @@ A thin layer over ``pydantic_settings.BaseSettings`` that depends on **nothing**
 but stdlib + pydantic-settings. Declarative execution parametrization is loaded
 from the declaring package's ``config/`` resource: every YAML and TOML file at its
 top is auto-discovered and deep-merged, and a file inside a directory named by a
-declared field feeds the section its path names (ADR-005). Frozen and static, like
-constants; a per-class singleton exposed at the root as ``config``.
+declared field feeds the section its path names (ADR-005). System, user and
+``<PACKAGE>_CONFIG_DIR`` directories layer over it in that order. Frozen and static,
+like constants; a per-class singleton exposed at the root as ``config``.
 
 ``FlextConfig`` is a **sibling** of ``FlextSettings`` — the two never expose each
 other, and neither imports ``constants``/``c`` (constants import *these* as their
@@ -47,7 +48,7 @@ import flext_core
 from flext_core._constants import FlextConstantsConfig
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
     from importlib.metadata import Distribution
 
     from pydantic import JsonValue
@@ -93,7 +94,7 @@ class FlextConfig(BaseSettings):
         Derived from the concrete subclass's own import package, so every
         FLEXT distribution owns ``<import-package-with-dashes>`` without
         naming itself anywhere (``flext_core`` -> ``flext-core``,
-        ``ai_hub`` -> ``ai-hub``).
+        ``sample_hub`` -> ``sample-hub``).
 
         Returns:
             The namespace segment owned by the declaring package.
@@ -183,14 +184,27 @@ class FlextConfig(BaseSettings):
         return tuple(sorted(owners))
 
     @classmethod
-    def _config_dir(cls) -> Path:
+    def _packaged_config_dir(cls) -> Path:
         """Resolve the packaged ``config/`` root, independent of the caller's CWD.
 
         The declaring import package owns its YAML as package data, read through
         ``importlib.resources`` without enumerating installed distributions.
         Repository overlays are separate explicit consumer inputs, never a
-        replacement for a missing packaged default. ``<PACKAGE>_CONFIG_DIR``
-        remains the explicit operator relocation.
+        replacement for a missing packaged default.
+
+        Returns:
+            The resulting ``Path``.
+
+        """
+        package = cls.__module__.partition(".")[0]
+        return Path(str(files(package) / cls.CONFIG_DIR_NAME))
+
+    @classmethod
+    def _config_dir(cls) -> Path:
+        """Return the directory ``<PACKAGE>_CONFIG_DIR`` names, else the packaged one.
+
+        The explicit operator directory is the highest layer over the packaged
+        defaults, never a replacement for them.
 
         Returns:
             The resulting ``Path``.
@@ -199,10 +213,34 @@ class FlextConfig(BaseSettings):
         override = os.environ.get(
             f"{flext_core.FlextSettings.app_env_prefix(cls._package_namespace())}CONFIG_DIR"
         )
-        if override:
-            return Path(override)
-        package = cls.__module__.partition(".")[0]
-        return Path(str(files(package) / cls.CONFIG_DIR_NAME))
+        return Path(override) if override else cls._packaged_config_dir()
+
+    @classmethod
+    def _config_roots(cls) -> tuple[Path, ...]:
+        """Return every directory feeding this package, lowest layer first.
+
+        The packaged defaults come first, then the system directories from the
+        least to the most important, the user directory, and the directory
+        ``<PACKAGE>_CONFIG_DIR`` names. A repeated directory keeps its highest
+        layer, except the packaged one, which always stays the base.
+
+        Returns:
+            The unique roots, whether or not they exist.
+
+        """
+        namespace = cls._package_namespace()
+        packaged = cls._packaged_config_dir()
+        explicit = cls._config_dir()
+        highest_first = (
+            explicit,
+            cls._user_config_dir(),
+            *(
+                root / namespace
+                for root in flext_core.FlextSettings.system_config_roots()
+            ),
+        )
+        overlays = dict.fromkeys(root for root in highest_first if root != packaged)
+        return (packaged, *reversed(overlays))
 
     @classmethod
     def _user_config_dir(cls) -> Path:
@@ -307,57 +345,86 @@ class FlextConfig(BaseSettings):
         """Map each directory that may hold a section to its config root.
 
         Returns:
-            One entry per declared field, in the packaged root and the overlay.
+            One entry per declared field, in the packaged root and each overlay.
 
         """
         return {
             root / name: root
-            for root in (cls._config_dir(), cls._user_config_dir())
+            for root in cls._config_roots()
             for name in cls.model_fields
         }
 
     @classmethod
-    def config_files(cls) -> list[Path]:
-        """Collect the packaged ``config/`` files first, then the operator's overlay.
-
-        Later files win on key collision, so operator preferences override the
-        packaged defaults while every undeclared key keeps shipping its default.
+    def _declared_files(cls, owners: tuple[Path, ...]) -> list[Path]:
+        """Elect the declared files the packaged and explicit directories hold.
 
         Returns:
-            The resulting ``list[Path]``.
+            The existing declared files, per directory in declaration order.
 
         Raises:
-            FileNotFoundError: If a declared config directory or declared config
-                file does not exist.
+            FileNotFoundError: If no directory exists or none holds a declared file.
             ValueError: If a declared config filename is not a bare ``.yaml``,
                 ``.yml`` or ``.toml`` name.
 
         """
-        config_dir = cls._config_dir()
-        user_files = cls._config_files_in(cls._user_config_dir())
-        if not config_dir.is_dir():
-            if cls.CONFIG_FILENAMES:
-                msg = f"declared config directory does not exist: {config_dir}"
-                raise FileNotFoundError(msg)
-            return user_files
-        if cls.CONFIG_FILENAMES:
-            invalid = tuple(
-                filename
-                for filename in cls.CONFIG_FILENAMES
-                if Path(filename).name != filename
-                or Path(filename).suffix
-                not in {*cls.YAML_SUFFIXES, FlextConstantsConfig.CONFIG_TOML_SUFFIX}
+        if not any(owner.is_dir() for owner in owners):
+            msg = "declared config directory does not exist: " + ", ".join(
+                map(str, owners)
             )
-            if invalid:
-                msg = "invalid declared config filenames: " + ", ".join(invalid)
-                raise ValueError(msg)
-            files = [config_dir / filename for filename in cls.CONFIG_FILENAMES]
-            missing = tuple(str(path) for path in files if not path.is_file())
-            if missing:
-                msg = "declared config files do not exist: " + ", ".join(missing)
-                raise FileNotFoundError(msg)
-            return files + user_files
-        return cls._config_files_in(config_dir) + user_files
+            raise FileNotFoundError(msg)
+        invalid = tuple(
+            filename
+            for filename in cls.CONFIG_FILENAMES
+            if Path(filename).name != filename
+            or Path(filename).suffix
+            not in {*cls.YAML_SUFFIXES, FlextConstantsConfig.CONFIG_TOML_SUFFIX}
+        )
+        if invalid:
+            msg = "invalid declared config filenames: " + ", ".join(invalid)
+            raise ValueError(msg)
+        found = [
+            path
+            for owner in owners
+            for filename in cls.CONFIG_FILENAMES
+            if (path := owner / filename).is_file()
+        ]
+        held = {path.name for path in found}
+        missing = tuple(
+            str(owner / filename)
+            for filename in cls.CONFIG_FILENAMES
+            if filename not in held
+            for owner in owners
+        )
+        if missing:
+            msg = "declared config files do not exist: " + ", ".join(missing)
+            raise FileNotFoundError(msg)
+        return found
+
+    @classmethod
+    def config_files(cls) -> list[Path]:
+        """Collect every layer's configuration files, lowest layer first.
+
+        The packaged ``config/`` files come first, then the system directories,
+        the user directory and ``<PACKAGE>_CONFIG_DIR``. Later files win on key
+        collision, so an operator overrides the packaged defaults while every
+        undeclared key keeps shipping its default. ``CONFIG_FILENAMES`` limits the
+        packaged and explicit directories to the declared files.
+
+        Returns:
+            The resulting ``list[Path]``.
+
+        """
+        owners = tuple(dict.fromkeys((cls._packaged_config_dir(), cls._config_dir())))
+        declared = cls._declared_files(owners) if cls.CONFIG_FILENAMES else None
+        return [
+            path
+            for root in cls._config_roots()
+            for path in (
+                cls._config_files_in(root)
+                if declared is None or root not in owners
+                else [path for path in declared if path.parent == root]
+            )
+        ]
 
     @classmethod
     def _transform_loaded_yaml(
@@ -422,6 +489,39 @@ class FlextConfig(BaseSettings):
         return sections
 
     @classmethod
+    def config_overlay_bases(cls) -> dict[Path, Path]:
+        """Map each root of this package to the packaged one it layers over.
+
+        Returns:
+            One entry per root; the packaged root maps to itself.
+
+        """
+        return dict.fromkeys(cls._config_roots(), cls._packaged_config_dir())
+
+    @classmethod
+    def _source_overlays(cls, paths: Iterable[Path]) -> dict[Path, Path]:
+        """Map every source file to the packaged path it layers over.
+
+        Files of one package with the same path below their roots are layers of
+        one document, whether or not the package ships that document.
+
+        Returns:
+            The packaged path per file; a file outside every root has none.
+
+        """
+        bases = {
+            root: base
+            for owner in cls.__mro__
+            if issubclass(owner, FlextConfig)
+            for root, base in owner.config_overlay_bases().items()
+        }
+        return {
+            path: bases[root] / path.relative_to(root)
+            for path in paths
+            if (root := next((top for top in path.parents if top in bases), None))
+        }
+
+    @classmethod
     @override
     def settings_customise_sources(
         cls,
@@ -450,6 +550,7 @@ class FlextConfig(BaseSettings):
                 deep_merge=True,
                 transform=cls._transform_loaded_yaml,
                 sections=sections,
+                overlays=cls._source_overlays(sections),
             ),
         )
 
@@ -509,14 +610,12 @@ class FlextConfig(BaseSettings):
 
         """
         sections = cls._source_sections()
+        source = flext_core.FlextStrictYamlConfigSource(
+            cls, sections=sections, overlays=cls._source_overlays(sections)
+        )
         documents: list[tuple[str, JsonValue]] = [
-            (
-                str(path),
-                flext_core.FlextStrictYamlConfigSource(
-                    cls, yaml_file=path, sections=sections
-                ).yaml_data,
-            )
-            for path in sections
+            (str(path), document)
+            for path, document in source.read_documents(tuple(sections))
         ]
         environment = EnvSettingsSource(cls)()
         if environment:

@@ -187,6 +187,7 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
         *,
         transform: Callable[[JsonDict], JsonDict] | None = None,
         sections: Mapping[Path, tuple[str, ...]] | None = None,
+        overlays: Mapping[Path, Path] | None = None,
     ) -> None:
         """Initialize the YAML source with an optional deep merge and transform hook.
 
@@ -203,10 +204,13 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
                 before pydantic validates it.
             sections: Optional nested section each file feeds; a file without
                 one keeps its document at the root.
+            overlays: Optional base path each file layers over. Files sharing a
+                base are one document: the last one to declare a list replaces it.
 
         """
         self._transform = transform
         self._sections = sections or {}
+        self._overlays = overlays or {}
         super().__init__(
             settings_cls,
             yaml_file=yaml_file,
@@ -335,7 +339,7 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
         declare the same list key (e.g. ``command_rules``), the second file
         *replaces* the first list entirely. This override concatenates lists
         instead, enabling domain-split config files to each contribute rules
-        to the same list.
+        to the same list. Layers of one document replace their lists instead.
 
         Returns:
             The merged native JSON mapping.
@@ -346,6 +350,26 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
         if isinstance(files, str) or not isinstance(files, _Sequence):
             files = [files]
         merged: JsonDict = {}
+        for _path, document in self.read_documents(files):
+            if deep_merge:
+                merged = self.merge_values(merged, document)
+            else:
+                merged.update(document)
+        return merged
+
+    def read_documents(
+        self, files: Sequence[PathType | Traversable]
+    ) -> list[tuple[Path, JsonDict]]:
+        """Read each file as the document it contributes to the merge.
+
+        A document sits below the section its file feeds, and no longer holds the
+        lists a later layer of the same base declares again.
+
+        Returns:
+            The existing files with their contributions, in merge order.
+
+        """
+        documents: list[tuple[Path, JsonDict]] = []
         for file in files:
             raw_path = _Path(file) if isinstance(file, str) else file
             if not isinstance(raw_path, _Path):
@@ -353,14 +377,41 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
             file_path = raw_path.expanduser()
             if not file_path.is_file():
                 continue
-            updating: JsonDict = dict(self._read_file(file_path))
+            document: JsonDict = dict(self._read_file(file_path))
             for name in reversed(self._sections.get(raw_path, ())):
-                updating = {name: updating}
-            if deep_merge:
-                merged = self.merge_values(merged, updating)
-            else:
-                merged.update(updating)
-        return merged
+                document = {name: document}
+            base = self._overlays.get(raw_path)
+            if base is not None:
+                documents = [
+                    (
+                        path,
+                        self._without_lists(lower, document)
+                        if self._overlays.get(path) == base
+                        else lower,
+                    )
+                    for path, lower in documents
+                ]
+            documents.append((raw_path, document))
+        return documents
+
+    @staticmethod
+    def _without_lists(
+        lower: Mapping[str, JsonValue], upper: Mapping[str, JsonValue]
+    ) -> JsonDict:
+        """Drop from one layer every list a higher layer declares again.
+
+        Returns:
+            The lower document without its replaced lists.
+
+        """
+        kept: JsonDict = {}
+        for key, value in lower.items():
+            above = upper.get(key)
+            if isinstance(value, Mapping) and isinstance(above, Mapping):
+                kept[key] = FlextStrictYamlConfigSource._without_lists(value, above)
+            elif not (isinstance(value, list) and isinstance(above, list)):
+                kept[key] = value
+        return kept
 
     @staticmethod
     def merge_values(

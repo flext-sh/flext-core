@@ -12,7 +12,19 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_core import config, core, d, e, h, r, s, settings, x
+    from flext_core import (
+        config,
+        core,
+        d,
+        e,
+        h,
+        lazy,
+        lazy_namespace,
+        r,
+        s,
+        settings,
+        x,
+    )
     from scripts.constants import ScriptsFlextConstants, c
     from scripts.models import ScriptsFlextModels, m
     from scripts.protocols import ScriptsFlextProtocols, p
@@ -32,6 +44,8 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "d": "flext_core",
     "e": "flext_core",
     "h": "flext_core",
+    "lazy": "flext_core",
+    "lazy_namespace": "flext_core",
     "m": ".models",
     "p": ".protocols",
     "r": "flext_core",
@@ -53,6 +67,8 @@ __all__ = (
     "d",
     "e",
     "h",
+    "lazy",
+    "lazy_namespace",
     "m",
     "p",
     "r",

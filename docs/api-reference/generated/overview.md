@@ -18,14 +18,15 @@
   Topic :: Software Development :: Libraries :: Application Frameworks, Typing :: Typed
 - Project class: `domain`
 - Keywords: `clean-architecture`, `ddd`, `enterprise`, `flext`, `modern`, `solid`
-- Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`, `FlextCore`, `FlextCli`,
-  `FlextStrictYamlConfigSource`, `FlextConstants`, `FlextContainer` (+17 more)
+- Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`,
+  `FlextSettingsDirectories`, `FlextCore`, `FlextCli`, `FlextStrictYamlConfigSource`,
+  `FlextConstants` (+22 more)
 - Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
 - Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
-  `PydanticBaseSettingsSource`, `settings`, `FlextCore`, `core`, `FlextCli`,
-  `FlextStrictYamlConfigSource` (+19 more)
+  `PydanticBaseSettingsSource`, `settings`, `FlextSettingsDirectories`, `FlextCore`,
+  `core`, `FlextCli` (+25 more)
 - Exported module shortcuts: `lazy`
-- Generated module pages: `23`
+- Generated module pages: `25`
 
 ## Next Pages
 

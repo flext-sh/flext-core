@@ -78,7 +78,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
                     _constants.FlextConstantsErrors.ERR_RESULT_FILTER_PREDICATE_FAILED
                 )
             except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                return self.__class__.fail(str(exc), exception=exc)
+                return self._failure(exception=exc)
         return self._as_result()
 
     def flat_map[U](self: Self, func: Callable[[T], p.Result[U]]) -> p.Result[U]:
@@ -100,7 +100,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
         try:
             return self.from_result(func(self._payload))
         except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-            return self._failure(str(exc), exception=exc)
+            return self._failure(exception=exc)
 
     @overload
     def flow_through(self: Self) -> p.Result[T]: ...
@@ -133,7 +133,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
                 try:
                     current = self.from_result(func(current.value))
                 except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                    current = self._failure(str(exc), exception=exc)
+                    current = self._failure(exception=exc)
             else:
                 break
         return current
@@ -174,7 +174,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
             try:
                 return self.from_result(func(self.require_error(self._as_result())))
             except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                return self._failure(str(exc), exception=exc)
+                return self._failure(exception=exc)
         return self._as_result()
 
     def map[U](self: Self, func: Callable[[T], U]) -> p.Result[U]:
@@ -195,7 +195,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
             try:
                 return self._create_success(func(self._payload))
             except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                return self._failure(str(exc), exception=exc)
+                return self._failure(exception=exc)
         return self._copy_failure(self._as_result())
 
     def map_error(self: Self, func: Callable[[str], str]) -> p.Result[T]:
@@ -220,7 +220,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
                     exception=self._exception,
                 )
             except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                return self.__class__.fail(str(exc), exception=exc)
+                return self._failure(exception=exc)
         return self._as_result()
 
     @overload
@@ -267,7 +267,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
         try:
             return self._create_success(func(self.require_error(self._as_result())))
         except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-            return self._failure(str(exc), exception=exc)
+            return self._failure(exception=exc)
 
     def tap(self: Self, func: Callable[[T], None]) -> p.Result[T]:
         """Execute a side effect on the success payload without altering the result.
@@ -283,7 +283,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
             try:
                 func(self._payload)
             except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                return self.__class__.fail(str(exc), exception=exc)
+                return self._failure(exception=exc)
         return self._as_result()
 
     def tap_error[R](self: Self, func: Callable[[p.FailureLike], R]) -> p.Result[T]:
@@ -303,7 +303,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
             try:
                 func(self._as_result())
             except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-                return self.__class__.fail(str(exc), exception=exc)
+                return self._failure(exception=exc)
         return self._as_result()
 
     def to_model[U: t.BaseModelType](self: Self, model: type[U]) -> p.Result[U]:
@@ -319,10 +319,7 @@ class FlextResultTransforms[T](FlextResultConstruction[T], ABC):
         """
         if self.failure:
             return self._copy_failure(self._as_result())
-        try:
-            return self._create_success(model.model_validate(self._payload))
-        except _constants.FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return self._failure(str(exc), exception=exc)
+        return self.from_validation(self._payload, model)
 
 
 __all__: list[str] = ["FlextResultTransforms"]

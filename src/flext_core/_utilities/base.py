@@ -6,19 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from pydantic import TypeAdapter as PydanticTypeAdapter
+from flext_core._models import FlextModelsPydantic
 
 
-class FlextUtilitiesBase:
+class FlextUtilitiesBase(FlextModelsPydantic):
     """Bootstrap-safe constructors inherited by the public utilities facade.
 
-    Adapter construction preserves Pydantic's signature without importing
-    models or runtime. Composed consumers use ``u.type_adapter``; lower
-    bootstrap owners consume this same constructor before ``u`` exists.
+    ``type_adapter`` is inherited from the models Pydantic owner, so lower
+    bootstrap owners consume it before ``u`` exists.
     """
-
-    # Runtime/model bootstrap consumers cannot depend on the composed facade.
-    type_adapter = PydanticTypeAdapter
 
     @staticmethod
     def create_instance[T](class_type: type[T]) -> T:

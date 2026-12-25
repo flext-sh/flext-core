@@ -204,7 +204,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             try:
                 return cls._create_success(source.value)
             except ValueError as exc:
-                return cls._failure(str(exc), exception=exc)
+                return cls._failure(exception=exc)
         return cls._copy_failure(source)
 
     @classmethod
@@ -249,7 +249,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
                 return cls._failure("Callable returned None", error_code=error_code)
             return cls._create_success(value)
         except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-            return cls._failure(str(exc), error_code=error_code, exception=exc)
+            return cls._failure(error_code=error_code, exception=exc)
 
     @classmethod
     def _filter_sensitive_error_data(
@@ -304,13 +304,16 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         """
         cls.reject_banned_result_parameterization()
         return cls._failure(
-            error, error_code=error_code, error_data=error_data, exception=exception
+            "" if error is None else error,
+            error_code=error_code,
+            error_data=error_data,
+            exception=exception,
         )
 
     @classmethod
     def _failure(
         cls,
-        error: str | None,
+        error: str | None = None,
         *,
         error_code: str | None = None,
         error_data: t.JsonMapping | p.ConfigModelInput | None = None,
@@ -319,7 +322,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         """Normalize failure state before the concrete generic factory consumes it.
 
         Args:
-            error: Raw error message string or None.
+            error: Raw error message; when omitted, the exception supplies it.
             error_code: Optional machine-readable error code.
             error_data: Optional structured metadata dictionary or model.
             exception: Optional causal exception.
@@ -328,9 +331,10 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             p.Result[Never]: Normalized failure result instance.
 
         """
-        error_msg = error if error is not None else ""
+        if error is None:
+            error = "" if exception is None else flext_core.e.error_text(exception)
         resolved_error_code = error_code or cls._extract_exception_error_code(exception)
-        # Why: redact caller-supplied AND auto-extracted error_data (security mro-8taj)
+        # Why: redact caller-supplied AND auto-extracted error_data (security)
         resolved_error_data = cls._filter_sensitive_error_data(
             cls.validate_error_data(error_data)
             if error_data is not None
@@ -338,7 +342,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             exception,
         )
         return cls._create_failure(
-            error_msg,
+            error,
             resolved_error_code,
             resolved_error_data,
             exception,
@@ -361,23 +365,32 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         if isinstance(exc, Exception):
-            return cls.fail(f"{operation} failed: {exc}", exception=exc)
+            text = flext_core.e.error_text(exc)
+            return cls.fail(f"{operation} failed: {text}", exception=exc)
         error_msg = (
             f"{operation} failed" if exc is None else f"{operation} failed: {exc}"
         )
         return cls.fail(error_msg)
 
     @classmethod
-    def from_validation[ModelT: t.BaseModelType](
+    def from_validation[ModelT: t.BaseModelType, DataT](
         cls: type[Self],
-        data: p.ModelInput,
+        data: DataT,
         model: t.ModelClass[ModelT],
+        *,
+        strict: bool | None = None,
     ) -> p.Result[ModelT]:
         """Validate input data against a Pydantic model, capturing validation errors.
 
+        ``to_model``, ``u.parse_model`` and ``u.invoke_operation`` reuse it. The
+        message and ``error_data`` name each location and rule without the
+        rejected input Pydantic would print, which may be a credential. Payload
+        keys and the text a custom validator writes are kept as they are.
+
         Args:
-            data: Raw input dictionary or mapping passed to model validation.
+            data: Raw input of any shape; the model alone decides whether it fits.
             model: The target Pydantic model class performing validation.
+            strict: Override of the model's own strictness; ``None`` keeps it.
 
         Returns:
             p.Result[ModelT]: A success result carrying the validated model instance,
@@ -385,10 +398,19 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         try:
-            validated: ModelT = model.model_validate(data)
+            validated: ModelT = model.model_validate(data, strict=strict)
             return cls._create_success(validated)
+        except flext_core.c.ValidationError as exc:
+            return cls._failure(
+                flext_core.c.ERR_VALIDATION_FAILED_WITH_ERROR.format(
+                    error=flext_core.e.error_text(exc)
+                ),
+                error_code=flext_core.c.ErrorCode.VALIDATION_ERROR,
+                error_data={"errors": [*flext_core.e.validation_issues(exc)]},
+                exception=exc,
+            )
         except _constants.FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return cls._failure(str(exc), exception=exc)
+            return cls._failure(exception=exc)
 
     @staticmethod
     def successful_result(

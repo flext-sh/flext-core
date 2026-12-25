@@ -14,6 +14,7 @@ from pydantic import TypeAdapter
 
 import flext_core
 from flext_core import _utilities, p, t
+from flext_core._models import FlextModelsPydantic
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -106,7 +107,7 @@ class FlextUtilitiesModel:
             adapter: t.ValueAdapter[TValue] = (
                 target
                 if isinstance(target, TypeAdapter)
-                else _utilities.FlextUtilitiesBase.type_adapter(target)
+                else FlextModelsPydantic.type_adapter(target)
             )
             if from_json:
                 if not isinstance(data, flext_core.c.STR_BINARY_TYPES):

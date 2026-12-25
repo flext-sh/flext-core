@@ -13,9 +13,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import gc
 import tracemalloc
-from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import flext_infra
@@ -23,43 +21,23 @@ import flext_infra
 from tests import FlextContainer, tm
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator
+    from collections.abc import Callable
 
 
-@contextmanager
-def traced_memory() -> Generator[Callable[[], int]]:
-    """Trace the memory allocated in this block, apart from the rest of the suite.
+def get_memory_usage() -> int:
+    """Get the memory this process allocated since tracing started, in bytes.
 
-    ``tracemalloc`` counts only allocations made while tracing. Freezing the
-    objects that already exist keeps each later collection to the objects of
-    this block: without it, every reading scans the heap of the whole collected
-    suite, so the cost of the test grows with the number of tests.
-
-    Yields:
-        A reader of the bytes allocated in this block and still in use.
-
-    """
-    was_tracing = tracemalloc.is_tracing()
-    gc.collect()
-    gc.freeze()
-    try:
-        tracemalloc.start()
-        baseline = _live_traced_bytes()
-        yield lambda: _live_traced_bytes() - baseline
-    finally:
-        if not was_tracing:
-            tracemalloc.stop()
-        gc.unfreeze()
-
-
-def _live_traced_bytes() -> int:
-    """Collect garbage, then read the traced memory still in use.
+    ``tracemalloc`` counts only allocations made while tracing, so the
+    measurement is immune to objects left by other tests and to host load;
+    counting ``gc.get_objects()`` measured global process state instead. No
+    collection is forced either: a full one walks the heap of the whole test
+    session, and garbage left by the traced operations only raises the figure
+    that the budget limits.
 
     Returns:
-        Traced memory in bytes.
+        Memory usage in bytes (traced).
 
     """
-    gc.collect()
     return tracemalloc.get_traced_memory()[0]
 
 
@@ -71,13 +49,17 @@ class TestsFlextContainerMemory:
     def test_memory_with_services() -> None:
         """Benchmark memory usage with registered services."""
         container = FlextContainer.shared()
-        with traced_memory() as read_growth:
+        tracemalloc.start()
+        try:
+            initial_memory = get_memory_usage()
             for i in range(100):
                 _ = container.bind(f"service_{i}", f"value_{i}")
-            growth = read_growth()
+            after_registration = get_memory_usage()
+        finally:
+            tracemalloc.stop()
         permitted_growth_bytes = 5_000_000
         tm.that(
-            growth,
+            after_registration - initial_memory,
             lt=permitted_growth_bytes,
             msg="Registering 100 services must stay within the memory budget",
         )
@@ -87,6 +69,7 @@ class TestsFlextContainerMemory:
     def test_memory_with_factories() -> None:
         """Benchmark memory usage with registered factories."""
         container = FlextContainer.shared()
+        tracemalloc.start()
 
         def make_factory(captured_i: int) -> Callable[[], str]:
             """Create factory function that captures i in closure.
@@ -97,13 +80,16 @@ class TestsFlextContainerMemory:
             """
             return lambda: f"value_{captured_i}"
 
-        with traced_memory() as read_growth:
+        try:
+            initial_memory = get_memory_usage()
             for i in range(100):
                 _ = container.factory(f"factory_{i}", make_factory(i))
-            growth = read_growth()
+            after_registration = get_memory_usage()
+        finally:
+            tracemalloc.stop()
         permitted_growth_bytes = 5_000_000
         tm.that(
-            growth,
+            after_registration - initial_memory,
             lt=permitted_growth_bytes,
             msg="Registering 100 factories must stay within the memory budget",
         )
@@ -125,13 +111,18 @@ class TestsFlextContainerMemory:
             container.clear()
 
         run_lifecycle()
-        with traced_memory() as read_growth:
+        tracemalloc.start()
+        try:
+            initial_memory = get_memory_usage()
             for _ in range(10):
                 run_lifecycle()
-            growth = read_growth()
-        permitted_growth_bytes = 1_000_000
+            final_memory = get_memory_usage()
+        finally:
+            tracemalloc.stop()
+        memory_increase = final_memory - initial_memory
+        permitted_growth_bytes = 100_000
         tm.that(
-            growth,
+            memory_increase,
             lt=permitted_growth_bytes,
-            msg=f"Potential memory leak: {growth} bytes increase",
+            msg=f"Potential memory leak: {memory_increase} bytes increase",
         )

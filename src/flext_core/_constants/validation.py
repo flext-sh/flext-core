@@ -126,6 +126,18 @@ class FlextConstantsValidation:
         ParserBooleanToken.OFF.value,
     })
 
+    #: Native rules whose message quotes the input or the text of its exception.
+    VALIDATION_RULES_QUOTING_INPUT: ClassVar[frozenset[str]] = frozenset({
+        "byte_size_unit",
+        "datetime_object_invalid",
+        "get_attribute_error",
+        "import_error",
+        "iteration_error",
+        "mapping_type",
+        "union_tag_invalid",
+        "zoneinfo_str",
+    })
+
     STRING_METHOD_MAP: ClassVar[frozenset[str]] = frozenset({
         "str",
         "dict",
