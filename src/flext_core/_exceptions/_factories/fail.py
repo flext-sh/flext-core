@@ -61,12 +61,13 @@ class FlextExceptionsFactoriesFail:
             return message
         # An exception's notes (PEP 678) are part of its cause: a strict MkDocs
         # build, for one, attaches the warnings that aborted it as notes, and
-        # rendering str(error) alone would drop exactly that evidence.
+        # rendering the error text alone would drop exactly that evidence.
         notes = getattr(error, "__notes__", ()) if isinstance(error, Exception) else ()
+        text = _exceptions.FlextExceptionsTemplate.error_text(error)
         message_with_error: str = _exceptions.FlextExceptionsTemplate.render_template(
             flext_core.c.ERR_TEMPLATE_FAILED_WITH_ERROR,
             operation=operation,
-            error="\n".join((str(error), *notes)),
+            error="\n".join((text, *notes)),
             params=params,
         )
         return message_with_error
@@ -95,7 +96,9 @@ class FlextExceptionsFactoriesFail:
             error_code=options.error_code or default_error_code,
             error_data=_exceptions.FlextExceptionsTemplate.result_error_data(
                 params,
-                cause=str(error) if error is not None else None,
+                cause=_exceptions.FlextExceptionsTemplate.error_text(error)
+                if error is not None
+                else None,
             ),
             exception=error if isinstance(error, BaseException) else None,
         )
@@ -120,7 +123,9 @@ class FlextExceptionsFactoriesFail:
         """
         params = flext_core.m.OperationErrorParams(
             operation=operation,
-            reason=str(exc) if exc is not None else None,
+            reason=_exceptions.FlextExceptionsTemplate.error_text(exc)
+            if exc is not None
+            else None,
         )
         msg = FlextExceptionsFactoriesFail._failure_message(
             operation,
@@ -251,7 +256,7 @@ class FlextExceptionsFactoriesFail:
             _exceptions.FlextExceptionsTemplate.render_template(
                 flext_core.c.ERR_TEMPLATE_FAILED_WITH_ERROR,
                 operation=f"validate {field_name}",
-                error=str(error),
+                error=_exceptions.FlextExceptionsTemplate.error_text(error),
                 params=params,
             )
             if error is not None

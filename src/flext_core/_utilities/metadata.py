@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from flext_core import _utilities
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from flext_core import t
 
@@ -27,12 +27,14 @@ class FlextUtilitiesMetadata:
         *,
         keys: Sequence[str],
         values: Sequence[str] = (),
+        rewrites: Mapping[str, str] | None = None,
         replacement: str | None = None,
     ) -> t.JsonDict:
         """Remove or replace sensitive keys before any diagnostic serialization.
 
         Valid JSON objects embedded in text retain their representation as text.
-        Ordinary text is not required to be JSON.
+        Ordinary text is not required to be JSON. Each text named in ``rewrites``
+        becomes its own substitute, before ``values`` are masked.
 
         Returns:
             Sanitized JSON data, without changing the supplied value.
@@ -41,7 +43,10 @@ class FlextUtilitiesMetadata:
         return FlextUtilitiesMetadata._redact_mapping(
             value,
             protected=frozenset(map(str.casefold, keys)),
-            secrets=tuple(filter(None, values)),
+            secrets={
+                **(rewrites or {}),
+                **dict.fromkeys(filter(None, values), replacement or ""),
+            },
             replacement=replacement,
         )
 
@@ -50,7 +55,7 @@ class FlextUtilitiesMetadata:
         item: t.JsonMapping,
         *,
         protected: frozenset[str],
-        secrets: Sequence[str],
+        secrets: Mapping[str, str],
         replacement: str | None,
     ) -> t.JsonDict:
         """Drop or replace protected keys and redact every retained value.
@@ -74,7 +79,7 @@ class FlextUtilitiesMetadata:
         item: t.JsonValue,
         *,
         protected: frozenset[str],
-        secrets: Sequence[str],
+        secrets: Mapping[str, str],
         replacement: str | None,
     ) -> t.JsonValue:
         """Redact one JSON value by its shape: object, array, text or scalar.
@@ -108,7 +113,7 @@ class FlextUtilitiesMetadata:
         text: str,
         *,
         protected: frozenset[str],
-        secrets: Sequence[str],
+        secrets: Mapping[str, str],
         replacement: str | None,
     ) -> str:
         """Redact embedded JSON text in place of its literal, then mask secrets.
@@ -128,8 +133,8 @@ class FlextUtilitiesMetadata:
             )
             if cleaned != decoded:
                 text = adapter.dump_json(cleaned).decode()
-        for secret in secrets:
-            text = text.replace(secret, replacement or "")
+        for secret, substitute in secrets.items():
+            text = text.replace(secret, substitute)
         return text
 
 

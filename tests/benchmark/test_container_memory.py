@@ -13,7 +13,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import gc
 import tracemalloc
 from typing import TYPE_CHECKING
 
@@ -30,13 +29,15 @@ def get_memory_usage() -> int:
 
     ``tracemalloc`` counts only allocations made while tracing, so the
     measurement is immune to objects left by other tests and to host load;
-    counting ``gc.get_objects()`` measured global process state instead.
+    counting ``gc.get_objects()`` measured global process state instead. No
+    collection is forced either: a full one walks the heap of the whole test
+    session, and garbage left by the traced operations only raises the figure
+    that the budget limits.
 
     Returns:
         Memory usage in bytes (traced).
 
     """
-    gc.collect()
     return tracemalloc.get_traced_memory()[0]
 
 
@@ -48,13 +49,11 @@ class TestsFlextContainerMemory:
     def test_memory_with_services() -> None:
         """Benchmark memory usage with registered services."""
         container = FlextContainer.shared()
-        gc.collect()
         tracemalloc.start()
         try:
             initial_memory = get_memory_usage()
             for i in range(100):
                 _ = container.bind(f"service_{i}", f"value_{i}")
-            gc.collect()
             after_registration = get_memory_usage()
         finally:
             tracemalloc.stop()
@@ -70,7 +69,6 @@ class TestsFlextContainerMemory:
     def test_memory_with_factories() -> None:
         """Benchmark memory usage with registered factories."""
         container = FlextContainer.shared()
-        gc.collect()
         tracemalloc.start()
 
         def make_factory(captured_i: int) -> Callable[[], str]:
@@ -86,7 +84,6 @@ class TestsFlextContainerMemory:
             initial_memory = get_memory_usage()
             for i in range(100):
                 _ = container.factory(f"factory_{i}", make_factory(i))
-            gc.collect()
             after_registration = get_memory_usage()
         finally:
             tracemalloc.stop()
@@ -101,7 +98,6 @@ class TestsFlextContainerMemory:
     @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_leak_detection() -> None:
         """Detect potential memory leaks in resource lifecycle."""
-        gc.collect()
         tracemalloc.start()
         try:
             initial_memory = get_memory_usage()
@@ -111,7 +107,6 @@ class TestsFlextContainerMemory:
                     _ = container.bind(f"service_{i}", f"value_{i}")
                 container.clear()
                 del container
-            gc.collect()
             final_memory = get_memory_usage()
         finally:
             tracemalloc.stop()

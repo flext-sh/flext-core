@@ -85,6 +85,49 @@ class FlextExceptionsTemplate:
             ) from exc
 
     @staticmethod
+    def validation_issues(error: flext_core.c.ValidationError) -> list[t.JsonDict]:
+        """List each location and rule that rejected the input, without the input.
+
+        The message of a few native rules quotes the input, such as the received
+        tag of a union, so those rules are named instead. The text of a custom
+        validator is kept.
+
+        Returns:
+            One ``loc``, ``type`` and ``msg`` mapping per rejected location.
+
+        """
+        return [
+            {
+                "loc": ".".join(map(str, issue["loc"])),
+                "type": issue["type"],
+                "msg": issue["type"]
+                if issue["type"] in flext_core.c.VALIDATION_RULES_QUOTING_INPUT
+                else issue["msg"],
+            }
+            for issue in error.errors(
+                include_url=False, include_context=False, include_input=False
+            )
+        ]
+
+    @staticmethod
+    def error_text(error: BaseException | str) -> str:
+        """Render an exception for a message, a payload or a log field.
+
+        ``str`` of a validation error repeats the rejected input, which may be a
+        credential, so its locations and rules are rendered instead.
+
+        Returns:
+            The text of the exception, without the input of a validation error.
+
+        """
+        if not isinstance(error, flext_core.c.ValidationError):
+            return str(error)
+        return "; ".join(
+            f"{issue['loc'] or error.title}: {issue['msg']}"
+            for issue in FlextExceptionsTemplate.validation_issues(error)
+        )
+
+    @staticmethod
     def result_error_data(
         params: p.BaseModel | None,
         **values: t.JsonPayload | None,
