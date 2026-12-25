@@ -38,6 +38,13 @@ PARTS = {
         "from {package}.facade import Facade\n\n"
         "READ = (Facade.C, Facade.B, Facade.A)\n"
     ),
+    "strict": (
+        "class Refusal(Exception):\n    pass\n\n\n"
+        "class Marks:\n    def __getattr__(self, name):\n"
+        "        if name.startswith('_'):\n            raise AttributeError(name)\n"
+        "        raise Refusal(name)\n\n\n"
+        "class Strict:\n    MARKS = Marks()\n    STRICT = 'strict'\n"
+    ),
     "outer": "class Outer:\n    class Inner:\n        DEEP = 'deep'\n",
     "low": (
         "from time import sleep\n\n"
@@ -80,6 +87,7 @@ EXPORTS = {
     "Second": ".second",
     "Third": ".third",
     "Outer": ".outer",
+    "Strict": ".strict",
     "Low": ".low",
     "Heir": ".heir",
     "Caller": ".caller",
@@ -269,6 +277,29 @@ class TestsFlextCoreLazyNamespace:
                     tm.that(len(set(names)), eq=2)
         finally:
             sys.setswitchinterval(interval)
+
+    def test_a_name_bound_again_names_the_class_it_holds_now(
+        self, tmp_path: Path
+    ) -> None:
+        """The class a module replaced stops sharing the name of the new one."""
+        with tm.scope(python_paths=[str(tmp_path)]):
+            _, package = self._facade(tmp_path, "again", "Two")
+            module = importlib.import_module(f"{package}.two")
+            engine, first = FlextLazy(), cast("type", _read(module, "Two"))
+            plain = engine.node(first)
+            second = type("Two", (), {"__module__": module.__name__})
+            vars(module)["Two"] = second
+            tm.that(engine.node(second), eq=plain)
+            tm.fail(engine.node(first) == plain)
+
+    def test_a_part_may_store_a_value_that_rejects_unknown_names(
+        self, tmp_path: Path
+    ) -> None:
+        """The engine reads no attribute the stored value did not declare."""
+        with tm.scope(python_paths=[str(tmp_path)]):
+            facade, _ = self._facade(tmp_path, "strict", "Strict", "Two")
+            tm.that(_read(facade, "STRICT"), eq="strict")
+            tm.that(_read(facade(), "TWO"), eq=2)
 
     def test_a_class_nested_in_an_export_is_a_part(self, tmp_path: Path) -> None:
         """``Outer.Inner`` is found through the export of ``Outer``."""
