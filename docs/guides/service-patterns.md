@@ -444,7 +444,7 @@ if rejected.error_code != c.ErrorCode.VALIDATION_ERROR:
 ### Transports (target contract, partly implemented)
 
 ADR-019 Decision 5 (amended 2026-10-24) makes operations the only surface a transport
-serves. Epic `flext-itpd1.11.8` delivers it; until its slices land, the current
+serves. A separate tracked epic delivers it; until its slices land, the current
 behavior above is what runs.
 
 - Core, in the code: `@h.query`, input-less declarations, `u.invoke_operation`, and

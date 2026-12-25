@@ -20,7 +20,7 @@
 
 **Current amendment — 2026-10-28:** the generic collection-wrapper cutover follows
 [FLEXT ADR-028 Decision 7](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md#decision-7)
-and tracker memory `operator-ruling-2026-10-28-generic-typing-wrapper-cutover`.
+and the operator ruling of the same date on that cutover.
 The budget and baseline below are historical inventory, not a second execution
 queue or evidence that a migration has passed. Current execution and acceptance
 belong to the active Bead and branch-matched workspace law.

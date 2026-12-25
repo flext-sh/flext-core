@@ -217,7 +217,7 @@ class FlextSettingsDirectories(BaseSettings):
         """Return the owning project's own namespace, derived from ``env_prefix``.
 
         This is the default identity when no application registered one, so a
-        standalone project (e.g. ``ai-hub``) transparently owns its own
+        standalone project (e.g. ``sample-hub``) transparently owns its own
         directories without being forced to call ``apply_app_namespace``.
         """
         env_prefix = cls.model_config.get("env_prefix") or cls.ENV_PREFIX

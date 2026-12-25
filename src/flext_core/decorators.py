@@ -8,6 +8,11 @@ from __future__ import annotations
 
 from flext_core._decorators import FlextDecoratorsRuntime
 
-d = FlextDecoratorsRuntime
 
-__all__: list[str] = ["FlextDecoratorsRuntime", "d"]
+class FlextDecorators(FlextDecoratorsRuntime):
+    """Public decorators facade."""
+
+
+d = FlextDecorators
+
+__all__: list[str] = ["FlextDecorators", "d"]
