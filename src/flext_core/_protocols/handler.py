@@ -119,7 +119,11 @@ class FlextProtocolsHandler:
 
         @property
         def scope(self) -> str:
-            """Access scope required to invoke this operation."""
+            """Structural member projected from the owning model.
+
+            Access scope required to invoke this operation. A silent query needs read;
+            every other silent kind needs write.
+            """
             ...
 
         @property
