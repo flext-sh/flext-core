@@ -76,11 +76,8 @@ validation.false: True
 validation.accepted: True
 validation.cleanup: True
 
-[explicit_sharing]
-service.shared_registry: True
-service.shared_payload: True
-service.isolated: True
-service.cleanup: True
-service.removal_visible: True
+[instance_isolation]
+instance.isolated: True
+instance.cleanup: True
 register.service: True
 register.invalid: True
