@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence, Sequence
 from typing import TYPE_CHECKING, override
 
-import flext_core
-from flext_core import t
+from flext_core import c, t
 from flext_core._models import FlextModelsBase
 
 if TYPE_CHECKING:
@@ -118,8 +117,7 @@ class FlextModelsBuilder:
         def _build_product(self, state: StateT) -> ProductT:
             """Build one product from state. Subclasses must implement it."""
             msg = (
-                f"{flext_core.c.ERR_BUILDER_BUILD_PRODUCT_NOT_IMPLEMENTED}: "
-                f"{type(state).__name__}"
+                f"{c.ERR_BUILDER_BUILD_PRODUCT_NOT_IMPLEMENTED}: {type(state).__name__}"
             )
             raise NotImplementedError(msg)
 

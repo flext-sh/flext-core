@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-import flext_core
+from flext_core import c
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -98,7 +98,7 @@ class FlextUtilitiesConversion:
         """
         if value is None or isinstance(value, bool):
             return default
-        if isinstance(value, flext_core.c.NUMERIC_TYPES):
+        if isinstance(value, c.NUMERIC_TYPES):
             return (
                 int(value)
                 if isinstance(value, int) or math.isfinite(value)
@@ -125,7 +125,7 @@ class FlextUtilitiesConversion:
         """
         if value is None or isinstance(value, bool):
             return default
-        if isinstance(value, flext_core.c.NUMERIC_TYPES):
+        if isinstance(value, c.NUMERIC_TYPES):
             return float(value)
         if isinstance(value, str):
             try:

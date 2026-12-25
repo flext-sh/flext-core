@@ -10,8 +10,7 @@ from collections.abc import Sequence
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import m, t
+from flext_core import FlextContainer, FlextContext, c, m, t, u
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -63,37 +62,28 @@ class FlextMixins(m.ServiceState):
             ),
         )
         stats = stats_model.root
-        stats["operation_count"] = (
-            flext_core.u.to_int(stats.get("operation_count", 0)) + 1
-        )
+        stats["operation_count"] = u.to_int(stats.get("operation_count", 0)) + 1
         try:
-            with flext_core.FlextContext.timed_operation(operation_name) as metrics:
+            with FlextContext.timed_operation(operation_name) as metrics:
                 metrics_map = metrics.root
                 metrics_map["operation_count"] = stats["operation_count"]
                 try:
                     yield metrics_map
                     if "duration_ms" in metrics_map:
-                        total = flext_core.u.to_float(
-                            stats.get("total_duration_ms", 0.0)
-                        )
-                        stats["total_duration_ms"] = total + flext_core.u.to_float(
+                        total = u.to_float(stats.get("total_duration_ms", 0.0))
+                        stats["total_duration_ms"] = total + u.to_float(
                             metrics_map.get("duration_ms", 0.0)
                         )
-                except flext_core.c.EXC_BROAD_RUNTIME:
-                    stats["error_count"] = (
-                        flext_core.u.to_int(stats.get("error_count", 0)) + 1
-                    )
+                except c.EXC_BROAD_RUNTIME:
+                    stats["error_count"] = u.to_int(stats.get("error_count", 0)) + 1
                     raise
                 finally:
-                    count = flext_core.u.to_int(
-                        stats.get("operation_count", 1), default=1
-                    )
-                    errors = flext_core.u.to_int(stats.get("error_count", 0))
+                    count = u.to_int(stats.get("operation_count", 1), default=1)
+                    errors = u.to_int(stats.get("error_count", 0))
                     stats["success_rate"] = (count - errors) / count
                     if count > 0:
                         stats["avg_duration_ms"] = (
-                            flext_core.u.to_float(stats.get("total_duration_ms", 0.0))
-                            / count
+                            u.to_float(stats.get("total_duration_ms", 0.0)) / count
                         )
                     metrics_map["error_count"] = stats["error_count"]
                     metrics_map["success_rate"] = stats["success_rate"]
@@ -101,8 +91,8 @@ class FlextMixins(m.ServiceState):
                         metrics_map["avg_duration_ms"] = stats["avg_duration_ms"]
                     self._operation_stats[operation_name] = stats_model
         finally:
-            _ = flext_core.u.clear_scope(flext_core.c.ContextScope.OPERATION)
-            flext_core.FlextContext.apply_operation_name("")
+            _ = u.clear_scope(c.ContextScope.OPERATION)
+            FlextContext.apply_operation_name("")
 
     def _get_runtime(self) -> p.ServiceRuntime:
         """Build the runtime once, unless a service supplies its explicit graph.
@@ -112,7 +102,7 @@ class FlextMixins(m.ServiceState):
 
         """
         if self._runtime is None:
-            self._runtime = flext_core.FlextContainer.build_service_runtime(self)
+            self._runtime = FlextContainer.build_service_runtime(self)
         return self._runtime
 
 

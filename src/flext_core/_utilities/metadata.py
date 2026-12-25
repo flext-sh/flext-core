@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from flext_core import _utilities
+from flext_core._utilities import FlextUtilitiesTypingAdapterJson
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -117,7 +117,7 @@ class FlextUtilitiesMetadata:
             The text with embedded protected keys and secret values redacted.
 
         """
-        adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_value_adapter()
+        adapter = FlextUtilitiesTypingAdapterJson.json_value_adapter()
         try:
             decoded = adapter.validate_json(text)
         except ValidationError:

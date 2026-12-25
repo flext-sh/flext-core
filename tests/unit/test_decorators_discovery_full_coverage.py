@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import types
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import d, p, r, tm, u
 
@@ -84,7 +84,7 @@ class TestsFlextDecoratorsDiscovery:
         tm.that(u.scan_module(mod), eq=[])
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("singleton", "lazy"),
         [(False, True), (True, False), (True, True), (False, False)],
     )

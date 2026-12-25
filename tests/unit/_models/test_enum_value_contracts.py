@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, p, r, s, t, tm
 
@@ -72,8 +72,8 @@ class TestsFlextCoreEnumValueContracts:
         value: t.NonEmptyStr = m.Field(default_factory=str)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("member", c.HandlerType)
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize("member", c.HandlerType)
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "model",
         [Managed, Strict, Factory, Frozen, Contract, SettingsValue, Params, Service],
     )
@@ -93,15 +93,13 @@ class TestsFlextCoreEnumValueContracts:
             model.model_validate_json(payload.model_dump_json()).model_dump()["kind"]
             is member
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             model.model_validate_json('{"kind":"not-a-handler-type"}')
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             model.model_validate_json('{"kind":null}')
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "model", [Managed, Factory]
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("model", [Managed, Factory])
     def test_default_is_validated_by_the_shared_preset(
         model: type[t.BaseModelType],
     ) -> None:
@@ -115,14 +113,14 @@ class TestsFlextCoreEnumValueContracts:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "model", [InvalidDefault, InvalidFactory]
     )
     def test_defaults_must_satisfy_their_declared_constraints(
         model: type[t.BaseModelType],
     ) -> None:
         """Defaults and factory results cannot bypass a constrained data contract."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             model.model_validate({})
 
     @staticmethod
@@ -149,20 +147,16 @@ class TestsFlextCoreEnumValueContracts:
         tm.ok(result.value is c.DEFAULT_HANDLER_TYPE)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "model", [Strict, Frozen, Contract]
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("model", [Strict, Frozen, Contract])
     def test_strict_python_input_rejects_a_primitive(
         model: type[t.BaseModelType],
     ) -> None:
         """JSON enum values do not authorize coercion of a strict Python input."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             model.model_validate({"kind": c.DEFAULT_HANDLER_TYPE.value})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "model", [Frozen, Contract]
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("model", [Frozen, Contract])
     def test_frozen_models_reject_enum_assignment(model: type[t.BaseModelType]) -> None:
         """Frozen contracts expose no mutable enum capability."""
         payload = model.model_validate({"kind": c.DEFAULT_HANDLER_TYPE})

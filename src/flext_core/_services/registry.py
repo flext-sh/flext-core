@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_core
-from flext_core import m, p, s
+from flext_core import FlextRegistry, m, p, s
 
 
 class FlextServiceRegistry(s[p.Base], m.RegistryServiceState):
@@ -19,9 +18,7 @@ class FlextServiceRegistry(s[p.Base], m.RegistryServiceState):
         with self._registry_lock:
             registry = self._registry
             if registry is None:
-                registry = flext_core.FlextRegistry(
-                    registry_runtime=self._get_runtime()
-                )
+                registry = FlextRegistry(registry_runtime=self._get_runtime())
                 self._registry = registry
             return registry
 

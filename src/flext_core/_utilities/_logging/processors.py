@@ -12,12 +12,12 @@ from collections.abc import MutableSequence
 from functools import partial
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities, p
-from flext_core._utilities import _logging
+from flext_core import c, m, p
+from flext_core._utilities import FlextUtilitiesMetadata
 from flext_core._utilities._logging import (
     FlextUtilitiesLoggingExceptionInfo,
     FlextUtilitiesLoggingLevels,
+    FlextUtilitiesLoggingNative,
     FlextUtilitiesLoggingStream,
 )
 
@@ -80,7 +80,7 @@ class FlextUtilitiesLoggingProcessors(
             A presentation-only copy of the sanitized event.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
+        structlog = FlextUtilitiesLoggingNative.native_logging
         _ = logger, method_name
         selected = runtime_settings or cls.logging_settings()
         hidden = (
@@ -113,24 +113,23 @@ class FlextUtilitiesLoggingProcessors(
         # remain ordinary structured context, shared with JSON and observers.
         if isinstance(event.get("exception"), list):
             event["stack_trace"] = event.pop("exception")
-        record = flext_core.m.LoggingRecord.model_validate({
-            "message": str(event[flext_core.c.HandlerType.EVENT]),
+        record = m.LoggingRecord.model_validate({
+            "message": str(event[c.HandlerType.EVENT]),
             "level": str(event["level"]),
             "context": dict(event),
         })
         sanitized: p.LoggingEvent = dict(
-            _utilities.FlextUtilitiesMetadata.redact_metadata(
+            FlextUtilitiesMetadata.redact_metadata(
                 record.context,
                 keys=tuple(
-                    flext_core.c.SENSITIVE_ERROR_DATA_KEYS
-                    | frozenset(options.redacted_keys)
+                    c.SENSITIVE_ERROR_DATA_KEYS | frozenset(options.redacted_keys)
                 ),
                 values=options.redacted_values,
                 replacement="[REDACTED]",
             )
         )
-        record = flext_core.m.LoggingRecord.model_validate({
-            "message": sanitized[flext_core.c.HandlerType.EVENT],
+        record = m.LoggingRecord.model_validate({
+            "message": sanitized[c.HandlerType.EVENT],
             "level": sanitized["level"],
             "context": sanitized,
             "exception": original_exception,
@@ -155,7 +154,7 @@ class FlextUtilitiesLoggingProcessors(
             The ordered native processors.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
+        structlog = FlextUtilitiesLoggingNative.native_logging
         processors: MutableSequence[Processor] = [
             structlog.contextvars.merge_contextvars,
             structlog.stdlib.add_log_level,
@@ -186,7 +185,7 @@ class FlextUtilitiesLoggingProcessors(
             processors.insert(
                 -2,
                 structlog.processors.CallsiteParameterAdder(
-                    additional_ignores=list(flext_core.c.LOGGING_EMITTER_MODULES)
+                    additional_ignores=list(c.LOGGING_EMITTER_MODULES)
                 ),
             )
         processors.extend(options.processing_stages)

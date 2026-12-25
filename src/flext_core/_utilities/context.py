@@ -13,9 +13,9 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities, c, p, t
-from flext_core._utilities import _logging
+from flext_core import c, m, p, t
+from flext_core._utilities import FlextUtilitiesGenerators
+from flext_core._utilities._logging import FlextUtilitiesLoggingNative
 
 if TYPE_CHECKING:
     from typing import ClassVar
@@ -35,7 +35,7 @@ class FlextUtilitiesContext:
         @staticmethod
         def reset(token: p.ContextProxyToken) -> None:
             """Restore the value captured before a set operation."""
-            structlog = _logging.FlextUtilitiesLoggingNative.native_logging
+            structlog = FlextUtilitiesLoggingNative.native_logging
             if token.previous_value is None:
                 structlog.contextvars.unbind_contextvars(token.key)
             else:
@@ -50,7 +50,7 @@ class FlextUtilitiesContext:
                 The bound value or this proxy's default.
 
             """
-            structlog = _logging.FlextUtilitiesLoggingNative.native_logging
+            structlog = FlextUtilitiesLoggingNative.native_logging
             context: Mapping[str, t.JsonPayload | datetime] = (
                 structlog.contextvars.get_contextvars()
             )
@@ -64,15 +64,13 @@ class FlextUtilitiesContext:
                 The token restoring the previous value.
 
             """
-            structlog = _logging.FlextUtilitiesLoggingNative.native_logging
+            structlog = FlextUtilitiesLoggingNative.native_logging
             previous = self.get()
             if value is None:
                 structlog.contextvars.unbind_contextvars(self._key)
             else:
                 _ = structlog.contextvars.bind_contextvars(**{self._key: value})
-            return flext_core.m.StructlogProxyToken(
-                key=self._key, previous_value=previous
-            )
+            return m.StructlogProxyToken(key=self._key, previous_value=previous)
 
     CORRELATION_ID: ClassVar[p.ContextProxy[str]] = StructlogProxyContextVar[str](
         c.ContextKey.CORRELATION_ID
@@ -164,7 +162,7 @@ class FlextUtilitiesContext:
         correlation_id = (
             correlation_id
             if correlation_id is not None
-            else _utilities.FlextUtilitiesGenerators.generate("correlation")
+            else FlextUtilitiesGenerators.generate("correlation")
         )
         current = FlextUtilitiesContext.CORRELATION_ID.get()
         token = FlextUtilitiesContext.CORRELATION_ID.set(correlation_id)
@@ -195,7 +193,7 @@ class FlextUtilitiesContext:
         current = FlextUtilitiesContext.CORRELATION_ID.get()
         if isinstance(current, str) and current:
             return current
-        new_id = _utilities.FlextUtilitiesGenerators.generate("correlation")
+        new_id = FlextUtilitiesGenerators.generate("correlation")
         _ = FlextUtilitiesContext.CORRELATION_ID.set(new_id)
         return new_id
 
@@ -238,13 +236,13 @@ class FlextUtilitiesContext:
             The mutable operation metadata.
 
         """
-        start = _utilities.FlextUtilitiesGenerators.generate_datetime_utc()
+        start = FlextUtilitiesGenerators.generate_datetime_utc()
         perf = time.perf_counter()
         payload: t.JsonDict = {
             str(c.MetadataKey.START_TIME): start.isoformat(),
             str(c.ContextKey.OPERATION_NAME): operation_name or "",
         }
-        metadata = flext_core.m.ConfigMap.model_validate(payload)
+        metadata = m.ConfigMap.model_validate(payload)
         start_token = FlextUtilitiesContext.OPERATION_START_TIME.set(start)
         meta_token = FlextUtilitiesContext.OPERATION_METADATA.set(payload)
         op_token = (
@@ -345,11 +343,11 @@ class FlextUtilitiesContext:
         }
         values = {"scope_vars": scope_vars}
         if metadata is not None:
-            return flext_core.m.ContextRuntimeState.model_validate({
+            return m.ContextRuntimeState.model_validate({
                 **values,
                 "metadata": metadata.model_copy(),
             })
-        return flext_core.m.ContextRuntimeState.model_validate(values)
+        return m.ContextRuntimeState.model_validate(values)
 
     @staticmethod
     def resolve_context_scope_var(

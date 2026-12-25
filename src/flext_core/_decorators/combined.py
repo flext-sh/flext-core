@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal, overload
 
-import flext_core
-from flext_core import p
+from flext_core import m, p
 from flext_core._decorators import FlextDecoratorsRailway
 
 if TYPE_CHECKING:
@@ -63,7 +62,7 @@ class FlextDecoratorsCombined(FlextDecoratorsRailway):
             A return-preserving decorator, or the result-preserving railway decorator.
 
         """
-        railway = flext_core.m.CombinedRailwayOptions.model_validate({
+        railway = m.CombinedRailwayOptions.model_validate({
             "enabled": railway_enabled,
             "error_code": railway_error_code,
         })
