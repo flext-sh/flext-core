@@ -18,6 +18,9 @@ if TYPE_CHECKING:
     from tests.unit.test_service_operation_listing import (
         TestsFlextCoreServiceOperationListing,
     )
+    from tests.unit.test_service_operation_selection import (
+        TestsFlextServiceOperationSelection,
+    )
     from tests.unit.test_utilities_models_family import (
         TestsFlextCoreUtilitiesModelsFamily,
     )
@@ -29,6 +32,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "TestsFlextCorePayloadNativeLeaves": ".test_payload_native_leaves",
     "TestsFlextCoreServiceOperationListing": ".test_service_operation_listing",
     "TestsFlextCoreUtilitiesModelsFamily": ".test_utilities_models_family",
+    "TestsFlextServiceOperationSelection": ".test_service_operation_selection",
 }
 __all__ = (
     "TestsFlextCoreConfigTomlSections",
@@ -36,6 +40,7 @@ __all__ = (
     "TestsFlextCorePayloadNativeLeaves",
     "TestsFlextCoreServiceOperationListing",
     "TestsFlextCoreUtilitiesModelsFamily",
+    "TestsFlextServiceOperationSelection",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
