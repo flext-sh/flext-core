@@ -226,7 +226,7 @@ user state root, both without the application namespace and under the same rules
 so a relative `XDG_CONFIG_HOME` or `XDG_STATE_HOME` is ignored.
 
 `directories_for(home)` returns the same user directories for any home as a frozen
-`m.AppDirectories`. It touches no file. Environment variables describe the process
+`FlextSettings.AppDirectories`. It touches no file. Environment variables describe the process
 home, so they apply only when `home` equals `settings.home`.
 
 ```python
