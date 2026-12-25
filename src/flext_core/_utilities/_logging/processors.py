@@ -80,7 +80,7 @@ class FlextUtilitiesLoggingProcessors(
             A presentation-only copy of the sanitized event.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         _ = logger, method_name
         selected = runtime_settings or cls.logging_settings()
         hidden = (
@@ -155,7 +155,7 @@ class FlextUtilitiesLoggingProcessors(
             The ordered native processors.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         processors: MutableSequence[Processor] = [
             structlog.contextvars.merge_contextvars,
             structlog.stdlib.add_log_level,

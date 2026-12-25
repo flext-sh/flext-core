@@ -168,6 +168,22 @@ class FlextModelsPydantic:
 
         __hash__ = type.__hash__
 
+        @override
+        def _lazy_asking(cls) -> frozenset[type]:
+            """Add pydantic's model, which reads a missing name from the class.
+
+            An extra is answered by the instance alone, so a model that allows
+            them needs every facade part loaded.
+
+            Returns:
+                The classes whose attribute hooks ask ``cls`` first.
+
+            """
+            asking = super()._lazy_asking()
+            if vars(cls)["model_config"].get("extra") == "allow":
+                return asking
+            return asking | {pydantic.BaseModel}
+
         if not TYPE_CHECKING:
 
             def __getattr__(cls, name: str) -> object:

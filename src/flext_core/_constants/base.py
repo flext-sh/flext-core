@@ -6,7 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -47,9 +48,31 @@ class FlextConstantsBase:
     SCALAR_TYPES: ClassVar[
         tuple[type[str], type[int], type[float], type[bool], type[datetime]]
     ] = (str, int, float, bool, datetime)
+    # Runtime form of the native leaves of ``t.JsonPayload``; ``Path`` joins them
+    # as container content only.
+    PAYLOAD_LEAF_TYPES: ClassVar[
+        tuple[
+            type[str],
+            type[int],
+            type[float],
+            type[bool],
+            type[datetime],
+            type[date],
+            type[Decimal],
+        ]
+    ] = (*SCALAR_TYPES, date, Decimal)
     CONTAINER_TYPES: ClassVar[
-        tuple[type[str], type[int], type[float], type[bool], type[datetime], type[Path]]
-    ] = (str, int, float, bool, datetime, Path)
+        tuple[
+            type[str],
+            type[int],
+            type[float],
+            type[bool],
+            type[datetime],
+            type[date],
+            type[Decimal],
+            type[Path],
+        ]
+    ] = (*PAYLOAD_LEAF_TYPES, Path)
     CONTAINER_AND_COLLECTION_TYPES: ClassVar = (
         *CONTAINER_TYPES,
         list,

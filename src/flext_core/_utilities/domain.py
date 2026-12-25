@@ -52,7 +52,7 @@ class FlextUtilitiesDomain:
             The resulting ``int``.
 
         """
-        if _utilities.FlextUtilitiesGuardsTypeCore.scalar(obj):
+        if isinstance(obj, flext_core.c.PAYLOAD_LEAF_TYPES):
             return hash(obj)
         if isinstance(obj, flext_core.m.FrozenValueModel):
             return hash(obj)

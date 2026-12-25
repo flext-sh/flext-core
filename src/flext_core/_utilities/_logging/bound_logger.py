@@ -9,8 +9,6 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-import structlog
-
 import flext_core
 from flext_core import p, t
 from flext_core._utilities._logging import (
@@ -40,8 +38,6 @@ class FlextUtilitiesLoggingBoundLogger(
     owning facade is injected (ADR-028 D1: a family module never imports its
     own root facade).
     """
-
-    native_logging = structlog
 
     def __init__(
         self,

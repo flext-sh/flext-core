@@ -1,5 +1,7 @@
 # flext-core Documentation
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Start Here](#start-here)
@@ -9,8 +11,6 @@
 - [Governance Pointer](#governance-pointer)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Version: `0.12.13`
 - Project class: `domain`

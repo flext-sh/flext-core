@@ -46,7 +46,7 @@ class FlextUtilitiesLogging(
             The caller's canonical logger.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         native = structlog.stdlib.LoggerFactory(
             ignore_frame_names=list(flext_core.c.LOGGING_EMITTER_MODULES)
         )()
