@@ -28,14 +28,24 @@ if TYPE_CHECKING:
 class TestsFlextCoreLazyNoPrediscovery:
     """Install reads and imports nothing; the first access imports the owner."""
 
+    PUBLICATION_ROUTES = (
+        "flext_core",
+        "flext_core.lazy",
+        "flext_core.flextlazy_exports",
+        "flext_core.flextlazy_bootstrap",
+    )
     REMOVED_MODULE_NAMES = (
         "FlextLazyMember",
         "FlextLazyInstance",
+        "FlextLazyDecoder",
+        "FlextLazyNamespace",
+        "FlextLazyNamespaceMeta",
         "FlextModelMeta",
         "FlextLazyDecodeError",
         "defer_lazy_bases",
         "defer_lazy_instances",
         "lazy_member",
+        "lazy_namespace",
         "merge_lazy_imports",
         "resolve_lazy_members",
         "build_lazy_import_map",
@@ -44,22 +54,35 @@ class TestsFlextCoreLazyNoPrediscovery:
         "normalize_lazy_imports",
     )
     REMOVED_RUNTIME_NAMES = (
+        "class_linearization",
         "class_operations",
         "class_members",
+        "c3_merge",
         "count_decode",
         "miss",
+        "code_cache",
+        "class_cache",
+        "import_cache",
         "normalized_map_cache",
         "install_cache",
         "decode_calls",
         "decode_calls_outside_miss",
         "defer_instances",
         "defer_bases",
+        "_module_code",
+        "_module_classes",
+        "_import_route",
         "_class_node",
+        "_class_bases",
+        "_class_statement",
+        "_units",
         "_norm_map",
     )
     REMOVED_SPECS = (
         "flext_core.flextlazy_member",
         "flext_core.flextlazy_instance",
+        "flext_core.flextlazy_decoder",
+        "flext_core.flextlazy_namespace",
     )
 
     @staticmethod
@@ -86,10 +109,14 @@ class TestsFlextCoreLazyNoPrediscovery:
 
     @staticmethod
     def test_removed_machinery_no_longer_exists() -> None:
-        """No stand-in, prebuilt member table or compat alias remains."""
-        lazy_module = importlib.import_module("flext_core.lazy")
+        """No stand-in, class-level lazy logic, decoder or compat alias remains."""
+        owners = tuple(
+            importlib.import_module(route)
+            for route in TestsFlextCoreLazyNoPrediscovery.PUBLICATION_ROUTES
+        )
         for name in TestsFlextCoreLazyNoPrediscovery.REMOVED_MODULE_NAMES:
-            tm.fail(hasattr(lazy_module, name), msg=name)
+            for owner in owners:
+                tm.fail(hasattr(owner, name), msg=f"{owner.__name__}.{name}")
         for name in TestsFlextCoreLazyNoPrediscovery.REMOVED_RUNTIME_NAMES:
             tm.fail(hasattr(lazy, name), msg=name)
         for spec in TestsFlextCoreLazyNoPrediscovery.REMOVED_SPECS:
@@ -97,7 +124,7 @@ class TestsFlextCoreLazyNoPrediscovery:
 
     @staticmethod
     def test_runtime_modules_read_no_code_objects() -> None:
-        """Package exports resolve without the class decoder of the facades."""
+        """The lazy modules bind no bytecode, finder or loader-code reader."""
         for module_name in (
             "flext_core.flextlazy_bootstrap",
             "flext_core.flextlazy_exports",
