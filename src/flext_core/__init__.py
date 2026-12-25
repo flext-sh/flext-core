@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from flext_core.flextlazy_exports import FlextLazyExports
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
     from flext_core.handlers import FlextHandlers, h
-    from flext_core.lazy import lazy
+    from flext_core.lazy import FlextLazy, lazy
     from flext_core.mixins import FlextMixins, x
     from flext_core.models import FlextModels, m
     from flext_core.protocols import FlextProtocols, p
@@ -62,6 +62,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextDispatcher": ".dispatcher",
     "FlextExceptions": ".exceptions",
     "FlextHandlers": ".handlers",
+    "FlextLazy": ".lazy",
     "FlextLazyBootstrap": ".flextlazy_bootstrap",
     "FlextLazyExports": ".flextlazy_exports",
     "FlextMixins": ".mixins",
@@ -114,6 +115,7 @@ __all__ = (
     "FlextDispatcher",
     "FlextExceptions",
     "FlextHandlers",
+    "FlextLazy",
     "FlextLazyBootstrap",
     "FlextLazyExports",
     "FlextMixins",

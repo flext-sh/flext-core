@@ -33,8 +33,12 @@ def install_lazy_exports(
     )
 
 
-lazy = FlextLazyExports()
+class FlextLazy(FlextLazyExports):
+    """Public owner of the package exports every generated initializer installs."""
+
+
+lazy = FlextLazy()
 """Shared lazy owner used by package-level exports: the single runtime owner."""
 
 
-__all__ = ("install_lazy_exports", "lazy")
+__all__ = ("FlextLazy", "install_lazy_exports", "lazy")
