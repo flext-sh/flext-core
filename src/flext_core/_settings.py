@@ -4,8 +4,8 @@ ONE base class, no MRO field-mixins and no composed facade imports. Its director
 contract lives in the layer-zero ``FlextSettingsDirectories`` it extends. Override
 annotations use the lower settings protocol owner. ``FlextSettings`` carries the
 per-class singleton lifecycle, the canonical helper API (``fetch_global``/``clone``/
-``update_global``/``reset_for_testing``/``resolve_env_file``), the namespace
-registry, and the five universal runtime fields every FLEXT app shares.
+``update_global``/``reload_global``/``reset_for_testing``/``resolve_env_file``),
+the namespace registry, and the five universal runtime fields every FLEXT app shares.
 
 Canonical usage — always this shape:
 
@@ -22,8 +22,10 @@ package exports its own ``settings`` singleton the same way.
 
 The global lifecycle alone publishes a singleton; direct construction creates
 an isolated instance. Once published, each concrete class keeps that root identity.
-Updates and test resets validate detached candidates before publishing their
-state in place, so already-imported handles remain live even after source repoints.
+Updates, reloads and test resets validate detached candidates before publishing
+their state in place, so already-imported handles remain live even after source
+repoints. Only the composition root reloads; a service works on a ``clone``. A field
+that needs a new process is declared with the native ``Field(frozen=True)``.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -34,7 +36,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
-from collections.abc import Generator, Mapping, MutableMapping, Sequence
+from collections.abc import Generator, Iterator, Mapping, MutableMapping, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import date, datetime
@@ -60,6 +62,7 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+import flext_core
 from flext_core._constants import FlextConstantsLogging, FlextConstantsSettings
 from flext_core._settings_directories import FlextSettingsDirectories
 
@@ -67,6 +70,8 @@ if TYPE_CHECKING:
     from typing import Unpack
 
     from pydantic import ConfigDict
+
+    from flext_core import p
 
 
 PydanticBaseSettingsSource = _PydanticBaseSettingsSource
@@ -509,13 +514,77 @@ class FlextSettings(FlextSettingsDirectories):
             cls._validate_overrides(**overrides)
             current = cls._instance
             if current is None:
-                validated = cls._load_sources(**overrides)
-                cls._instance = validated
-                return validated
+                return cls._publish(cls._load_sources(**overrides))
             if overrides:
-                validated = current.clone(**overrides)
-                current.__setstate__(validated.__getstate__())
+                cls._publish(current.clone(**overrides))
             return current
+
+    @classmethod
+    def _publish(cls, validated: Self) -> Self:
+        """Move validated state into the root readers hold, or make it the root.
+
+        Returns:
+            The published root.
+
+        """
+        current = cls._instance
+        if current is None:
+            cls._instance = validated
+            return validated
+        current.__setstate__(validated.__getstate__())
+        return current
+
+    @classmethod
+    def reload_global(cls) -> p.Result[Self]:
+        """Read every source again into the published root, or change nothing.
+
+        For the composition root of a long-running process, which alone decides
+        when: a library never calls it and a service works on a ``clone``. Values
+        applied by ``update_global`` give way to the sources.
+
+        Returns:
+            The root with its new state; or a failure that names the invalid or
+            fixed fields without their values, with the previous state intact.
+
+        """
+        return flext_core.r.create_from_callable(cls._reload_sources)
+
+    @classmethod
+    def _reload_sources(cls) -> Self:
+        """Validate the sources and publish them unless a fixed field changes.
+
+        Returns:
+            The published root.
+
+        Raises:
+            ValueError: If a field declared ``frozen`` would change.
+
+        """
+        with cls._lock:
+            validated = cls._load_sources()
+            if cls._instance is not None and (
+                fixed := ", ".join(cls._fixed_changes(cls._instance, validated))
+            ):
+                msg = f"Fixed settings of {cls.__name__} need a new process: {fixed}"
+                raise ValueError(msg)
+            return cls._publish(validated)
+
+    @classmethod
+    def _fixed_changes(cls, current: BaseModel, validated: BaseModel) -> Iterator[str]:
+        """Find the fields declared ``frozen`` that differ, at any depth.
+
+        Yields:
+            The dotted path of each changed field.
+
+        """
+        for name, field in type(current).model_fields.items():
+            before, after = getattr(current, name), getattr(validated, name)
+            if field.frozen and before != after:
+                yield name
+            elif isinstance(before, BaseModel) and isinstance(after, BaseModel):
+                yield from (
+                    f"{name}.{path}" for path in cls._fixed_changes(before, after)
+                )
 
     @classmethod
     def _validate_overrides(cls, **overrides: FlextSettings._OverrideValue) -> None:
@@ -536,13 +605,13 @@ class FlextSettings(FlextSettingsDirectories):
     def reset_for_testing(cls) -> None:
         """Reload sources into a published root; leave an unused class lazy.
 
+        Stands for a new process, so a field declared ``frozen`` may change.
         Repoint the real environment before calling and restore it before calling
         again. Validation failure leaves the published state and reference intact.
         """
         with cls._lock:
             if cls._instance is not None:
-                validated = cls._load_sources()
-                cls._instance.__setstate__(validated.__getstate__())
+                cls._publish(cls._load_sources())
 
     @model_validator(mode="after")
     def _validate_logging(self) -> Self:
