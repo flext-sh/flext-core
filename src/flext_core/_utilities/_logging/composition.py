@@ -38,7 +38,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
             The imported structlog module for owner-internal access.
 
         """
-        return _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        return _logging.FlextUtilitiesLoggingNative.native_logging
 
     @staticmethod
     def _resolve_logger_factory(
@@ -52,7 +52,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
             The selected output factory.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         state = FlextUtilitiesLoggingState.current()
         if (
             not async_logging or logger_factory is not None
@@ -89,7 +89,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
             ValueError: If no output factory can be elected.
 
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         console = (
             options.console_renderer
             if options.console_renderer is not None
@@ -138,7 +138,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
         Cached public loggers lazily consume the same elected composition.
         Caller-supplied handlers retain ownership of their delivery lifecycle.
         """
-        structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+        structlog = _logging.FlextUtilitiesLoggingNative.native_logging
         owner = FlextUtilitiesLoggingState
         if (
             owner.current().options is not None

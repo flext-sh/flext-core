@@ -35,7 +35,7 @@ class FlextUtilitiesContext:
         @staticmethod
         def reset(token: p.ContextProxyToken) -> None:
             """Restore the value captured before a set operation."""
-            structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+            structlog = _logging.FlextUtilitiesLoggingNative.native_logging
             if token.previous_value is None:
                 structlog.contextvars.unbind_contextvars(token.key)
             else:
@@ -50,7 +50,7 @@ class FlextUtilitiesContext:
                 The bound value or this proxy's default.
 
             """
-            structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+            structlog = _logging.FlextUtilitiesLoggingNative.native_logging
             context: Mapping[str, t.JsonPayload | datetime] = (
                 structlog.contextvars.get_contextvars()
             )
@@ -64,7 +64,7 @@ class FlextUtilitiesContext:
                 The token restoring the previous value.
 
             """
-            structlog = _logging.FlextUtilitiesLoggingBoundLogger.native_logging
+            structlog = _logging.FlextUtilitiesLoggingNative.native_logging
             previous = self.get()
             if value is None:
                 structlog.contextvars.unbind_contextvars(self._key)
