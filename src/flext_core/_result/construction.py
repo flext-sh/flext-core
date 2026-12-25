@@ -334,7 +334,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         if error is None:
             error = "" if exception is None else flext_core.e.error_text(exception)
         resolved_error_code = error_code or cls._extract_exception_error_code(exception)
-        # Why: redact caller-supplied AND auto-extracted error_data (security mro-8taj)
+        # Why: redact caller-supplied AND auto-extracted error_data (security)
         resolved_error_data = cls._filter_sensitive_error_data(
             cls.validate_error_data(error_data)
             if error_data is not None

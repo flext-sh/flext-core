@@ -56,8 +56,8 @@ forbids a loader in a consumer, yet a consumer has to write both today.
 - Binding a value to another home when it is rendered. It is template behavior, required
   in the
   [flext-cli PRD](https://github.com/flext-sh/flext-cli/blob/0.12.0-dev/docs/prd/deferred-binding.md).
-- The engine that loads a letter on use (ADR-018, epic `flext-v4rtx`). This change works
-  with it and without it.
+- The engine that loads a letter on use (ADR-018, delivered by its own epic). This change
+  works with it and without it.
 - Compatibility aliases (ADR-005 §5).
 
 ## Users and use cases

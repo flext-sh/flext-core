@@ -161,6 +161,16 @@ class FlextSettingsDirectories(BaseSettings):
         return FlextSettingsDirectories._platform_root("config")
 
     @staticmethod
+    def platform_state_root() -> Path:
+        """Return the OS-native state root shared by every application namespace.
+
+        Returns:
+            The platform state root, including its existing environment override.
+
+        """
+        return FlextSettingsDirectories._platform_root("state")
+
+    @staticmethod
     def system_config_roots() -> tuple[Path, ...]:
         """Return the system config roots shared with configuration loading.
 
@@ -207,7 +217,7 @@ class FlextSettingsDirectories(BaseSettings):
         """Return the owning project's own namespace, derived from ``env_prefix``.
 
         This is the default identity when no application registered one, so a
-        standalone project (e.g. ``ai-hub``) transparently owns its own
+        standalone project (e.g. ``sample-hub``) transparently owns its own
         directories without being forced to call ``apply_app_namespace``.
         """
         env_prefix = cls.model_config.get("env_prefix") or cls.ENV_PREFIX

@@ -160,8 +160,8 @@ class TestsFlextCoreSettings:
         def test_unregistered_owner_namespace_prevails_by_default() -> None:
             """Without registration, the owning project's own namespace is the default.
 
-            Registration is never mandatory: a standalone project (e.g. ``ai-hub``)
-            transparently owns ``<root>/ai-hub`` directories, not the ``flext``
+            Registration is never mandatory: a standalone project (e.g. ``sample-hub``)
+            transparently owns ``<root>/sample-hub`` directories, not the ``flext``
             fallback, purely from its ``env_prefix``.
             """
             if sys.platform not in {"linux", "linux2"}:
@@ -173,16 +173,16 @@ class TestsFlextCoreSettings:
                 vars_to_clear=("FLEXT_APP_NAMESPACE",),
             ):
 
-                class _AiHubSettings(FlextSettings):
+                class _SampleHubSettings(FlextSettings):
                     model_config = FlextSettings.model_config | {
-                        "env_prefix": "AI_HUB_",
+                        "env_prefix": "SAMPLE_HUB_",
                     }
 
-                _AiHubSettings.reset_for_testing()
-                s = _AiHubSettings.fetch_global()
-                tm.that(s.cache_dir, eq=Path("/xdg/cache/ai-hub"))
-                tm.that(s.data_dir, eq=Path("/xdg/data/ai-hub"))
-                _AiHubSettings.reset_for_testing()
+                _SampleHubSettings.reset_for_testing()
+                s = _SampleHubSettings.fetch_global()
+                tm.that(s.cache_dir, eq=Path("/xdg/cache/sample-hub"))
+                tm.that(s.data_dir, eq=Path("/xdg/data/sample-hub"))
+                _SampleHubSettings.reset_for_testing()
 
         @staticmethod
         def test_computed_directories_serialize_with_current_application() -> None:
@@ -376,6 +376,36 @@ class TestsFlextCoreSettings:
                         )
                     ),
                 )
+
+        @staticmethod
+        def test_platform_state_root_honours_only_an_absolute_xdg_state_home(
+            tmp_path: Path,
+        ) -> None:
+            """Only an absolute ``XDG_STATE_HOME`` relocates the shared state root."""
+            home = tmp_path / "home"
+            state_home = tmp_path / "xdg-state"
+            default = home / ".local" / "state"
+            with u.Tests.env_vars_context(env_vars={"HOME": str(home)}):
+                for scope, expected in (
+                    (
+                        u.Tests.env_vars_context(
+                            env_vars={"XDG_STATE_HOME": str(state_home)}
+                        ),
+                        state_home,
+                    ),
+                    (
+                        u.Tests.env_vars_context(vars_to_clear=("XDG_STATE_HOME",)),
+                        default,
+                    ),
+                    (
+                        u.Tests.env_vars_context(
+                            env_vars={"XDG_STATE_HOME": "relative/state"}
+                        ),
+                        default,
+                    ),
+                ):
+                    with scope:
+                        tm.that(FlextSettings.platform_state_root(), eq=expected)
 
         @staticmethod
         def test_directories_for_another_home_ignore_the_environment() -> None:

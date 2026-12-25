@@ -11,6 +11,7 @@ import inspect
 import sys
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
+from functools import cached_property, partialmethod
 from importlib.machinery import PathFinder
 from itertools import count
 from threading import RLock, get_ident
@@ -52,6 +53,7 @@ class FlextLazy(FlextLazyDecoder):
 
     __slots__ = (
         "facades",
+        "followed",
         "following",
         "live",
         "lock",
@@ -71,6 +73,8 @@ class FlextLazy(FlextLazyDecoder):
         self.lock = RLock()
         # Numbers the classes that repeat the name of another one.
         self.serial = count(1)
+        # The order in which every ``super`` of a class already continues.
+        self.followed: WeakKeyDictionary[type, tuple[type, ...]] = WeakKeyDictionary()
         # Classes whose ``super`` continuations a thread is loading.
         self.following: set[tuple[type, int]] = set()
         self.facades: WeakKeyDictionary[type, tuple[ClassNode, ...]] = (
@@ -156,16 +160,21 @@ class FlextLazy(FlextLazyDecoder):
 
     def complete(self, cls: type, only: str | None = None) -> None:
         """Load the parts of ``cls`` that store a special method, or ``only`` it."""
-        for node in self.order(cls) if self._facades(cls) else ():
-            stored = self._special_names(node)
-            if (only in stored if only else stored) and (
-                self.loaded(node) not in cls.__mro__
-            ):
-                self._take(cls, node)
+        missing = [
+            node
+            for node in (self.order(cls) if self._facades(cls) else ())
+            if (stored := self._special_names(node))
+            and (only is None or only in stored)
+            and self.loaded(node) not in cls.__mro__
+        ]
+        if missing:
+            self._take(cls, *missing)
 
     def follow_super(self, cls: type) -> None:
         """Load the classes that ``super`` in a loaded one continues to."""
         running = cls, get_ident()
+        if self.followed.get(cls) is cls.__mro__:
+            return
         if running in self.following:
             # Loading for this same walk: it looks again when the load ends.
             return
@@ -177,6 +186,8 @@ class FlextLazy(FlextLazyDecoder):
                 # A module still importing settles the facade when it exports.
                 if found[0] not in sys.modules or self.loaded(found) is not None:
                     self._take(cls, found)
+            if not tried:
+                self.followed[cls] = cls.__mro__
         finally:
             self.following.discard(running)
 
@@ -185,22 +196,27 @@ class FlextLazy(FlextLazyDecoder):
         order = (self.node(cls), *self.order(cls))
         present = {self.node(klass) for klass in cls.__mro__}
         for index, node in enumerate(order):
-            if node not in present:
+            if node not in present or not (reads := self._super_reads(node)):
                 continue
-            names = set(self._super_reads(node))
+            names = set(reads)
             for later in order[index + 1 :]:
-                stored = names & self.member_names(later) if names else names
+                if not names:
+                    break
+                stored = names & self.member_names(later)
                 if stored and later not in present and later not in tried:
                     return later
                 names -= stored
         return None
 
-    def _take(self, cls: type, node: ClassNode) -> None:
-        """Load the class of ``node`` into every facade ``cls`` inherits."""
-        self.adopt(self.load_class(node))
+    def _take(self, cls: type, *nodes: ClassNode) -> None:
+        """Load the classes of ``nodes`` into every facade ``cls`` inherits."""
+        self.adopt(*(self.load_class(node) for node in nodes))
         for facade in self._facades(cls):
-            if node in self.order(facade):
-                self.settle(facade, node)
+            for node in nodes:
+                if node in self.order(facade) and (
+                    self.loaded(node) not in facade.__mro__
+                ):
+                    self.settle(facade, node)
 
     def _facades(self, cls: type) -> list[type]:
         """Return the facades in the order of ``cls``, itself included."""
@@ -292,14 +308,14 @@ class FlextLazy(FlextLazyDecoder):
             )
         return [cls, *merged, *ends]
 
-    def adopt(self, part: type) -> None:
-        """Make a loaded class a real base of every facade that inherits it."""
-        node = self.node(part)
+    def adopt(self, *parts: type) -> None:
+        """Make loaded classes real bases of every facade that inherits them."""
+        loaded = {self.node(part): part for part in parts}
         with self.lock:
             unread = [
                 facade
                 for package, facades in self.unread.items()
-                if f"{node[0]}.".startswith(f"{package}.")
+                if any(f"{module}.".startswith(f"{package}.") for module, _ in loaded)
                 for facade in facades
             ]
         for facade in unread:
@@ -309,7 +325,10 @@ class FlextLazy(FlextLazyDecoder):
                 facade
                 for facade in self.facades
                 if facade in self.waiting
-                or (node in self.orders.get(facade, ()) and part not in facade.__mro__)
+                or any(
+                    node in loaded and loaded[node] not in facade.__mro__
+                    for node in self.orders.get(facade, ())
+                )
             ]
         for facade in affected:
             self.settle(facade)
@@ -600,7 +619,13 @@ class FlextLazy(FlextLazyDecoder):
                 for value in values
                 for function in (
                     inspect.unwrap(getattr(value, "__func__", value)),
-                    *(getattr(value, name, None) for name in ("fget", "fset", "func")),
+                    *(
+                        (value.fget, value.fset)
+                        if isinstance(value, property)
+                        else (value.func,)
+                        if isinstance(value, (cached_property, partialmethod))
+                        else ()
+                    ),
                 )
             )
             self.supers[node] = found
@@ -612,9 +637,19 @@ class FlextLazy(FlextLazyDecoder):
         A second class under a name another one holds (a local class, a dynamic
         one) gets a name of its own, so the two never share their members.
         """
+        known = self.nodes.get(klass)
+        if known is not None:
+            return known
         plain = klass.__module__, klass.__qualname__
         bound = self._bound(plain)
         if bound is klass:
+            with self.lock:
+                before = self.live.get(plain)
+                if before is not None and before is not klass:
+                    # The module bound the name again: the first class is renamed.
+                    self.nodes.pop(before, None)
+                self.live[plain] = klass
+                self.nodes[klass] = plain
             return plain
         with self.lock:
             found = self.nodes.get(klass)
