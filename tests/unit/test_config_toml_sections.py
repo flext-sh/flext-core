@@ -176,7 +176,8 @@ class TestsFlextCoreConfigTomlSections:
     def test_rejected_value_names_only_its_own_file(self, config_dir: Path) -> None:
         """A wrong key in a section cites that file and never its value."""
         section = self._domain(config_dir)
-        self._write(section, "unknown = 1\n")
+        rejected = "rejected-credential"
+        self._write(section, f'unknown = "{rejected}"\n')
         with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
