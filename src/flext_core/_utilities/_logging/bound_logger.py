@@ -12,18 +12,16 @@ from typing import TYPE_CHECKING
 import flext_core
 from flext_core import p, t
 from flext_core._utilities._logging import (
+    FlextUtilitiesLoggingComposition,
     FlextUtilitiesLoggingContextBinding,
     FlextUtilitiesLoggingExceptionInfo,
     FlextUtilitiesLoggingLevels,
+    FlextUtilitiesLoggingState,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from typing import Self
-
-
-if TYPE_CHECKING:
-    from flext_core._utilities import FlextUtilitiesLogging
 
 
 class FlextUtilitiesLoggingBoundLogger(
@@ -34,16 +32,13 @@ class FlextUtilitiesLoggingBoundLogger(
     """Context-aware bound logger instance handed out by the logging facade.
 
     Composed via MRO from the context binding and the level/exception parts it
-    calls. Each instance owns one logger name and its structlog binding. The
-    owning facade is injected (ADR-028 D1: a family module never imports its
-    own root facade).
+    calls. Each instance owns one logger name and its structlog binding.
     """
 
     def __init__(
         self,
         name: str,
         *,
-        owner: type[FlextUtilitiesLogging],
         context: Mapping[str, t.JsonPayload | None] | None = None,
         runtime_settings: p.LoggingSettings | None = None,
         native_logger: p.NativeLoggingWrapper | None = None,
@@ -55,7 +50,6 @@ class FlextUtilitiesLoggingBoundLogger(
 
         """
         super().__init__()
-        self._owner = owner
         self._scoped_settings = runtime_settings
         if not name:
             msg = "logger name is required"
@@ -65,7 +59,7 @@ class FlextUtilitiesLoggingBoundLogger(
         resolved_context: t.MutableJsonMapping = {}
         if context is not None:
             resolved_context = dict(
-                self._owner.to_container_context({
+                self.to_container_context({
                     key: value for key, value in context.items() if value is not None
                 }),
             )
@@ -93,7 +87,7 @@ class FlextUtilitiesLoggingBoundLogger(
         if native_logger is not None:
             self._native = native_logger.bind(**resolved_context)
         else:
-            self._native = self._owner.structlog().wrap_logger(
+            self._native = FlextUtilitiesLoggingComposition.structlog().wrap_logger(
                 None,
                 processors=None,
                 wrapper_class=None,
@@ -110,22 +104,24 @@ class FlextUtilitiesLoggingBoundLogger(
     @property
     def _context(self) -> p.LoggingContext:
         """Context mapping for BindableLogger protocol compliance."""
-        context: p.LoggingContext = self._owner.structlog().get_context(self._native)
+        structlog = FlextUtilitiesLoggingComposition.structlog()
+        context: p.LoggingContext = structlog.get_context(self._native)
         return context
 
     @property
     def logger(self) -> p.NativeLoggingWrapper:
         """Native lazy composition, including the latest factory and processors."""
         if self._scoped_settings is None:
-            self._owner.ensure_structlog_configured()
+            FlextUtilitiesLoggingComposition.ensure_structlog_configured()
         return self._native
 
     def _with_native(self, native_logger: p.NativeLoggingWrapper) -> Self:
         """Return a copy of this logger over another native binding."""
         return self.__class__(
             self.name,
-            owner=self._owner,
-            context=self._owner.structlog().get_context(native_logger),
+            context=FlextUtilitiesLoggingComposition.structlog().get_context(
+                native_logger
+            ),
             runtime_settings=self._scoped_settings,
             native_logger=native_logger if self._scoped_settings is not None else None,
         )
@@ -143,7 +139,6 @@ class FlextUtilitiesLoggingBoundLogger(
         """
         return self.__class__(
             self.name,
-            owner=self._owner,
             context=context,
             runtime_settings=self._scoped_settings,
             # structlog's native ``new()`` clears this logger's context in
@@ -181,7 +176,7 @@ class FlextUtilitiesLoggingBoundLogger(
 
         """
         result: p.LoggingEvent = {
-            k: self._owner.to_container_value(v) for k, v in context.items()
+            k: self.to_container_value(v) for k, v in context.items()
         }
         if exception is not None:
             result["exception_type"] = exception.__class__.__name__
@@ -260,7 +255,7 @@ class FlextUtilitiesLoggingBoundLogger(
         """Prepare one event and emit it through the native pipeline."""
         level_str = logging.getLevelName(self.level_number(level)).lower()
         native_context: p.LoggingEvent = dict(
-            self._owner.to_container_context({
+            self.to_container_context({
                 key: value
                 for key, value in context.items()
                 if key not in {"exc_info", "exception"}
@@ -345,7 +340,9 @@ class FlextUtilitiesLoggingBoundLogger(
             The logging result, including disabled-trace success.
 
         """
-        selected = self._scoped_settings or self._owner.logging_settings()
+        selected = (
+            self._scoped_settings or FlextUtilitiesLoggingState.logging_settings()
+        )
         if selected.trace:
             return self._log(flext_core.c.LogLevel.DEBUG, message, *args, **kwargs)
         return flext_core.r[bool].ok(value=True)
