@@ -184,7 +184,7 @@ class FlextDecoratorsLogging(FlextDecoratorsLoggingPayloads):
             exc_kw: _typings.FlextTypingBase.MutableJsonMapping = {
                 "function": spec.func_name,
                 "success": False,
-                "error": str(exc),
+                "error": flext_core.e.error_text(exc),
                 "error_type": exc.__class__.__name__,
                 flext_core.c.ContextScope.OPERATION: spec.op_name,
             }

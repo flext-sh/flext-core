@@ -33,7 +33,7 @@ class FlextTypesAnnotateds:
 
     # -- string constraints --------------------------------------------------
     type NonEmptyStr = Annotated[str, Len(1)]
-    # NOTE (multi-agent, bead mro-wfc8): StrippedStr strips surrounding whitespace and
+    # NOTE (multi-agent): StrippedStr strips surrounding whitespace and
     # rejects blank/whitespace-only (was Annotated[str, Len(1)] — a copy of NonEmptyStr
     # that neither stripped nor rejected "   "). Canonical reuse point for the workspace
     # declaration-purity campaign (models drop validate_business_rules

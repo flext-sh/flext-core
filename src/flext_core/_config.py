@@ -94,7 +94,7 @@ class FlextConfig(BaseSettings):
         Derived from the concrete subclass's own import package, so every
         FLEXT distribution owns ``<import-package-with-dashes>`` without
         naming itself anywhere (``flext_core`` -> ``flext-core``,
-        ``ai_hub`` -> ``ai-hub``).
+        ``sample_hub`` -> ``sample-hub``).
 
         Returns:
             The namespace segment owned by the declaring package.

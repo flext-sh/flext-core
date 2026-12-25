@@ -78,10 +78,11 @@ class FlextHandlersPipeline[MessageT_contra, ResultT](
         try:
             result = self.handle(message)
         except c.EXC_BROAD_RUNTIME as exc:
-            self._record_execution_metrics(success=False, error=str(exc))
+            text = flext_core.e.error_text(exc)
+            self._record_execution_metrics(success=False, error=text)
             return flext_core.r[ResultT].fail_op(
                 "run handler pipeline",
-                c.ERR_HANDLER_CRITICAL_FAILURE.format(error=str(exc)),
+                c.ERR_HANDLER_CRITICAL_FAILURE.format(error=text),
             )
         else:
             self._record_execution_metrics(success=result.success)

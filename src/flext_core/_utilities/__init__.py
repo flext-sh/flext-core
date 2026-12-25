@@ -37,8 +37,6 @@ if TYPE_CHECKING:
     )
     from flext_core._utilities.handler import FlextUtilitiesHandler
     from flext_core._utilities.logging import FlextUtilitiesLogging
-    from flext_core._utilities.logging_config import FlextUtilitiesLoggingConfig
-    from flext_core._utilities.logging_context import FlextUtilitiesLoggingContext
     from flext_core._utilities.mapper import FlextUtilitiesMapper
     from flext_core._utilities.mapper_access import FlextUtilitiesMapperAccess
     from flext_core._utilities.mapper_extract import FlextUtilitiesMapperExtract
@@ -85,8 +83,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextUtilitiesGuardsTypeProtocol": ".guards_type_protocol",
     "FlextUtilitiesHandler": ".handler",
     "FlextUtilitiesLogging": ".logging",
-    "FlextUtilitiesLoggingConfig": ".logging_config",
-    "FlextUtilitiesLoggingContext": ".logging_context",
     "FlextUtilitiesMapper": ".mapper",
     "FlextUtilitiesMapperAccess": ".mapper_access",
     "FlextUtilitiesMapperExtract": ".mapper_extract",
@@ -130,8 +126,6 @@ __all__ = (
     "FlextUtilitiesGuardsTypeProtocol",
     "FlextUtilitiesHandler",
     "FlextUtilitiesLogging",
-    "FlextUtilitiesLoggingConfig",
-    "FlextUtilitiesLoggingContext",
     "FlextUtilitiesMapper",
     "FlextUtilitiesMapperAccess",
     "FlextUtilitiesMapperExtract",
