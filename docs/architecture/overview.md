@@ -1,6 +1,6 @@
 # Architecture Overview
 
-<!-- Revision 2026-12-14.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+<!-- Revision 2026-12-24.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
 
@@ -103,11 +103,11 @@ on handler metadata.
 
 Check links and source revisions when editing this page. Follow the
 [existing validation route](clean-architecture.md#verification-commands).
-On the shared host, run from `flext-core/`:
+Run from `flext-core/`:
 
 ```bash
-ai-hub run -- make check
-ai-hub run -- make tests
+make check
+make tests
 ```
 
 Record the executed scope. A primary check and a selected test population do not
