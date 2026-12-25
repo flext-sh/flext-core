@@ -92,7 +92,7 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
                             timeout_seconds=max_duration,
                             operation=func.__name__,
                             duration_seconds=duration,
-                            original_error=str(exc),
+                            original_error=flext_core.e.error_text(exc),
                         ) from exc
                     raise
                 else:

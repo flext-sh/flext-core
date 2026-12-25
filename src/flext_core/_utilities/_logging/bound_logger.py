@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 if TYPE_CHECKING:
-    from flext_core._utilities import FlextUtilitiesLogging
+    from flext_core._utilities._logging import FlextUtilitiesLoggingEntrypoints
 
 
 class FlextUtilitiesLoggingBoundLogger(
@@ -43,7 +43,7 @@ class FlextUtilitiesLoggingBoundLogger(
         self,
         name: str,
         *,
-        owner: type[FlextUtilitiesLogging],
+        owner: type[FlextUtilitiesLoggingEntrypoints],
         context: Mapping[str, t.JsonPayload | None] | None = None,
         runtime_settings: p.LoggingSettings | None = None,
         native_logger: p.NativeLoggingWrapper | None = None,
@@ -185,7 +185,7 @@ class FlextUtilitiesLoggingBoundLogger(
         }
         if exception is not None:
             result["exception_type"] = exception.__class__.__name__
-            result["exception_message"] = str(exception)
+            result["exception_message"] = flext_core.e.error_text(exception)
         if exception is not None or exc_info:
             result["exc_info"] = exception if exception is not None else exc_info
         return result
@@ -269,7 +269,12 @@ class FlextUtilitiesLoggingBoundLogger(
         if selected_info is not None:
             native_context["exc_info"] = selected_info
         if args:
-            native_context["positional_args"] = args
+            native_context["positional_args"] = tuple(
+                flext_core.e.error_text(arg)
+                if isinstance(arg, flext_core.c.ValidationError)
+                else arg
+                for arg in args
+            )
         getattr(self.logger, level_str)(event, **native_context)
 
     def critical(self, msg: str, *args: p.LogValue, **kw: p.LogValue) -> p.LogResult:

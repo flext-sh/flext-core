@@ -7,6 +7,7 @@
 - [Singleton Access](#singleton-access)
 - [Safe Override Application](#safe-override-application)
 - [Context-Specific Settings](#context-specific-settings)
+- [Reload in a Running Process](#reload-in-a-running-process)
 - [Custom Settings Models](#custom-settings-models)
 - [Environment Variables](#environment-variables)
 - [Settings and Config](#settings-and-config)
@@ -25,6 +26,7 @@ Pydantic v2 settings model with:
 - Environment resolution
 - Singleton access via `fetch_global()`
 - Override helpers (`clone`, `fetch_global(overrides=...)`, `update_global`)
+- Reload of a running process with `reload_global()`
 
 All snippets below are standalone and executable.
 
@@ -126,6 +128,34 @@ if worker_settings.log_level != expected_level:
     raise RuntimeError(message)
 ```
 
+## Reload in a Running Process
+
+`reload_global()` reads every source again into the instance that readers already hold.
+It returns a result: a failure names the invalid field without its value and leaves the
+previous state intact.
+
+Declare a field that needs a new process, such as a listening port, with the native
+`Field(frozen=True)`. A reload that would change it fails and names it.
+
+```python
+from flext_core import FlextSettings, m
+
+
+class ServiceSettings(FlextSettings):
+    limit: int = m.Field(default=10, ge=1)
+    listen_port: int = m.Field(default=8000, frozen=True)
+
+
+outcome = ServiceSettings.reload_global()
+if outcome.failure:
+    print(outcome.error)
+```
+
+Only the composition root of the application decides when to reload, for example in its
+own signal handler. A library never calls it and never installs a handler. A service
+takes one `clone()` at the start of its work and keeps that state until the end. The
+sources win: values applied earlier with `update_global` are replaced.
+
 ## Custom Settings Models
 
 Subclass `FlextSettings` to define bounded domain settings; base fields are inherited.
@@ -219,8 +249,14 @@ As the XDG specification requires, a relative `XDG_DATA_HOME`, `XDG_STATE_HOME`,
 important directory first. macOS and Windows have no XDG system lists, so both are
 empty there.
 
+A consumer that reads a root shared by every application, rather than its own
+directory, reads it from the same owner. `FlextSettings.platform_config_root()`
+returns the user config root and `FlextSettings.platform_state_root()` returns the
+user state root, both without the application namespace and under the same rules,
+so a relative `XDG_CONFIG_HOME` or `XDG_STATE_HOME` is ignored.
+
 `directories_for(home)` returns the same user directories for any home as a frozen
-`m.AppDirectories`. It touches no file. Environment variables describe the process
+`FlextSettings.AppDirectories`. It touches no file. Environment variables describe the process
 home, so they apply only when `home` equals `settings.home`.
 
 ```python

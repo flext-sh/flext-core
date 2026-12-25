@@ -1,4 +1,4 @@
-"""Plugin lifecycle, validation, and explicitly shared registry examples.
+"""Plugin lifecycle, validation, and registry isolation examples.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 import examples
 import flext_core
 from examples.ex_12_registry_flow import ExamplesFlextRegistryFlow
-from examples.ex_12_registry_support import RegistryLookup
 
 if TYPE_CHECKING:
     from examples import p
@@ -134,25 +133,15 @@ class ExamplesFlextRegistryPlugins(ExamplesFlextRegistryFlow):
                 registry.unregister_plugin(category, name, scope=scope).value,
             )
 
-        self.section("explicit_sharing")
+        self.section("instance_isolation")
         registry.register_plugin(category, name, payload).unwrap()
-        lookup = RegistryLookup(registry=registry, category=category, plugin_name=name)
-        shared = RegistryLookup(registry=registry, category=category, plugin_name=name)
-        isolated = RegistryLookup(
-            registry=flext_core.FlextRegistry.create(),
-            category=category,
-            plugin_name=name,
-        )
-        self.audit_check("service.shared_registry", lookup.registry is shared.registry)
+        other = flext_core.FlextRegistry.create()
         self.audit_check(
-            "service.shared_payload",
-            lookup.execute().value is shared.execute().value is payload,
+            "instance.isolated", other.fetch_plugin(category, name).failure
         )
-        self.audit_check("service.isolated", isolated.execute().failure)
         self.audit_check(
-            "service.cleanup", registry.unregister_plugin(category, name).value
+            "instance.cleanup", registry.unregister_plugin(category, name).value
         )
-        self.audit_check("service.removal_visible", shared.execute().failure)
         self.audit_check(
             "register.service", registry.register(self.rand_str(8), payload).value
         )

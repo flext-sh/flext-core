@@ -43,7 +43,7 @@ Keep `FlextLazy` as the public bootstrap owner and preserve the consumed map,
 installation and descriptor contracts. Generated initializers must be able to load
 that owner before any package whose initializer it installs. Migrate consumed
 public signatures under ADR-028 Decision 7; an absent source file is not evidence
-that its consumer census is zero. `flext-ir794` owns this cut under `flext-brr3y`.
+that its consumer census is zero. A separate tracked task owns this cut.
 
 ### Failure factory responsibility
 

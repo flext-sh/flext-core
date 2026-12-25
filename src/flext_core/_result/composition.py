@@ -23,7 +23,6 @@ from abc import ABC
 from collections.abc import MutableSequence, Sequence
 from typing import TYPE_CHECKING
 
-from flext_core import _models
 from flext_core._constants import FlextConstantsErrors
 from flext_core._result import FlextResultTransforms
 
@@ -125,7 +124,7 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
                 except exceptions as exc:
                     if isinstance(exc, FlextConstantsErrors.EXC_CANCELLATION):
                         raise
-                    return cls._failure(str(exc), exception=exc)
+                    return cls._failure(exception=exc)
                 if result.failure:
                     return cls._copy_failure(result)
                 results.append(result.value)
@@ -139,7 +138,7 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
                 if isinstance(exc, FlextConstantsErrors.EXC_CANCELLATION):
                     raise
                 all_results.append(
-                    cls._failure(str(exc), exception=exc),
+                    cls._failure(exception=exc),
                 )
         return cls.accumulate_errors(*all_results)
 
@@ -165,27 +164,18 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
         try:
             resource = factory()
         except FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
-            return cls._failure(str(exc), exception=exc)
+            return cls._failure(exception=exc)
         result: p.Result[U]
         try:
             result = cls.from_result(op(resource))
         except FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
-            result = cls._failure(str(exc), exception=exc)
+            result = cls._failure(exception=exc)
         if cleanup:
             try:
                 cleanup(resource)
             except FlextConstantsErrors.CATCHABLE_RUNTIME_EXCEPTIONS as exc:
-                return cls._failure(str(exc), exception=exc)
+                return cls._failure(exception=exc)
         return result
-
-    @staticmethod
-    def _model_error_message(error: BaseException) -> str:
-        if isinstance(error, _models.FlextModelsPydantic.ValidationError):
-            return str(error.errors())
-        errors_fn = getattr(error, "errors", None)
-        if callable(errors_fn):
-            return str(errors_fn())
-        return str(error)
 
     @classmethod
     def safe[U, **PFunc](
@@ -213,7 +203,7 @@ class FlextResultComposition[T](FlextResultTransforms[T], ABC):
             except exceptions as exc:
                 if isinstance(exc, FlextConstantsErrors.EXC_CANCELLATION):
                     raise
-                return cls._failure(str(exc), exception=exc)
+                return cls._failure(exception=exc)
 
         return wrapper
 

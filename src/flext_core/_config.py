@@ -82,6 +82,7 @@ class FlextConfig(BaseSettings):
         frozen=True,
         extra="forbid",
         env_prefix="FLEXT_CONFIG_",
+        hide_input_in_errors=True,
     )
 
     _lock: ClassVar[RLock] = RLock()
@@ -94,7 +95,7 @@ class FlextConfig(BaseSettings):
         Derived from the concrete subclass's own import package, so every
         FLEXT distribution owns ``<import-package-with-dashes>`` without
         naming itself anywhere (``flext_core`` -> ``flext-core``,
-        ``ai_hub`` -> ``ai-hub``).
+        ``sample_hub`` -> ``sample-hub``).
 
         Returns:
             The namespace segment owned by the declaring package.

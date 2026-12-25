@@ -273,15 +273,15 @@ class TestsFlextCoreLazyExports:
 
     @staticmethod
     @flext_infra.FlextInfraTestRunner.nodes.mark.slow
-    def test_model_facade_does_not_import_web_runtime() -> None:
-        """Loading model declarations must not import the web framework stack."""
+    def test_model_facade_imports_no_runtime_it_does_not_own() -> None:
+        """Model declarations load no web, settings-source or event-loop runtime."""
         script = (
             "import sys\n"
             "from flext_core import m\n"
             "print(bool(m.StrictModel))\n"
-            "for name in sorted(sys.modules):\n"
-            "    if name == 'fastapi' or name.startswith('fastapi.'):\n"
-            "        print(name)\n"
+            "foreign = {'asyncio', 'dotenv', 'fastapi', 'pydantic_settings'}\n"
+            "for name in sorted(foreign & sys.modules.keys()):\n"
+            "    print(name)\n"
         )
 
         result = u.Cli.run(

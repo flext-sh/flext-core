@@ -92,8 +92,9 @@ class FlextUtilitiesLoggingProcessors(
         )
         return {key: value for key, value in event.items() if key not in hidden}
 
-    @staticmethod
+    @classmethod
     def _observe_event(
+        cls,
         logger: p.OutputLogger,
         method_name: str,
         event: p.LoggingEvent,
@@ -126,6 +127,11 @@ class FlextUtilitiesLoggingProcessors(
                     | frozenset(options.redacted_keys)
                 ),
                 values=options.redacted_values,
+                rewrites=cls._rejected_inputs(
+                    original_exception, str(event.get("exception"))
+                )
+                if isinstance(original_exception, BaseException)
+                else None,
                 replacement="[REDACTED]",
             )
         )

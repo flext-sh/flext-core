@@ -6,12 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import re
 import sys
 import traceback
 from types import TracebackType
 from typing import TYPE_CHECKING
 
+import flext_core
+
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from flext_core import p, t
 
 
@@ -70,8 +75,49 @@ class FlextUtilitiesLoggingExceptionInfo:
             exception = info[1]
             event["_original_exception"] = exception
             event["exception_type"] = type(exception).__name__
-            event["exception_message"] = str(exception)
+            event["exception_message"] = flext_core.e.error_text(exception)
         return event
+
+    @staticmethod
+    def _rejected_inputs(error: BaseException, rendered: str) -> Mapping[str, str]:
+        """Pair each validation error of a chain with its text without the input.
+
+        The chain covers causes, contexts, groups and arguments. A native text is
+        paired in every form it is printed: plain, behind each margin that
+        ``rendered`` draws for an exception group, and escaped by ``repr``.
+
+        Returns:
+            The substitute of each native text, the outermost error first.
+
+        """
+        chain: dict[int, p.AttributeProbe] = {}
+        pending: list[p.AttributeProbe | None] = [error]
+        while pending:
+            current = pending.pop()
+            if current is None or id(current) in chain:
+                continue
+            chain[id(current)] = current
+            if isinstance(current, BaseException):
+                pending += (current.args, current.__cause__, current.__context__)
+            if isinstance(current, BaseExceptionGroup):
+                pending += current.exceptions
+            elif isinstance(current, dict):
+                pending += (*current, *current.values())
+            elif isinstance(current, (list, tuple, set, frozenset)):
+                pending += current
+        margins = {"", *re.findall(r"^ +\| ", rendered, re.MULTILINE)}
+        rewrites: dict[str, str] = {}
+        for item in chain.values():
+            if isinstance(item, flext_core.c.ValidationError):
+                native = str(item)
+                lines = native.splitlines(keepends=True)
+                forms = (
+                    *(margin.join(lines) for margin in margins),
+                    repr(native)[1:-1],
+                    repr(f'"{native}')[2:-1],
+                )
+                rewrites |= dict.fromkeys(forms, flext_core.e.error_text(item))
+        return rewrites
 
     @staticmethod
     def _format_exception(exc_info: t.LoggingExceptionInfo) -> str:

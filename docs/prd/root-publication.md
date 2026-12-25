@@ -4,12 +4,12 @@
 - **Owner:** FLEXT operator
 - **Decision date:** pending
 - **Target phase:** 0.12.x (integration `0.12.0-dev`)
-- **Parent PRD:** [root publication and import routes](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-root-publication/plan.md),
+- **Parent PRD:** [root publication and import routes](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/root-publication.md),
   owner of the publication forms and of the consumers
 - **Requirements this document does not repeat:** on-use loading, native inheritance
   behavior, the import budget and the hook inherited from `settings` and `config` are
-  R-05 to R-11 of the [hierarchical reuse PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-hierarchical-reuse/plan.md);
-  the loading form is decision 1 there.
+  R-05 to R-11 of the [hierarchical reuse PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md);
+  the loading form belongs to ADR-018.
 - **Owning ADRs:** [ADR-018](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/018-generator-declarations.md),
   [ADR-019](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md),
   [ADR-028 Decision 10](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md#decision-10)
@@ -58,7 +58,7 @@ above it:
 
 ## Non-goals
 
-- The loading engine or namespace (decision 1 of the hierarchical reuse PRD).
+- The loading engine (ADR-018).
 - The `settings` and `config` hook (R-11 there).
 - Domain ports (HTTP, credential, database) in `flext-core`: they stay in the owning
   package.
@@ -95,8 +95,8 @@ The installer remains without a member table and without a stand-in, as ADR-018 
 1. C-02 and C-04 first: only error text and a documented contract.
 2. C-03 after measuring: a test in a fresh process shows whether the factory loads early;
    if it does, the fix lands with the test.
-3. C-01 lands together with the first library that uses form (b) (the async client of
-   `flext-api`, if the operator chooses that form).
+3. C-01 has its first user: the asynchronous client of `flext-api`
+   ([flext-api #271](https://github.com/flext-sh/flext-api/pull/271)).
 
 ## Acceptance criteria
 

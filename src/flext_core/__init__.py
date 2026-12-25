@@ -32,21 +32,14 @@ if TYPE_CHECKING:
     from flext_core.constants import FlextConstants, c
     from flext_core.container import FlextContainer
     from flext_core.context import FlextContext
-    from flext_core.decorators import FlextDecoratorsRuntime, d
+    from flext_core.decorators import FlextDecorators, d
     from flext_core.dispatcher import FlextDispatcher
     from flext_core.exceptions import FlextExceptions, e
     from flext_core.flextlazy_bootstrap import FlextLazyBootstrap
-    from flext_core.flextlazy_decoder import FlextLazyDecoder
     from flext_core.flextlazy_exports import FlextLazyExports
-    from flext_core.flextlazy_namespace import (
-        FlextLazy,
-        FlextLazyNamespace,
-        FlextLazyNamespaceMeta,
-        lazy_namespace,
-    )
     from flext_core.flextlazy_native_export import FlextTypingNativeExport
     from flext_core.handlers import FlextHandlers, h
-    from flext_core.lazy import lazy
+    from flext_core.lazy import FlextLazy, lazy
     from flext_core.mixins import FlextMixins, x
     from flext_core.models import FlextModels, m
     from flext_core.protocols import FlextProtocols, p
@@ -65,16 +58,13 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextContainer": ".container",
     "FlextContext": ".context",
     "FlextCore": ".api",
-    "FlextDecoratorsRuntime": ".decorators",
+    "FlextDecorators": ".decorators",
     "FlextDispatcher": ".dispatcher",
     "FlextExceptions": ".exceptions",
     "FlextHandlers": ".handlers",
-    "FlextLazy": ".flextlazy_namespace",
+    "FlextLazy": ".lazy",
     "FlextLazyBootstrap": ".flextlazy_bootstrap",
-    "FlextLazyDecoder": ".flextlazy_decoder",
     "FlextLazyExports": ".flextlazy_exports",
-    "FlextLazyNamespace": ".flextlazy_namespace",
-    "FlextLazyNamespaceMeta": ".flextlazy_namespace",
     "FlextMixins": ".mixins",
     "FlextModels": ".models",
     "FlextProtocols": ".protocols",
@@ -105,7 +95,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "e": ".exceptions",
     "h": ".handlers",
     "lazy": ".lazy",
-    "lazy_namespace": ".flextlazy_namespace",
     "m": ".models",
     "p": ".protocols",
     "r": ".result",
@@ -122,16 +111,13 @@ __all__ = (
     "FlextContainer",
     "FlextContext",
     "FlextCore",
-    "FlextDecoratorsRuntime",
+    "FlextDecorators",
     "FlextDispatcher",
     "FlextExceptions",
     "FlextHandlers",
     "FlextLazy",
     "FlextLazyBootstrap",
-    "FlextLazyDecoder",
     "FlextLazyExports",
-    "FlextLazyNamespace",
-    "FlextLazyNamespaceMeta",
     "FlextMixins",
     "FlextModels",
     "FlextProtocols",
@@ -163,7 +149,6 @@ __all__ = (
     "h",
     "install_lazy_exports",
     "lazy",
-    "lazy_namespace",
     "m",
     "p",
     "r",

@@ -10,9 +10,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections import UserDict
+from typing import Never, override
+from zoneinfo import ZoneInfo
+
 import flext_infra
 
-from tests import TestsFlextUtilities, c, m, p, r, t, tm, u
+from tests import TestsFlextUtilities, c, d, e, h, m, p, r, t, tm, u
 
 
 class TestsFlextCoreResultExceptionTraverseValidation(
@@ -175,6 +179,164 @@ class TestsFlextCoreResultExceptionTraverseValidation(
             tm.that(result.error, has="command_name", lacks=rejected)
             tm.that(str(result.error_data), has="string_type", lacks=rejected)
             tm.that(result.error_code, eq=c.ErrorCode.VALIDATION_ERROR)
+
+    @staticmethod
+    def test_every_exception_route_omits_the_rejected_input() -> None:
+        """A validation error raised anywhere becomes a failure without its input."""
+        model = m.Tests.DispatchRequest
+        rejected = "rejected-credential"
+        payload: t.JsonDict = {
+            "command_name": [rejected],
+            "tenant": "acme",
+            "environment": "dev",
+        }
+
+        def reject() -> m.Tests.DispatchRequest:
+            return model.model_validate(payload)
+
+        def reject_item(_item: int) -> p.Result[int]:
+            _ = reject()
+            return r[int].ok(0)
+
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError) as raised:
+            _ = reject()
+        error = raised.value
+        validated: p.Result[m.Tests.DispatchRequest] = e.fail_validation(error=error)
+        operated: p.Result[int] = e.fail_operation("parse", error)
+
+        for result in (
+            u.validate_value(model, payload),
+            validated,
+            operated,
+            r[int].fail(e.error_text(error), exception=error),
+            r[int].fail_op("parse", error),
+            r[model].create_from_callable(reject),
+            r[model].safe(reject)(),
+            r[int].ok(1).map(lambda _item: reject()),
+            r[int].ok(1).flat_map(reject_item),
+            r[int].traverse([1], reject_item),
+            r[int].traverse([1], reject_item, fail_fast=False),
+            r[int].with_resource(reject, lambda _request: r[int].ok(0)),
+            d.railway()(reject)(),
+        ):
+            tm.fail(result)
+            tm.that(result.error, has="command_name", lacks=rejected)
+            tm.that(str(result.error_data), lacks=rejected)
+
+    @staticmethod
+    def test_unknown_union_tag_is_named_by_its_rule_only() -> None:
+        """Pydantic writes the received tag in the message; the failure does not."""
+        rejected = "rejected-credential"
+
+        result = u.validate_value(
+            m.Tests.SchemaOwnerVariantCell, {"variant": {"kind": rejected}}
+        )
+
+        tm.fail(result)
+        tm.that(str(result.exception), has=rejected)
+        tm.that(result.error, has="union_tag_invalid", lacks=rejected)
+        tm.that(str(result.error_data), lacks=rejected)
+
+    @staticmethod
+    def test_native_rules_that_quote_the_input_are_named_only() -> None:
+        """A message that quotes the input is replaced by the name of its rule."""
+        rejected = "rejected-credential"
+
+        class Unreadable(UserDict[str, int]):
+            """Mapping whose items cannot be read."""
+
+            @override
+            def items(self) -> Never:
+                raise ValueError(rejected)
+
+        for result, rule in (
+            (u.validate_value(ZoneInfo, rejected), "zoneinfo_str"),
+            (u.validate_value(dict[str, int], Unreadable(a=1)), "mapping_type"),
+        ):
+            tm.fail(result)
+            tm.that(str(result.exception), has=rejected)
+            tm.that(result.error, has=rule, lacks=rejected)
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "service", [{"rejected-credential"}]
+    )
+    def test_refused_registration_omits_the_rejected_service(
+        clean_container: p.Container, service: p.RegisterableService
+    ) -> None:
+        """The container names the registration it refused, not the value."""
+        with flext_infra.FlextInfraTestRunner.nodes.raises(e.ValidationError) as failed:
+            _ = clean_container.bind("refused-service", service)
+        tm.that(str(failed.value), has="refused-service", lacks="rejected-credential")
+
+    @staticmethod
+    def test_raised_errors_omit_the_rejected_input() -> None:
+        """The decorators raise without the rejected value."""
+        rejected = "rejected-credential"
+
+        @d.retry(max_attempts=1)
+        def retried() -> m.Tests.DispatchRequest:
+            return m.Tests.DispatchRequest.model_validate({"tenant": [rejected]})
+
+        @d.timeout(timeout_seconds=0)
+        def timed() -> m.Tests.DispatchRequest:
+            return m.Tests.DispatchRequest.model_validate({"tenant": [rejected]})
+
+        for operation in (retried, timed):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                e.FlextTimeoutError
+            ) as raised:
+                _ = operation()
+            tm.that(str(raised.value.metadata), has="tenant", lacks=rejected)
+
+    @staticmethod
+    def test_handler_pipeline_omits_the_rejected_input() -> None:
+        """A handler that raises a validation error fails without its input."""
+        rejected = "rejected-credential"
+
+        class RejectingHandler(h[str, str]):
+            """Handler whose execution rejects its payload."""
+
+            @override
+            def handle(self, message: str) -> p.Result[str]:
+                _ = m.Tests.DispatchRequest.model_validate({"tenant": [rejected]})
+                return r[str].ok(message)
+
+        result = RejectingHandler().dispatch_message("message")
+
+        tm.fail(result)
+        tm.that(result.error, has="tenant", lacks=rejected)
+
+    @staticmethod
+    def test_log_fields_omit_the_rejected_input(
+        capsys: t.Tests.CaptureFixture[str],
+    ) -> None:
+        """An exception sent as a log field is written without its input."""
+        rejected = "rejected-credential"
+        error = tm.not_none(
+            u.validate_value(m.Tests.DispatchRequest, {"tenant": [rejected]}).exception
+        )
+        original_settings, original_options = u.logging_settings(), u.logging_options()
+        try:
+            u.configure_structlog(
+                settings=m.StructlogOptions(async_logging=False),
+                runtime_settings=u.resolve_logging_settings(log_level=c.LogLevel.ERROR),
+            )
+            logger = u.create_module_logger("tests.rejected.input")
+            _ = logger.error("sent as a field", error=error)
+            tm.that(capsys.readouterr().err, has="tenant", lacks=rejected)
+            _ = logger.error("sent as an argument: %s", error)
+            tm.that(capsys.readouterr().err, has="tenant", lacks=rejected)
+            _ = logger.error("other errors keep their form: %r", ValueError("boom"))
+            tm.that(capsys.readouterr().err, has="ValueError('boom')")
+            context = logger.build_exception_context(
+                exception=error, exc_info=False, context={}
+            )
+            tm.that(str(context["exception_message"]), has="tenant", lacks=rejected)
+        finally:
+            u.configure_structlog(
+                settings=original_options, runtime_settings=original_settings
+            )
 
     @staticmethod
     def test_from_validation_success_returns_populated_model() -> None:
