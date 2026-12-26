@@ -257,6 +257,19 @@ class TestsFlextCoreGuards:
         tm.that(u.matches_type(value, spec) is expected, truth=True)
 
     @staticmethod
+    def test_legacy_predicates_delegate_to_named_guards() -> None:
+        """Retired predicates preserve their original keys and behavior."""
+        with FlextInfraTestRunner.nodes.warns(
+            DeprecationWarning, match="u.matches_type"
+        ):
+            predicates = c.STRING_TYPE_PREDICATES
+        expected = c.STRING_METHOD_MAP - {"dict_non_empty", "list_non_empty"}
+        tm.that(set(predicates), eq=expected)
+        tm.ok(predicates["sequence"](range(3)))
+        tm.fail(predicates["sequence_not_str"]("abc"))
+        tm.ok(predicates["string_non_empty"]("abc"))
+
+    @staticmethod
     def test_matches_type_is_case_insensitive_for_string_specs() -> None:
         tm.that(u.matches_type("x", "STR") is True, truth=True)
         tm.that(u.matches_type(1, "Int") is True, truth=True)

@@ -21,8 +21,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Never
 
-from flext_core import c
-from flext_core._constants import FlextConstantsErrors
+from flext_core._constants import (
+    FlextConstantsErrors,
+    FlextConstantsInfrastructure,
+    FlextConstantsMixins,
+    FlextConstantsPydantic,
+    FlextConstantsValidation,
+)
 from flext_core._exceptions import FlextExceptionsTemplate
 from flext_core._result import FlextResultBase, FlextResultBehavior
 from flext_core._utilities import FlextUtilitiesMetadata
@@ -162,7 +167,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             The resulting ``frozenset[str]``.
 
         """
-        excluded: set[str] = set(c.SENSITIVE_ERROR_DATA_KEYS)
+        excluded = set(FlextConstantsInfrastructure.SENSITIVE_ERROR_DATA_KEYS)
         if exception is not None:
             class_excluded = getattr(type(exception), "excluded_context_keys", None)
             if class_excluded:
@@ -178,14 +183,15 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             return None
         payload: t.JsonDict | None = None
         metadata = getattr(exception, "metadata", None)
-        raw_attributes = getattr(metadata, c.FIELD_ATTRIBUTES, None)
+        raw_attributes = getattr(metadata, FlextConstantsMixins.FIELD_ATTRIBUTES, None)
         if raw_attributes is not None:
             payload = cls.validate_error_data(raw_attributes)
-        correlation_id = getattr(exception, c.ContextKey.CORRELATION_ID, None)
+        correlation_key = FlextConstantsInfrastructure.ContextKey.CORRELATION_ID
+        correlation_id = getattr(exception, correlation_key, None)
         if isinstance(correlation_id, str) and correlation_id:
             if payload is None:
                 payload = {}
-            payload[c.ContextKey.CORRELATION_ID] = correlation_id
+            payload[correlation_key] = correlation_id
         return payload or None
 
     @classmethod
@@ -404,12 +410,12 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         try:
             validated: ModelT = model.model_validate(data, strict=strict)
             return cls._create_success(validated)
-        except c.ValidationError as exc:
+        except FlextConstantsPydantic.ValidationError as exc:
             return cls._failure(
-                c.ERR_VALIDATION_FAILED_WITH_ERROR.format(
+                FlextConstantsErrors.ERR_VALIDATION_FAILED_WITH_ERROR.format(
                     error=FlextExceptionsTemplate.error_text(exc)
                 ),
-                error_code=c.ErrorCode.VALIDATION_ERROR,
+                error_code=FlextConstantsValidation.ErrorCode.VALIDATION_ERROR,
                 error_data={
                     "errors": [*FlextExceptionsTemplate.validation_issues(exc)]
                 },

@@ -7,10 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from enum import StrEnum, unique
+from functools import partial
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from flext_core import FlextLazy
+from flext_core._constants import FlextConstantsGuards
+
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
     from typing import ClassVar
+
+    from flext_core import p
 
 
 class FlextConstantsValidation:
@@ -143,11 +151,9 @@ class FlextConstantsValidation:
         "dict",
         "list",
         "tuple",
-        "sequence",
+        *FlextConstantsGuards.SEQUENCE_SELECTORS,
         "mapping",
         "list_or_tuple",
-        "sequence_not_str",
-        "sequence_not_str_bytes",
         "sized",
         "callable",
         "bytes",
@@ -155,10 +161,19 @@ class FlextConstantsValidation:
         "float",
         "bool",
         "none",
-        "string_non_empty",
-        "dict_non_empty",
-        "list_non_empty",
+        *FlextConstantsGuards.NON_EMPTY_SELECTORS,
     })
+
+    STRING_TYPE_PREDICATES: FlextLazy.DeprecatedExport[
+        Callable[..., bool], Mapping[str, Callable[[p.ProtocolGuardInput], bool]]
+    ] = FlextLazy.DeprecatedExport(
+        "u.matches_type",
+        lambda _, matches: MappingProxyType({
+            name: partial(matches, type_spec=name)
+            for name in FlextConstantsValidation.STRING_METHOD_MAP
+            if name not in {"dict_non_empty", "list_non_empty"}
+        }),
+    )
 
 
 __all__: tuple[str, ...] = ("FlextConstantsValidation",)

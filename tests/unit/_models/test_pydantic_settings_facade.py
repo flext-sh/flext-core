@@ -1,8 +1,6 @@
 """Behavioral settings-source contracts for SDK types and runtime presets.
 
-Exercises the wide pydantic-settings contracts consumed through ``t`` exactly as
-fleet consumers do: observable override behavior only, never pydantic
-internals or identity introspection.
+Exercise settings construction, legacy aliases and source overrides.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -36,7 +34,22 @@ class TestsFlextCorePydanticSettingsFacade:
     def test_native_settings_alias_accepts_the_public_preset() -> None:
         """The native annotation accepts the original settings instance."""
         instance = FlextSettingsConfig.BaseSettings()
-        adapter = u.type_adapter(TypeForm(t.PydanticBaseSettings))
+        adapter = u.type_adapter(TypeForm(FlextSettingsConfig.BaseSettings))
+        tm.ok(adapter.validate_python(instance) is instance)
+
+    @staticmethod
+    def test_legacy_settings_aliases_warn_on_access() -> None:
+        """Old type aliases still resolve to their documented settings owners."""
+        with FlextInfraTestRunner.nodes.warns(
+            DeprecationWarning, match=r"FlextSettingsConfig\.BaseSettings"
+        ):
+            alias = t.PydanticBaseSettings
+        with FlextInfraTestRunner.nodes.warns(
+            DeprecationWarning, match=r"FlextSettingsConfig\.BaseSettings"
+        ):
+            tm.ok(alias is t.PydanticBaseSettings)
+        adapter = u.type_adapter(TypeForm(alias))
+        instance = FlextSettingsConfig.BaseSettings()
         tm.ok(adapter.validate_python(instance) is instance)
 
     class _TopicSettings(FlextSettingsConfig.BaseSettings):
@@ -48,16 +61,16 @@ class TestsFlextCorePydanticSettingsFacade:
         @classmethod
         def settings_customise_sources(
             cls,
-            settings_cls: type[t.PydanticBaseSettings],
-            init_settings: t.PydanticBaseSettingsSource,
-            env_settings: t.PydanticBaseSettingsSource,
-            dotenv_settings: t.PydanticBaseSettingsSource,
-            file_secret_settings: t.PydanticBaseSettingsSource,
-        ) -> tuple[t.PydanticBaseSettingsSource, ...]:
+            settings_cls: type[FlextSettingsConfig.BaseSettings],
+            init_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+            env_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+            dotenv_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+            file_secret_settings: FlextSettingsConfig.PydanticBaseSettingsSource,
+        ) -> tuple[FlextSettingsConfig.PydanticBaseSettingsSource, ...]:
             """Init-only resolution proves the override is consulted.
 
             Returns:
-                The resulting ``tuple[t.PydanticBaseSettingsSource, ...]``.
+                Only the constructor source.
 
             """
             _ = (settings_cls, env_settings, dotenv_settings, file_secret_settings)
@@ -93,9 +106,7 @@ class TestsFlextCorePydanticSettingsFacade:
     ) -> None:
         """The root import leaves pydantic-settings unloaded until first access.
 
-        This documents the boundary that holds today. Touching ``m`` still
-        loads pydantic-settings through ``c`` -> ``FlextConfig``; that chain is
-        a recorded follow-up, so no assertion is made about ``m`` here.
+        Loading model declarations must leave the settings entry unopened.
         """
         probe = (
             Path(__file__).resolve().parents[2]
@@ -115,5 +126,8 @@ class TestsFlextCorePydanticSettingsFacade:
         tm.that(result.value.stderr, eq="")
         tm.that(
             result.value.stdout,
-            eq="False False\n1 False False False\nTrue True FlextSettingsConfig\n",
+            eq=(
+                "False False\n1 False False False\nTrue False\n"
+                "True True FlextSettingsConfig\n"
+            ),
         )
