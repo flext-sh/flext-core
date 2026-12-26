@@ -12,7 +12,7 @@ from uuid import UUID
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextSettings, FlextSettingsConfig, m, t, tm, u
+from tests import FlextSettings, FlextSettingsConfig, c, m, t, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,17 +22,18 @@ class TestsFlextCoreSettingsStateValidation:
     """Validate stored values independently of instance trust and serialization."""
 
     @staticmethod
-    @FlextInfraTestRunner.nodes.mark.parametrize("invalid_port", [0, 65536])
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        "invalid_port", [c.MIN_PORT - 1, c.MAX_PORT + 1]
+    )
     def test_model_instance_overrides_revalidate_real_port_constraints(
         invalid_port: int,
     ) -> None:
         """The LDAP port constraint also applies to unvalidated model_copy input."""
 
-        class LdapSettings(m.BaseModel):
-            port: int = m.Field(default=389, ge=1, le=65535)
-
         class Owner(FlextSettings):
-            Ldap: LdapSettings = m.Field(default_factory=LdapSettings)
+            Ldap: m.Tests.ConnectionSettings = m.Field(
+                default_factory=m.Tests.ConnectionSettings
+            )
 
         published = Owner.fetch_global()
         nested = published.Ldap
@@ -50,20 +51,16 @@ class TestsFlextCoreSettingsStateValidation:
     def test_model_instances_inside_collections_are_revalidated() -> None:
         """An otherwise trusted branch cannot hide invalid models in a list."""
 
-        class Connection(m.BaseModel):
-            port: int = m.Field(default=389, ge=1, le=65535)
-
         class Connections(m.BaseModel):
-            entries: list[Connection] = m.Field(default_factory=list)
+            entries: list[m.Tests.ConnectionSettings] = m.Field(default_factory=list)
 
         class Owner(FlextSettings):
             connections: Connections = m.Field(default_factory=Connections)
 
         published = Owner.fetch_global()
         nested = published.connections
-        bad = nested.model_copy(
-            update={"entries": [Connection().model_copy(update={"port": 0})]}
-        )
+        invalid = m.Tests.ConnectionSettings().model_copy(update={"port": 0})
+        bad = nested.model_copy(update={"entries": [invalid]})
         with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="port"):
             Owner.update_global(connections=bad)
         tm.ok(published is Owner.fetch_global())
@@ -177,10 +174,9 @@ class TestsFlextCoreSettingsStateValidation:
     def test_nested_excluded_fields_survive_partial_overrides() -> None:
         """Partial branch updates retain all stored fields, not only dump output."""
 
-        class Branch(m.BaseModel):
+        class Branch(m.Tests.ConnectionSettings):
             required_hidden: str = m.Field(exclude=True)
             retained: str = m.Field(default="fallback", exclude=True)
-            port: int = m.Field(default=389, ge=1, le=65535)
 
         class Owner(FlextSettings):
             branch: Branch = m.Field(
@@ -209,8 +205,8 @@ class TestsFlextCoreSettingsStateValidation:
                 )
             )
             endpoint: str = m.Field(validation_alias=m.AliasPath("connection", "host"))
-            port: int = m.Field(
-                ge=1, le=65535, validation_alias=m.AliasPath("connection", "ports", 0)
+            port: t.PortNumber = m.Field(
+                validation_alias=m.AliasPath("connection", "ports", 0)
             )
 
         selected_endpoint = "override.example"
@@ -239,10 +235,8 @@ class TestsFlextCoreSettingsStateValidation:
             endpoint: str = m.Field(
                 default="initial", validation_alias=m.AliasPath("connection", "host")
             )
-            port: int = m.Field(
-                default=389,
-                ge=1,
-                le=65535,
+            port: t.PortNumber = m.Field(
+                default=c.LDAP_PORT,
                 validation_alias=m.AliasPath("connection", "ports", 0),
             )
 
@@ -268,17 +262,14 @@ class TestsFlextCoreSettingsStateValidation:
     def test_invalid_mapping_keys_preserve_published_state(*, tuple_key: bool) -> None:
         """Frozen model keys, including tuple members, cannot bypass constraints."""
 
-        class PortKey(m.BaseModel, frozen=True):
-            port: int = m.Field(default=389, ge=1, le=65535)
-
         class Branch(m.BaseModel):
-            entries: MutableMapping[PortKey | tuple[PortKey, str], str]
+            entries: MutableMapping[m.Tests.PortKey | tuple[m.Tests.PortKey, str], str]
 
         class Owner(FlextSettings):
             branch: Branch
 
-        valid_key = PortKey()
-        initial_entries: MutableMapping[PortKey | tuple[PortKey, str], str] = {
+        valid_key = m.Tests.PortKey()
+        initial_entries = {
             valid_key: "direct",
             (valid_key, "tuple"): "tuple",
         }
@@ -311,19 +302,18 @@ class TestsFlextCoreSettingsStateValidation:
     def test_mapping_keys_normalize_without_corrupting_native_keys() -> None:
         """Validated key copies retain native opaque keys and usable tuple hashes."""
 
-        class PortKey(m.BaseModel, frozen=True):
-            port: int = m.Field(default=389, ge=1, le=65535)
-
         class Branch(m.BaseModel):
-            entries: MutableMapping[PortKey | tuple[PortKey, UUID] | UUID, str]
+            entries: MutableMapping[
+                m.Tests.PortKey | tuple[m.Tests.PortKey, UUID] | UUID, str
+            ]
 
         class Owner(FlextSettings):
             branch: Branch
 
         selected_port = 1389
-        raw_key = PortKey().model_copy(update={"port": str(selected_port)})
+        raw_key = m.Tests.PortKey().model_copy(update={"port": str(selected_port)})
         opaque_key = UUID(int=1)
-        original_entries: MutableMapping[PortKey | tuple[PortKey, UUID] | UUID, str] = {
+        original_entries = {
             raw_key: "model",
             (raw_key, opaque_key): "tuple",
             opaque_key: "opaque",
@@ -332,7 +322,7 @@ class TestsFlextCoreSettingsStateValidation:
         original_contents = tuple(branch.entries.items())
         published = Owner.update_global(branch=branch)
         snapshot = published.clone(branch=branch)
-        normalized_key = PortKey(port=selected_port)
+        normalized_key = m.Tests.PortKey(port=selected_port)
         for instance in (published, snapshot):
             tm.that(
                 instance.branch.entries[normalized_key], eq=original_entries[raw_key]
