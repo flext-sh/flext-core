@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING, overload
 
 from pydantic import TypeAdapter
 
-import flext_core
-from flext_core import _utilities, p, t
+from flext_core import FlextSettings, c, e, m, p, r, t
+from flext_core._models import FlextModelsPydantic
+from flext_core._utilities import FlextUtilitiesArgs, FlextUtilitiesTypingAdapterJson
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -43,12 +44,12 @@ class FlextUtilitiesModel:
             Dictionary representation of the model.
 
         """
-        opts = _utilities.FlextUtilitiesArgs.parse_model(
+        opts = FlextUtilitiesArgs.parse_model(
             options.model_dump(exclude_none=True) if options is not None else kwargs,
-            flext_core.m.ModelDumpOptions,
+            m.ModelDumpOptions,
         ).unwrap()
         opts_dict = opts.model_dump(exclude_none=True)
-        adapter = _utilities.FlextUtilitiesTypingAdapterJson.json_mapping_adapter()
+        adapter = FlextUtilitiesTypingAdapterJson.json_mapping_adapter()
         dumped: t.JsonMapping = adapter.validate_python(
             model.model_dump(mode="json", **opts_dict),
         )
@@ -62,7 +63,7 @@ class FlextUtilitiesModel:
             The resulting ``p.SettingsType``.
 
         """
-        settings_cls: p.SettingsType = flext_core.FlextSettings
+        settings_cls: p.SettingsType = FlextSettings
         return settings_cls
 
     @overload
@@ -106,20 +107,18 @@ class FlextUtilitiesModel:
             adapter: t.ValueAdapter[TValue] = (
                 target
                 if isinstance(target, TypeAdapter)
-                else _utilities.FlextUtilitiesBase.type_adapter(target)
+                else FlextModelsPydantic.type_adapter(target)
             )
             if from_json:
-                if not isinstance(data, flext_core.c.STR_BINARY_TYPES):
-                    return flext_core.e.fail_validation(
+                if not isinstance(data, c.STR_BINARY_TYPES):
+                    return e.fail_validation(
                         "json_input",
                         error="JSON validation requires str or bytes input",
                     )
-                return flext_core.r[TValue].ok(
-                    adapter.validate_json(data, strict=strict)
-                )
-            return flext_core.r[TValue].ok(adapter.validate_python(data, strict=strict))
-        except flext_core.c.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return flext_core.e.fail_validation(error=exc)
+                return r[TValue].ok(adapter.validate_json(data, strict=strict))
+            return r[TValue].ok(adapter.validate_python(data, strict=strict))
+        except c.EXC_ATTR_RUNTIME_VALIDATION as exc:
+            return e.fail_validation(error=exc)
 
 
 __all__: list[str] = ["FlextUtilitiesModel"]

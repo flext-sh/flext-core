@@ -17,10 +17,10 @@ from collections.abc import Hashable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Annotated, ClassVar, Self, dataclass_transform, override
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
+from pydantic import ConfigDict, Field, TypeAdapter, field_validator
 
-from flext_core import _models, c, p, t
-from flext_core._models import FlextModelsPydantic
+from flext_core import c, p, t
+from flext_core._models import FlextModelsContainers, FlextModelsPydantic
 
 
 class FlextModelsBase:
@@ -29,12 +29,7 @@ class FlextModelsBase:
     class EnforcedModel(FlextModelsPydantic.BaseModel):
         """Base model that enforces architectural rules on subclasses."""
 
-        model_config: ClassVar[ConfigDict] = ConfigDict(
-            extra=c.EXTRA_CONFIG_FORBID,
-            defer_build=c.MODEL_DEFER_BUILD,
-            use_enum_values=c.MODEL_USE_ENUM_VALUES,
-            validate_default=c.MODEL_VALIDATE_DEFAULT,
-        )
+        model_config: ClassVar[ConfigDict] = FlextModelsPydantic.ENFORCED_CONFIG
 
     class ManagedModel(EnforcedModel):
         """Shared preset for assignment validation with forbidden extra fields."""
@@ -106,7 +101,7 @@ class FlextModelsBase:
 
         model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
-    class Metadata(BaseModel):
+    class Metadata(FlextModelsPydantic.BaseModel):
         """Standard metadata model with timestamps, audit info, tags, attributes."""
 
         model_config: ClassVar[ConfigDict] = ConfigDict(
@@ -234,7 +229,7 @@ class FlextModelsBase:
                 return payload
             # Native SDK serialization renders path-like and other JSON-able
             # values before the strict JSON container admits them.
-            normalized = _models.FlextModelsContainers.ConfigMap.model_validate(
+            normalized = FlextModelsContainers.ConfigMap.model_validate(
                 FlextModelsBase.Metadata.JSONABLE_MAPPING.dump_python(
                     dict(payload), mode="json"
                 )
@@ -257,7 +252,6 @@ class FlextModelsBase:
             ser_json_timedelta=c.SERIALIZATION_ISO8601,
             ser_json_bytes=c.SERIALIZATION_BASE64,
             val_json_bytes=c.SERIALIZATION_BASE64,
-            hide_input_in_errors=True,
             frozen=True,
         )
 

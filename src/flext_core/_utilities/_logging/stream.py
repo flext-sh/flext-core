@@ -37,17 +37,12 @@ class FlextUtilitiesLoggingStream:
             """Retain the caller-owned stream without taking its lifecycle."""
             super().__init__()
             self.stream = stream
-            self._use_live_stdout = stream is sys.stdout
             self._use_live_stderr = stream is sys.stderr
             self._closed = False
 
         @property
         def _target_stream(self) -> t.TextStream:
-            if self._use_live_stdout:
-                return sys.stdout
-            if self._use_live_stderr:
-                return sys.stderr
-            return self.stream
+            return sys.stderr if self._use_live_stderr else self.stream
 
         @property
         @override

@@ -9,10 +9,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-import structlog
-
-import flext_core
-from flext_core import p, t
+from flext_core import c, e, p, r
 from flext_core._utilities._logging import (
     FlextUtilitiesLoggingContextBinding,
     FlextUtilitiesLoggingExceptionInfo,
@@ -23,9 +20,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from typing import Self
 
+    from flext_core import t
+
 
 if TYPE_CHECKING:
-    from flext_core._utilities import FlextUtilitiesLogging
+    from flext_core._utilities._logging import FlextUtilitiesLoggingEntrypoints
 
 
 class FlextUtilitiesLoggingBoundLogger(
@@ -41,13 +40,11 @@ class FlextUtilitiesLoggingBoundLogger(
     own root facade).
     """
 
-    native_logging = structlog
-
     def __init__(
         self,
         name: str,
         *,
-        owner: type[FlextUtilitiesLogging],
+        owner: type[FlextUtilitiesLoggingEntrypoints],
         context: Mapping[str, t.JsonPayload | None] | None = None,
         runtime_settings: p.LoggingSettings | None = None,
         native_logger: p.NativeLoggingWrapper | None = None,
@@ -74,26 +71,20 @@ class FlextUtilitiesLoggingBoundLogger(
                 }),
             )
         if runtime_settings is not None:
-            service_name = getattr(
-                runtime_settings, flext_core.c.ContextKey.SERVICE_NAME, None
-            )
+            service_name = getattr(runtime_settings, c.ContextKey.SERVICE_NAME, None)
             service_version = getattr(
-                runtime_settings, flext_core.c.ContextKey.SERVICE_VERSION, None
+                runtime_settings, c.ContextKey.SERVICE_VERSION, None
             )
             correlation_id = getattr(
-                runtime_settings, flext_core.c.ContextKey.CORRELATION_ID, None
+                runtime_settings, c.ContextKey.CORRELATION_ID, None
             )
             if isinstance(service_name, str) and service_name:
-                resolved_context[flext_core.c.ContextKey.SERVICE_NAME] = service_name
+                resolved_context[c.ContextKey.SERVICE_NAME] = service_name
             if isinstance(service_version, str) and service_version:
-                resolved_context[flext_core.c.ContextKey.SERVICE_VERSION] = (
-                    service_version
-                )
+                resolved_context[c.ContextKey.SERVICE_VERSION] = service_version
             if isinstance(correlation_id, str) and correlation_id:
-                resolved_context[flext_core.c.ContextKey.CORRELATION_ID] = (
-                    correlation_id
-                )
-        resolved_context.setdefault(flext_core.c.ContextKey.LOGGER_NAME, name)
+                resolved_context[c.ContextKey.CORRELATION_ID] = correlation_id
+        resolved_context.setdefault(c.ContextKey.LOGGER_NAME, name)
         if native_logger is not None:
             self._native = native_logger.bind(**resolved_context)
         else:
@@ -169,7 +160,7 @@ class FlextUtilitiesLoggingBoundLogger(
         if args and isinstance(args[0], BaseException):
             kw["exception"], args = args[0], args[1:]
         kw.setdefault("exc_info", True)
-        return self._log(flext_core.c.LogLevel.ERROR, msg, *args, **kw)
+        return self._log(c.LogLevel.ERROR, msg, *args, **kw)
 
     def build_exception_context(
         self,
@@ -189,7 +180,7 @@ class FlextUtilitiesLoggingBoundLogger(
         }
         if exception is not None:
             result["exception_type"] = exception.__class__.__name__
-            result["exception_message"] = str(exception)
+            result["exception_message"] = e.error_text(exception)
         if exception is not None or exc_info:
             result["exc_info"] = exception if exception is not None else exc_info
         return result
@@ -216,7 +207,7 @@ class FlextUtilitiesLoggingBoundLogger(
             The native logging result.
 
         """
-        return self._log(flext_core.c.LogLevel.WARNING, msg, *args, **kw)
+        return self._log(c.LogLevel.WARNING, msg, *args, **kw)
 
     def _log(
         self,
@@ -251,7 +242,7 @@ class FlextUtilitiesLoggingBoundLogger(
                     business_info[2]
                 ) from business_error.__cause__
             raise
-        return flext_core.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     def _emit_native(
         self,
@@ -273,7 +264,10 @@ class FlextUtilitiesLoggingBoundLogger(
         if selected_info is not None:
             native_context["exc_info"] = selected_info
         if args:
-            native_context["positional_args"] = args
+            native_context["positional_args"] = tuple(
+                e.error_text(arg) if isinstance(arg, c.ValidationError) else arg
+                for arg in args
+            )
         getattr(self.logger, level_str)(event, **native_context)
 
     def critical(self, msg: str, *args: p.LogValue, **kw: p.LogValue) -> p.LogResult:
@@ -283,7 +277,7 @@ class FlextUtilitiesLoggingBoundLogger(
             The native logging result.
 
         """
-        return self._log(flext_core.c.LogLevel.CRITICAL, msg, *args, **kw)
+        return self._log(c.LogLevel.CRITICAL, msg, *args, **kw)
 
     def debug(self, msg: str, *args: p.LogValue, **kw: p.LogValue) -> p.LogResult:
         """Emit DEBUG through the native pipeline.
@@ -292,7 +286,7 @@ class FlextUtilitiesLoggingBoundLogger(
             The native logging result.
 
         """
-        return self._log(flext_core.c.LogLevel.DEBUG, msg, *args, **kw)
+        return self._log(c.LogLevel.DEBUG, msg, *args, **kw)
 
     def error(self, msg: str, *args: p.LogValue, **kw: p.LogValue) -> p.LogResult:
         """Emit ERROR through the native pipeline.
@@ -301,7 +295,7 @@ class FlextUtilitiesLoggingBoundLogger(
             The native logging result.
 
         """
-        return self._log(flext_core.c.LogLevel.ERROR, msg, *args, **kw)
+        return self._log(c.LogLevel.ERROR, msg, *args, **kw)
 
     def info(
         self,
@@ -315,7 +309,7 @@ class FlextUtilitiesLoggingBoundLogger(
             The native logging result.
 
         """
-        return self._log(flext_core.c.LogLevel.INFO, msg, *args, **kw)
+        return self._log(c.LogLevel.INFO, msg, *args, **kw)
 
     def log(
         self,
@@ -346,8 +340,8 @@ class FlextUtilitiesLoggingBoundLogger(
         """
         selected = self._scoped_settings or self._owner.logging_settings()
         if selected.trace:
-            return self._log(flext_core.c.LogLevel.DEBUG, message, *args, **kwargs)
-        return flext_core.r[bool].ok(value=True)
+            return self._log(c.LogLevel.DEBUG, message, *args, **kwargs)
+        return r[bool].ok(value=True)
 
 
 __all__: t.StrTuple = ("FlextUtilitiesLoggingBoundLogger",)

@@ -1,6 +1,6 @@
-<!-- AIHUB-INVIOLABLE-LAW-PRELUDE v1 -->
+<!-- INVIOLABLE-LAW-PRELUDE v1 -->
 
-# AI Hub Inviolable Law — Strict Prelude
+# Inviolable Law — Strict Prelude
 
 1. Truth: never claim done/green/resolved without command, exit code, decisive output.
 2. Root cause: no bypass, fallback, shim, suppression, stub, hardcode, or old+new
@@ -21,13 +21,11 @@
 10. Precedence: NEWEST > OLDEST. USER REQUEST > BEADS > ADRs > SKILLs > DOCS > default.
     Adjust lower/older to higher/newer. Doubt → ASK USER FIRST.
 
-<!-- /AIHUB-INVIOLABLE-LAW-PRELUDE -->
+<!-- /INVIOLABLE-LAW-PRELUDE -->
 
 ## CLAUDE.md
 
-Canonical governance lives in this repo's `AGENTS.md`, whose first bytes are the strict
-prelude selected by `config.AiHub.governance.law_surface`, followed by the project
-overlay. Generated universal-core bodies are retired. **Do not duplicate rules here** —
+Canonical governance lives in this repo's `AGENTS.md`. **Do not duplicate rules here** —
 keep only project-specific notes below.
 
 - **Task tracking:** `bd` (beads). Run `bd prime`.

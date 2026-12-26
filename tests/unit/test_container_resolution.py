@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, p, tm, u
 
@@ -36,7 +36,7 @@ class TestsFlextContainerResolution:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "scenario",
         m.Tests.ContainerScenarios.TYPED_RETRIEVAL_SCENARIOS,
         ids=lambda s: s.name,
@@ -84,7 +84,7 @@ class TestsFlextContainerResolution:
         u.Tests.assert_failure(result, expected_error="not found")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("has_service", "expected"),
         [(True, True), (False, False)],
         ids=["exists", "not_exists"],

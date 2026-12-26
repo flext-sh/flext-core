@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, override
 
-from flext_core import _constants
+from flext_core._constants import FlextConstantsErrors
 from flext_core._result import FlextResultBase
 
 if TYPE_CHECKING:
@@ -67,9 +67,7 @@ class FlextResultBehavior[T](FlextResultBase[T]):
         error = self._exception
         if error is None:
             error = RuntimeError(
-                _constants.FlextConstantsErrors.ERR_RESULT_CANNOT_UNWRAP.format(
-                    error=self.error
-                )
+                FlextConstantsErrors.ERR_RESULT_CANNOT_UNWRAP.format(error=self.error)
             )
         if self.error or self.error_code is not None or self.error_data is not None:
             note = self.model_dump_json(

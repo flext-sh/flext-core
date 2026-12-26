@@ -9,13 +9,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import errno
+import os
 import tomllib
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import ClassVar, Self
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextConfig, FlextSettings, FlextStrictYamlConfigSource, m, tm, u
 
@@ -41,7 +43,7 @@ class TestsFlextCoreConfigTomlSections:
         CONFIG_FILENAMES: ClassVar[tuple[str, ...]] = ("convert.yaml",)
         reply: str
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def config_dir(tmp_path: Path) -> Iterator[Path]:
         """Yield an isolated config directory selected for this test package."""
@@ -121,28 +123,50 @@ class TestsFlextCoreConfigTomlSections:
         self, config_dir: Path
     ) -> None:
         """A directory that cannot be listed never reads as an empty section."""
-        layouts = self._domain(config_dir).parent
-        layouts.chmod(0)
-        try:
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                PermissionError, match=layouts.name
-            ):
-                self.DomainConfig()
-        finally:
-            layouts.chmod(0o700)
+        unlistable = self._unlistable(self._domain(config_dir).parent)
+        with FlextInfraTestRunner.nodes.raises(OSError) as caught:
+            self.DomainConfig()
+        tm.that(caught.value.errno, eq=errno.ENAMETOOLONG)
+        tm.that(caught.value.filename, eq=str(unlistable))
 
-    def test_user_overlay_section_wins_on_reload_in_place(
+    @staticmethod
+    def _unlistable(parent: Path) -> Path:
+        """Nest directories until one's path is too long for any user to list.
+
+        Each level is created relative to its parent's descriptor, so only the
+        walk, which lists by full path, meets the operating system's limit.
+
+        Returns:
+            The first nested directory whose path reaches ``PATH_MAX``.
+
+        """
+        limit = os.pathconf(parent, "PC_PATH_MAX")
+        name = "d" * os.pathconf(parent, "PC_NAME_MAX")
+        path = parent
+        descriptor = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            while len(os.fsencode(path)) < limit:
+                os.mkdir(name, dir_fd=descriptor)
+                child = os.open(name, os.O_RDONLY | os.O_DIRECTORY, dir_fd=descriptor)
+                os.close(descriptor)
+                descriptor = child
+                path /= name
+        finally:
+            os.close(descriptor)
+        return path
+
+    def test_explicit_section_wins_over_the_user_one_on_reload_in_place(
         self, config_dir: Path, tmp_path: Path
     ) -> None:
-        """The operator's section file overrides the packaged one, same root object."""
+        """``<PACKAGE>_CONFIG_DIR`` overrides the user layer, same root object."""
 
         class PublishedConfig(TestsFlextCoreConfigTomlSections.DomainConfig):
             """Own singleton slot, so no other case reads this publication."""
 
-        self._domain(config_dir)
+        self._domain(tmp_path / "xdg" / "tests")
         published = PublishedConfig.fetch_global()
         self._write(
-            tmp_path / "xdg" / "tests" / "Domain" / "layouts" / "nibo-base.toml",
+            config_dir / "Domain" / "layouts" / "nibo-base.toml",
             "approved = 2026-05-01\n",
         )
         PublishedConfig.reset_for_testing()
@@ -150,26 +174,26 @@ class TestsFlextCoreConfigTomlSections:
         tm.that(published.Domain.layouts.nibo_base.approved, eq=date(2026, 5, 1))
 
     def test_rejected_value_names_only_its_own_file(self, config_dir: Path) -> None:
-        """A wrong key in a section cites that file, not every source."""
+        """A wrong key in a section cites that file and never its value."""
         section = self._domain(config_dir)
-        self._write(section, "unknown = 1\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        rejected = "rejected-credential"
+        self._write(section, f'unknown = "{rejected}"\n')
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(section) in notes)
         tm.ok("domain.yaml" not in notes)
+        tm.that(f"{caught.value} {notes}", has="unknown", lacks=rejected)
 
     def test_repeated_toml_key_names_its_file(self, config_dir: Path) -> None:
         """A repeated key is a loud error that says where it is."""
         section = self._domain(config_dir)
         self._write(section, "approved = 2026-03-01\napproved = 2026-04-01\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            tomllib.TOMLDecodeError
-        ) as caught:
+        with FlextInfraTestRunner.nodes.raises(tomllib.TOMLDecodeError) as caught:
             self.DomainConfig()
         tm.ok(str(section) in " ".join(caught.value.__notes__))
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "content"),
         [
             ("nibo-base.yaml", b"approved: 2026-03-01\n"),
@@ -183,7 +207,7 @@ class TestsFlextCoreConfigTomlSections:
         """A document that fails to parse is the single source its failure cites."""
         section = self._domain(config_dir).with_name(name)
         section.write_bytes(content)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError) as caught:
+        with FlextInfraTestRunner.nodes.raises(ValueError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(section) in notes)
@@ -193,7 +217,7 @@ class TestsFlextCoreConfigTomlSections:
         """Without an envelope the section beside the absent value locates it."""
         section = self._domain(config_dir)
         (config_dir / "domain.yaml").unlink()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         tm.ok(str(section) in " ".join(caught.value.__notes__))
 
@@ -202,7 +226,7 @@ class TestsFlextCoreConfigTomlSections:
         section = self._domain(config_dir)
         self._write(section, "unknown = 1\n")
         foreign = self._write(config_dir / "foreign.toml", "unknown = 1\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(section) in notes)
@@ -212,13 +236,13 @@ class TestsFlextCoreConfigTomlSections:
     def test_rejected_overlay_envelope_is_named(
         self, config_dir: Path, tmp_path: Path
     ) -> None:
-        """The operator's envelope is cited when its value replaces a section's."""
-        self._domain(config_dir)
+        """The explicit envelope is cited when its value replaces a user section's."""
+        self._domain(tmp_path / "xdg" / "tests")
         overlay = self._write(
-            tmp_path / "xdg" / "tests" / "override.toml",
+            config_dir / "override.toml",
             '[Domain.layouts.nibo_base]\napproved = "text"\n',
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(overlay) in notes)
@@ -230,7 +254,7 @@ class TestsFlextCoreConfigTomlSections:
         """Lists concatenate, so the position of an item tells its own file."""
         self._write(config_dir / "a.yaml", "first: 1\nsecond: 1\nitems: [1]\n")
         added = self._write(config_dir / "b.toml", 'items = ["text"]\n')
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.FlatConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(added) in notes)
@@ -241,7 +265,7 @@ class TestsFlextCoreConfigTomlSections:
         self._write(config_dir / "a.yaml", "first: 1\nsecond: 1\nitems: [1]\n")
         with (
             u.Tests.env_vars_context(env_vars={"FLEXT_CONFIG_FIRST": "private-text"}),
-            flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
+            FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
         ):
             self.FlatConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
@@ -262,7 +286,7 @@ class TestsFlextCoreConfigTomlSections:
         self._write(config_dir / "a.yaml", "limit: 1\n")
         with (
             u.Tests.env_vars_context(env_vars={"FLEXT_CONFIG_LIMIT": "text"}),
-            flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
+            FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
         ):
             UnionConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
@@ -295,7 +319,7 @@ class TestsFlextCoreConfigTomlSections:
 
         self._write(config_dir / "a.yaml", "first: 2\nitems: []\n")
         self._write(config_dir / "b.toml", "second = 1\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             RootConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok("a.yaml" in notes)

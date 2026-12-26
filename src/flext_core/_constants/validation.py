@@ -6,11 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING
 
+from flext_core import FlextLazy
+from flext_core._constants import FlextConstantsGuards
+
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from typing import ClassVar
+
+    from flext_core import p
 
 
 class FlextConstantsValidation:
@@ -126,16 +133,26 @@ class FlextConstantsValidation:
         ParserBooleanToken.OFF.value,
     })
 
+    #: Native rules whose message quotes the input or the text of its exception.
+    VALIDATION_RULES_QUOTING_INPUT: ClassVar[frozenset[str]] = frozenset({
+        "byte_size_unit",
+        "datetime_object_invalid",
+        "get_attribute_error",
+        "import_error",
+        "iteration_error",
+        "mapping_type",
+        "union_tag_invalid",
+        "zoneinfo_str",
+    })
+
     STRING_METHOD_MAP: ClassVar[frozenset[str]] = frozenset({
         "str",
         "dict",
         "list",
         "tuple",
-        "sequence",
+        *FlextConstantsGuards.SEQUENCE_SELECTORS,
         "mapping",
         "list_or_tuple",
-        "sequence_not_str",
-        "sequence_not_str_bytes",
         "sized",
         "callable",
         "bytes",
@@ -143,10 +160,32 @@ class FlextConstantsValidation:
         "float",
         "bool",
         "none",
-        "string_non_empty",
-        "dict_non_empty",
-        "list_non_empty",
+        *FlextConstantsGuards.NON_EMPTY_SELECTORS,
     })
+
+    class _LegacyPredicates(Mapping[str, "Callable[[p.ProtocolGuardInput], bool]"]):
+        """Read-only adapter for the former predicate table."""
+
+        def __init__(self, names: frozenset[str]) -> None:
+            self.names = names
+
+        def __getitem__(self, key: str) -> Callable[[p.ProtocolGuardInput], bool]:
+            if key not in self.names:
+                raise KeyError(key)
+            match = FlextLazy.deprecated_export(
+                "c.STRING_TYPE_PREDICATES", "u.matches_type"
+            )
+            return lambda value: bool(match(value, key))
+
+        def __iter__(self) -> Iterator[str]:
+            return iter(self.names)
+
+        def __len__(self) -> int:
+            return len(self.names)
+
+    STRING_TYPE_PREDICATES = _LegacyPredicates(
+        STRING_METHOD_MAP - {"dict_non_empty", "list_non_empty"}
+    )
 
 
 __all__: tuple[str, ...] = ("FlextConstantsValidation",)

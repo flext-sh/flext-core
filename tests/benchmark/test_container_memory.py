@@ -13,11 +13,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import gc
 import tracemalloc
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContainer, tm
 
@@ -30,13 +29,15 @@ def get_memory_usage() -> int:
 
     ``tracemalloc`` counts only allocations made while tracing, so the
     measurement is immune to objects left by other tests and to host load;
-    counting ``gc.get_objects()`` measured global process state instead.
+    counting ``gc.get_objects()`` measured global process state instead. No
+    collection is forced either: a full one walks the heap of the whole test
+    session, and garbage left by the traced operations only raises the figure
+    that the budget limits.
 
     Returns:
         Memory usage in bytes (traced).
 
     """
-    gc.collect()
     return tracemalloc.get_traced_memory()[0]
 
 
@@ -44,17 +45,15 @@ class TestsFlextContainerMemory:
     """Memory usage benchmarks for container operations."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
+    @FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_with_services() -> None:
         """Benchmark memory usage with registered services."""
         container = FlextContainer.shared()
-        gc.collect()
         tracemalloc.start()
         try:
             initial_memory = get_memory_usage()
             for i in range(100):
                 _ = container.bind(f"service_{i}", f"value_{i}")
-            gc.collect()
             after_registration = get_memory_usage()
         finally:
             tracemalloc.stop()
@@ -66,11 +65,10 @@ class TestsFlextContainerMemory:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
+    @FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_with_factories() -> None:
         """Benchmark memory usage with registered factories."""
         container = FlextContainer.shared()
-        gc.collect()
         tracemalloc.start()
 
         def make_factory(captured_i: int) -> Callable[[], str]:
@@ -86,7 +84,6 @@ class TestsFlextContainerMemory:
             initial_memory = get_memory_usage()
             for i in range(100):
                 _ = container.factory(f"factory_{i}", make_factory(i))
-            gc.collect()
             after_registration = get_memory_usage()
         finally:
             tracemalloc.stop()
@@ -98,25 +95,32 @@ class TestsFlextContainerMemory:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.benchmark
+    @FlextInfraTestRunner.nodes.mark.benchmark
     def test_memory_leak_detection() -> None:
-        """Detect potential memory leaks in resource lifecycle."""
-        gc.collect()
+        """Detect memory retained by repeated resource lifecycles.
+
+        One lifecycle runs before the measurement: the first use in a process
+        loads modules and fills type caches once, which is not a leak.
+        """
+
+        def run_lifecycle() -> None:
+            """Bind ten services and clear the shared container."""
+            container = FlextContainer.shared()
+            for i in range(10):
+                _ = container.bind(f"service_{i}", f"value_{i}")
+            container.clear()
+
+        run_lifecycle()
         tracemalloc.start()
         try:
             initial_memory = get_memory_usage()
             for _ in range(10):
-                container = FlextContainer.shared()
-                for i in range(10):
-                    _ = container.bind(f"service_{i}", f"value_{i}")
-                container.clear()
-                del container
-            gc.collect()
+                run_lifecycle()
             final_memory = get_memory_usage()
         finally:
             tracemalloc.stop()
         memory_increase = final_memory - initial_memory
-        permitted_growth_bytes = 1_000_000
+        permitted_growth_bytes = 100_000
         tm.that(
             memory_increase,
             lt=permitted_growth_bytes,

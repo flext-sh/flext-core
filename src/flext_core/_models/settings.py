@@ -11,15 +11,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence, Sequence
-from typing import TYPE_CHECKING, Annotated, ClassVar, Self
+from typing import Annotated, ClassVar, Self
 
 from pydantic import AliasChoices, ConfigDict, model_validator
 
-from flext_core import FlextSettingsConfig, c, t
+from flext_core import c, t
 from flext_core._models import FlextModelsBase, FlextModelsPydantic
-
-if TYPE_CHECKING:
-    from warnings import deprecated
 
 
 class FlextModelsSettings:
@@ -29,21 +26,6 @@ class FlextModelsSettings:
     All nested classes are accessed via FlextModels.Settings.* in the main
     models.py.
     """
-
-    # Settings types moved to the FlextSettingsConfig lazy entry. The one name
-    # with runtime consumers keeps a marked pass-through until 2026-12-19
-    # (one week, ADR-028 Decision 7 item 1); the census rewires every use.
-    SettingsConfigDict: ClassVar[
-        Annotated[
-            type[FlextSettingsConfig.SettingsConfigDict],
-            deprecated(
-                "compat: m.SettingsConfigDict -> "
-                "FlextSettingsConfig.SettingsConfigDict; "
-                "fix: import FlextSettingsConfig from flext_core "
-                "(removed 2026-12-19)",
-            ),
-        ]
-    ] = FlextSettingsConfig.SettingsConfigDict
 
     class SettingsValue(FlextModelsBase.ImmutableValueModel):
         """Frozen settings branch model that preserves Pydantic env coercion."""

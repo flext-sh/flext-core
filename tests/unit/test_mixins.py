@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContext, c, m, p, t, tm, x
 
@@ -117,7 +117,7 @@ class TestsFlextMixins:
         boom = ValueError("boom")
 
         with (
-            flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"),
+            FlextInfraTestRunner.nodes.raises(ValueError, match="boom"),
             service.track("fail"),
         ):
             raise boom
@@ -128,7 +128,7 @@ class TestsFlextMixins:
         boom = ValueError("boom")
 
         with (
-            flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"),
+            FlextInfraTestRunner.nodes.raises(ValueError, match="boom"),
             service.track("op"),
         ):
             raise boom
@@ -163,7 +163,7 @@ class TestsFlextMixins:
         tm.that(service.options.label, eq=expected)
         tm.that(service.model_dump()["options"], eq=service.options.model_dump())
         tm.that(service.settings, is_=p.Settings)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             ComposedService.model_validate({"options": {"label": []}})
         tm.rejects_assignment(
             service.options,
@@ -181,7 +181,7 @@ class TestsFlextMixins:
 
         tm.that(service.settings_overrides, eq=overrides)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("field_name", "bad_value"),
         [("settings_overrides", "not-a-mapping"), ("settings_type", str)],
     )
@@ -191,7 +191,7 @@ class TestsFlextMixins:
         bad_value: p.GuardInput,
     ) -> None:
         """Test constructor rejects invalid bootstrap value."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             self._Service.model_validate({field_name: bad_value})
 
     @staticmethod

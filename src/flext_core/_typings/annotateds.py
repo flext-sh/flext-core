@@ -10,7 +10,7 @@ from typing import Annotated
 
 from annotated_types import Ge, Gt, Le, Len
 
-from flext_core import _typings
+from flext_core._typings import FlextTypesPydantic
 
 
 class FlextTypesAnnotateds:
@@ -18,31 +18,29 @@ class FlextTypesAnnotateds:
 
     type MessageUnion[CommandT, QueryT, EventT] = Annotated[
         CommandT | QueryT | EventT,
-        _typings.FlextTypesPydantic.Discriminator("message_type"),
+        FlextTypesPydantic.Discriminator("message_type"),
     ]
 
     type OperationResult[SuccessT, FailureT, PartialT] = Annotated[
         SuccessT | FailureT | PartialT,
-        _typings.FlextTypesPydantic.Discriminator("result_type"),
+        FlextTypesPydantic.Discriminator("result_type"),
     ]
 
     type ValidationOutcome[ValidT, InvalidT, WarningT] = Annotated[
         ValidT | InvalidT | WarningT,
-        _typings.FlextTypesPydantic.Discriminator("outcome_type"),
+        FlextTypesPydantic.Discriminator("outcome_type"),
     ]
 
     # -- string constraints --------------------------------------------------
     type NonEmptyStr = Annotated[str, Len(1)]
-    # NOTE (multi-agent, bead mro-wfc8): StrippedStr strips surrounding whitespace and
+    # NOTE (multi-agent): StrippedStr strips surrounding whitespace and
     # rejects blank/whitespace-only (was Annotated[str, Len(1)] — a copy of NonEmptyStr
     # that neither stripped nor rejected "   "). Canonical reuse point for the workspace
     # declaration-purity campaign (models drop validate_business_rules
     # empty-string checks).
     type StrippedStr = Annotated[
         str,
-        _typings.FlextTypesPydantic.StringConstraints(
-            strip_whitespace=True, min_length=1
-        ),
+        FlextTypesPydantic.StringConstraints(strip_whitespace=True, min_length=1),
     ]
     type BoundedStr = Annotated[str, Len(1, 255)]
     type HostnameStr = Annotated[str, Len(1)]

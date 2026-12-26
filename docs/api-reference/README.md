@@ -1,5 +1,7 @@
 # flext-core API Reference
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Source of Truth](#source-of-truth)
@@ -7,8 +9,6 @@
 - [Surface Summary](#surface-summary)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 This section is generated from public exports and real docstrings.
 
@@ -27,8 +27,8 @@ This section is generated from public exports and real docstrings.
 
 ## Surface Summary
 
-- Primary facades: `FlextVersion`, `FlextConfig`, `FlextSettings`, `FlextCore`,
-  `FlextCli`, `FlextStrictYamlConfigSource` (+23 more)
-- Generated module pages: `25`
+- Primary facades: `FlextVersion`, `FlextConfig`, `FlextSettings`,
+  `FlextSettingsDirectories`, `FlextCore`, `FlextCli` (+21 more)
+- Generated module pages: `23`
 
 Back to [project docs](../index.md).

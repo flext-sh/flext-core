@@ -17,13 +17,14 @@ from functools import cache
 from importlib.metadata import DistributionFinder
 from typing import TYPE_CHECKING, ClassVar
 
-import flext_core
-from flext_core import p, t
+from flext_core import c, m, p
 from flext_core._utilities import FlextUtilitiesPackageVersion
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from importlib.metadata import Distribution
+
+    from flext_core import t
 
 
 if TYPE_CHECKING:
@@ -57,9 +58,9 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
             The resulting ``m.PyprojectDocument``.
 
         """
-        pyproject = root / flext_core.c.PYPROJECT_FILENAME
+        pyproject = root / c.PYPROJECT_FILENAME
         with pyproject.open("rb") as stream:
-            return flext_core.m.PyprojectDocument.model_validate(
+            return m.PyprojectDocument.model_validate(
                 tomllib.load(stream),
             )
 
@@ -86,15 +87,15 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
         project = document.project
         flext = document.tool.flext
         if project is None:
-            package_name = flext.docs.package_name or flext_core.c.IDENTIFIER_UNKNOWN
+            package_name = flext.docs.package_name or c.IDENTIFIER_UNKNOWN
             class_stem = flext.project.class_stem_override or cls.derive_class_stem(
                 package_name,
             )
-            resolved_project = flext_core.m.Project(
+            resolved_project = m.Project(
                 name=package_name,
-                version=flext_core.c.PROJECT_VERSION_PLACEHOLDER,
+                version=c.PROJECT_VERSION_PLACEHOLDER,
             )
-            return flext_core.m.ProjectMetadata(
+            return m.ProjectMetadata(
                 root=root,
                 package_name=package_name,
                 class_stem=class_stem,
@@ -102,7 +103,7 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
                 flext=flext,
             )
         resolved_project = project
-        return flext_core.m.ProjectMetadata(
+        return m.ProjectMetadata(
             root=root,
             package_name=flext.docs.package_name
             or resolved_project.name.replace("-", "_"),
@@ -130,11 +131,7 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
         """
         normalized = project_name.lower()
         override = next(
-            (
-                value
-                for name, value in flext_core.c.SPECIAL_NAME_OVERRIDES
-                if name == normalized
-            ),
+            (value for name, value in c.SPECIAL_NAME_OVERRIDES if name == normalized),
             None,
         )
         parts = normalized.replace("-", "_").split("_")

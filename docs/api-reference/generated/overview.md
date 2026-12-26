@@ -1,12 +1,12 @@
 # flext-core API Overview
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Next Pages](#next-pages)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Package: `flext_core`
 - Version: `0.12.13`
@@ -18,14 +18,15 @@
   Topic :: Software Development :: Libraries :: Application Frameworks, Typing :: Typed
 - Project class: `domain`
 - Keywords: `clean-architecture`, `ddd`, `enterprise`, `flext`, `modern`, `solid`
-- Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`, `FlextCore`, `FlextCli`,
-  `FlextStrictYamlConfigSource`, `FlextConstants`, `FlextContainer` (+21 more)
+- Main facades: `FlextVersion`, `FlextConfig`, `FlextSettings`,
+  `FlextSettingsDirectories`, `FlextCore`, `FlextCli`, `FlextStrictYamlConfigSource`,
+  `FlextConstants` (+19 more)
 - Alias exports: `c`, `d`, `e`, `h`, `x`, `m`, `p`, `r`, `s`, `t`, `u`
 - Public symbol exports: `FlextVersion`, `FlextConfig`, `config`, `FlextSettings`,
-  `PydanticBaseSettingsSource`, `settings`, `FlextCore`, `core`, `FlextCli`,
-  `FlextStrictYamlConfigSource` (+24 more)
+  `PydanticBaseSettingsSource`, `settings`, `FlextSettingsDirectories`, `FlextCore`,
+  `core`, `FlextCli` (+21 more)
 - Exported module shortcuts: `lazy`
-- Generated module pages: `25`
+- Generated module pages: `23`
 
 ## Next Pages
 

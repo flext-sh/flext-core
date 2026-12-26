@@ -10,22 +10,21 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
-import pytest
+from flext_infra import FlextInfraTestRunner
 
-from tests import FlextResult, e, m, p, r, tm, u
+from tests import FlextResult, e, m, p, r, t, tm, u
 
 
 class TestsFlextCoreResultFactoryDip:
     """Public factory and protocol contracts after the p.Result DIP refactor."""
 
     @staticmethod
-    def test_from_result_copies_success_payload() -> None:
-        """Test from result copies success payload."""
-        source: p.Result[str] = r[str].ok("payload")
-        copied: p.Result[str] = r.from_result(source)
-        tm.ok(copied, eq="payload")
-        tm.that(isinstance(copied, FlextResult), truth=True)
+    @FlextInfraTestRunner.nodes.mark.parametrize("payload", ["payload", 9])
+    def test_from_result_copies_success_payload(payload: str | int) -> None:
+        """Copy both string and numeric payloads into concrete results."""
+        copied = r.from_result(r[str | int].ok(payload))
+        tm.ok(copied, eq=payload)
+        tm.that(copied, is_=FlextResult)
 
     @staticmethod
     def test_from_result_copies_failure_metadata() -> None:
@@ -62,17 +61,8 @@ class TestsFlextCoreResultFactoryDip:
     @staticmethod
     def test_from_failure_rejects_successful_source() -> None:
         """Test from failure rejects successful source."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            ValueError, match="successful result"
-        ):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="successful result"):
             _ = r[int].from_failure(r[int].ok(1))
-
-    @staticmethod
-    def test_from_result_preserves_success() -> None:
-        """Test from result preserves success."""
-        source: p.Result[int] = r[int].ok(9)
-        copied: p.Result[int] = r.from_result(source)
-        tm.ok(copied, eq=9)
 
     @staticmethod
     def test_from_result_preserves_failure() -> None:
@@ -87,14 +77,11 @@ class TestsFlextCoreResultFactoryDip:
         """Test concrete results satisfy result protocol at runtime."""
         ok_result: p.Result[str] = r[str].ok("value")
         fail_result: p.Result[str] = r[str].fail("boom")
-        tm.that(ok_result, is_=p.Result)
-        tm.that(fail_result, is_=p.Result)
-        tm.that(ok_result, is_=p.ResultView)
-        tm.that(fail_result, is_=p.ResultView)
-        tm.that(ok_result, is_=p.ResultState)
-        tm.that(fail_result, is_=p.ResultState)
-        tm.that(ok_result, is_=p.SuccessCheckable)
-        tm.that(fail_result, is_=p.SuccessCheckable)
+        for result in (ok_result, fail_result):
+            tm.that(result, is_=p.Result)
+            tm.that(result, is_=p.ResultView)
+            tm.that(result, is_=p.ResultState)
+            tm.that(result, is_=p.SuccessCheckable)
 
     @staticmethod
     def test_flow_through_normalizes_returned_success_onto_facade() -> None:
@@ -118,7 +105,7 @@ class TestsFlextCoreResultFactoryDip:
             return r[int].fail("step-stop", error_code="E_STEP")
 
         def unreachable(_value: int) -> p.Result[int]:
-            pytest.fail("A failed flow must not invoke another step")
+            tm.reject("A failed flow must not invoke another step")
 
         final: p.Result[int] = r[int].ok(1).flow_through(first_fail, unreachable)
         tm.fail(final, has="step-stop")
@@ -126,7 +113,7 @@ class TestsFlextCoreResultFactoryDip:
         tm.ok(isinstance(final, FlextResult))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("failed", [False, True])
+    @FlextInfraTestRunner.nodes.mark.parametrize("failed", [False, True])
     def test_empty_flow_preserves_original_identity(*, failed: bool) -> None:
         """A zero-step flow neither reconstructs state nor invokes a callback."""
         source: p.Result[int] = r[int].fail("stopped") if failed else r[int].ok(3)
@@ -151,10 +138,10 @@ class TestsFlextCoreResultFactoryDip:
         """Union returns need no reconstruction or cast of successful state."""
 
         def recover(_message: str) -> str:
-            pytest.fail("A successful result must not run its recovery callback")
+            tm.reject("A successful result must not run its recovery callback")
 
         def lash(_message: str) -> p.Result[str]:
-            pytest.fail("A successful result must not run its lash callback")
+            tm.reject("A successful result must not run its lash callback")
 
         source: p.Result[int] = r[int].ok(3)
         recovered: p.Result[int | str] = source.recover(recover)
@@ -191,19 +178,10 @@ class TestsFlextCoreResultFactoryDip:
             mapped: p.Result[int] = source.map(lambda value: value + 1)
             flat: p.Result[int] = source.flat_map(r[int].ok)
             copied: p.Result[int] = r.from_result(source)
-            tm.fail(mapped, has="")
-            tm.that(mapped.error, eq="")
-            tm.fail(flat, has="")
-            tm.that(flat.error, eq="")
-            tm.fail(copied, has="")
-            tm.that(copied.error, eq="")
-            tm.that(isinstance(mapped, FlextResult), truth=True)
-            tm.that(isinstance(flat, FlextResult), truth=True)
-            tm.that(isinstance(copied, FlextResult), truth=True)
-
-
-class TestsFlextCoreResultFailureFactories:
-    """Foreign failure conversion, validation, and sensitive metadata."""
+            for result in (mapped, flat, copied):
+                tm.fail(result, has="")
+                tm.that(result.error, eq="")
+                tm.that(result, is_=FlextResult)
 
     @staticmethod
     def test_from_failure_rebuilds_foreign_failure_like() -> None:
@@ -235,18 +213,27 @@ class TestsFlextCoreResultFailureFactories:
         tm.that(isinstance(copied, FlextResult), truth=True)
 
     @staticmethod
-    def test_fail_from_exception_redacts_sensitive_error_data_keys() -> None:
-        """Test fail from exception redacts sensitive error data keys."""
+    @FlextInfraTestRunner.nodes.mark.parametrize("explicit", [False, True])
+    def test_failure_redacts_sensitive_keys(*, explicit: bool) -> None:
+        """Both error sources keep the host and remove keys and secret values."""
         password, token = u.generate_id(), u.generate_id()
-        exc = e.OperationError(
-            "denied",
-            context={"password": password, "host": "db.example", "token": token},
+        context: t.JsonDict = {
+            "password": password,
+            "host": "db.example",
+            "token": token,
+        }
+        result = (
+            r[int].fail("denied", error_data=context)
+            if explicit
+            else r[int].fail(
+                None, exception=e.OperationError("denied", context=context)
+            )
         )
-        result: p.Result[int] = r[int].fail(None, exception=exc)
-        tm.fail(result, has="")
+        tm.fail(result, has="denied" if explicit else "")
         error_data = tm.not_none(result.error_data)
         tm.that(error_data.get("host"), eq="db.example")
-        _assert_redacted(error_data, password, token)
+        for secret in ("password", "token", password, token):
+            tm.that(str(error_data), lacks=secret)
 
     @staticmethod
     def test_fail_op_wraps_exception_and_stays_concrete_result() -> None:
@@ -267,19 +254,6 @@ class TestsFlextCoreResultFailureFactories:
         tm.fail(failed, has="parse failed: bad token")
         tm.that(failed.exception, eq=None)
         tm.that(isinstance(failed, FlextResult), truth=True)
-
-    @staticmethod
-    def test_fail_explicit_error_data_redacts_sensitive_keys() -> None:
-        """Test fail explicit error data redacts sensitive keys."""
-        password, token = u.generate_id(), u.generate_id()
-        result: p.Result[int] = r[int].fail(
-            "denied",
-            error_data={"password": password, "host": "db.example", "token": token},
-        )
-        tm.fail(result, has="denied")
-        error_data = tm.not_none(result.error_data)
-        tm.that(error_data.get("host"), eq="db.example")
-        _assert_redacted(error_data, password, token)
 
     @staticmethod
     def test_fail_explicit_error_data_wins_but_still_redacts_with_exception() -> None:
@@ -316,11 +290,3 @@ class TestsFlextCoreResultFailureFactories:
         tm.fail(failed_op, has="load failed: missing")
         tm.fail(failed_propagated, has="unsubscripted-fail")
         tm.that(failed_propagated.error_code, eq="E_COV")
-
-
-def _assert_redacted(error_data: object, password: str, token: str) -> None:
-    text = str(error_data)
-    tm.that(text, lacks="password")
-    tm.that(text, lacks="token")
-    tm.that(text, lacks=password)
-    tm.that(text, lacks=token)

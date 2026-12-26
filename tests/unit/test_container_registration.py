@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContainer, c, e, m, p, t, tm, u
 
@@ -42,7 +42,7 @@ class TestsFlextCoreContainerRegistration:
         tm.that(FlextContainer(), is_=p.Container)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "scenario",
         m.Tests.ContainerScenarios.SERVICE_SCENARIOS,
         ids=lambda s: s.name,
@@ -77,7 +77,7 @@ class TestsFlextCoreContainerRegistration:
     @staticmethod
     def test_bind_empty_name_raises(clean_container: p.Container) -> None:
         """An empty service name raises and registers nothing."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY
         ):
             _ = clean_container.bind("", "service")
@@ -93,7 +93,7 @@ class TestsFlextCoreContainerRegistration:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "return_value",
         ["created_string", 42],
         ids=["string", "int"],
@@ -126,7 +126,7 @@ class TestsFlextCoreContainerRegistration:
     @staticmethod
     def test_factory_empty_name_raises(clean_container: p.Container) -> None:
         """An empty factory name raises and registers nothing."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             e.ValidationError, match=c.ERR_CONTAINER_NAME_EMPTY
         ):
             clean_container.factory("", u.Tests.create_factory("value"))

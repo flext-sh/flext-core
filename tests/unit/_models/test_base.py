@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm
 
@@ -64,7 +64,7 @@ class TestsFlextCoreBase:
     def test_base_model_exposes_declared_fields(self) -> None:
         tm.that(set(self.Sample.model_fields), eq={"name", c.Aggregation.COUNT})
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [
             {c.Aggregation.COUNT: 1},
@@ -76,8 +76,47 @@ class TestsFlextCoreBase:
         self,
         payload: t.JsonMapping,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.Sample.model_validate(payload)
+
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        "base",
+        [
+            m.BaseModel,
+            m.Command,
+            m.ContractModel,
+            m.Entity,
+            m.Metadata,
+            m.Query,
+            m.StrictModel,
+        ],
+    )
+    @staticmethod
+    def test_every_model_base_omits_the_rejected_input(
+        base: type[m.BaseModel],
+    ) -> None:
+        """An escaping validation error names the field, never the value."""
+        rejected = "rejected-credential"
+
+        class Rejecting(base):
+            """One integer field declared below the base under test."""
+
+            amount: int
+
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+            Rejecting.model_validate({"amount": rejected})
+
+        tm.that(str(raised.value), has="amount", lacks=rejected)
+
+    @staticmethod
+    def test_root_model_omits_the_rejected_input() -> None:
+        """A root model hides the rejected value like every other base."""
+        rejected = "rejected-credential"
+
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+            m.RootModel[int].model_validate(rejected)
+
+        tm.that(str(raised.value), has="int_parsing", lacks=rejected)
 
     def test_value_objects_are_equal_when_all_fields_match(self) -> None:
         left = self.SampleValue(amount=5, label="usd")
@@ -85,7 +124,7 @@ class TestsFlextCoreBase:
 
         tm.that(left, eq=right)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("amount", "label"), [(6, "usd"), (5, "eur")]
     )
     def test_value_objects_differ_when_any_field_differs(
@@ -118,12 +157,12 @@ class TestsFlextCoreBase:
 
         tm.rejects_assignment(value, "amount", 3, expected=m.ValidationError)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "amount", [c.ParserBooleanToken.ONE, 1.5]
     )
     def test_value_object_strictly_validates_field_types(
         self,
         amount: str | float,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.SampleValue.model_validate({"amount": amount, "label": "strict"})

@@ -13,12 +13,16 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextSettings, c, m, settings, t, tm, u
+
+if TYPE_CHECKING:
+    import pytest
 
 
 class TestsFlextCoreSettings:
@@ -71,9 +75,7 @@ class TestsFlextCoreSettings:
         def test_linux_honours_xdg_cache_home() -> None:
             """On Linux XDG_CACHE_HOME redirects the work_dir root."""
             if sys.platform not in {"linux", "linux2"}:
-                flext_infra.FlextInfraTestRunner.nodes.skip(
-                    "XDG_CACHE_HOME is Linux-specific"
-                )
+                FlextInfraTestRunner.nodes.skip("XDG_CACHE_HOME is Linux-specific")
             FlextSettings.reset_for_testing()
             with u.Tests.env_vars_context(
                 env_vars={"XDG_CACHE_HOME": "/xdg/cache"},
@@ -99,9 +101,7 @@ class TestsFlextCoreSettings:
         def test_libraries_share_consuming_application_namespace() -> None:
             """Imported library settings resolve via the outer identity."""
             if sys.platform not in {"linux", "linux2"}:
-                flext_infra.FlextInfraTestRunner.nodes.skip(
-                    "XDG directories are Linux-specific"
-                )
+                FlextInfraTestRunner.nodes.skip("XDG directories are Linux-specific")
             with u.Tests.env_vars_context(
                 env_vars={
                     "XDG_CACHE_HOME": "/xdg/cache",
@@ -156,29 +156,27 @@ class TestsFlextCoreSettings:
         def test_unregistered_owner_namespace_prevails_by_default() -> None:
             """Without registration, the owning project's own namespace is the default.
 
-            Registration is never mandatory: a standalone project (e.g. ``ai-hub``)
-            transparently owns ``<root>/ai-hub`` directories, not the ``flext``
+            Registration is never mandatory: a standalone project (e.g. ``sample-hub``)
+            transparently owns ``<root>/sample-hub`` directories, not the ``flext``
             fallback, purely from its ``env_prefix``.
             """
             if sys.platform not in {"linux", "linux2"}:
-                flext_infra.FlextInfraTestRunner.nodes.skip(
-                    "XDG directories are Linux-specific"
-                )
+                FlextInfraTestRunner.nodes.skip("XDG directories are Linux-specific")
             with u.Tests.env_vars_context(
                 env_vars={"XDG_CACHE_HOME": "/xdg/cache", "XDG_DATA_HOME": "/xdg/data"},
                 vars_to_clear=("FLEXT_APP_NAMESPACE",),
             ):
 
-                class _AiHubSettings(FlextSettings):
+                class _SampleHubSettings(FlextSettings):
                     model_config = FlextSettings.model_config | {
-                        "env_prefix": "AI_HUB_",
+                        "env_prefix": "SAMPLE_HUB_",
                     }
 
-                _AiHubSettings.reset_for_testing()
-                s = _AiHubSettings.fetch_global()
-                tm.that(s.cache_dir, eq=Path("/xdg/cache/ai-hub"))
-                tm.that(s.data_dir, eq=Path("/xdg/data/ai-hub"))
-                _AiHubSettings.reset_for_testing()
+                _SampleHubSettings.reset_for_testing()
+                s = _SampleHubSettings.fetch_global()
+                tm.that(s.cache_dir, eq=Path("/xdg/cache/sample-hub"))
+                tm.that(s.data_dir, eq=Path("/xdg/data/sample-hub"))
+                _SampleHubSettings.reset_for_testing()
 
         @staticmethod
         def test_computed_directories_serialize_with_current_application() -> None:
@@ -206,7 +204,7 @@ class TestsFlextCoreSettings:
                 u.Tests.env_vars_context(
                     env_vars={"FLEXT_APP_NAMESPACE": "../outside"},
                 ),
-                flext_infra.FlextInfraTestRunner.nodes.raises(
+                FlextInfraTestRunner.nodes.raises(
                     ValueError, match="one non-empty path segment"
                 ),
             ):
@@ -262,10 +260,203 @@ class TestsFlextCoreSettings:
                 env_vars={"FLEXT_TAP_ORACLE_STATE_DIR": "relative-state"},
             ):
                 FlextSettings.apply_app_namespace("flext-tap-oracle")
-                with flext_infra.FlextInfraTestRunner.nodes.raises(
+                with FlextInfraTestRunner.nodes.raises(
                     ValueError, match="must be absolute"
                 ):
                     _ = FlextSettings.fetch_global().state_dir
+
+    class TestsFlextCoreSettingsXdgDirectories:
+        """XDG base directory contract of the consuming application."""
+
+        @FlextInfraTestRunner.nodes.fixture(autouse=True)
+        @staticmethod
+        def _linux_application() -> Iterator[None]:
+            """Bind one application identity on the platform that owns XDG."""
+            if sys.platform not in {"linux", "linux2"}:
+                FlextInfraTestRunner.nodes.skip("XDG directories are Linux-specific")
+            FlextSettings.reset_app_namespace()
+            FlextSettings.apply_app_namespace("flext-tap-oracle")
+            yield
+            FlextSettings.reset_app_namespace()
+
+        @staticmethod
+        def test_system_directories_default_to_the_specification() -> None:
+            """Unset and empty lists both select the specification defaults."""
+            namespace = "flext-tap-oracle"
+            expected = (
+                (Path("/usr/local/share", namespace), Path("/usr/share", namespace)),
+                (Path("/etc/xdg", namespace),),
+            )
+            current = FlextSettings.fetch_global()
+            for scope in (
+                u.Tests.env_vars_context(
+                    vars_to_clear=("XDG_DATA_DIRS", "XDG_CONFIG_DIRS")
+                ),
+                u.Tests.env_vars_context(
+                    env_vars={"XDG_DATA_DIRS": "", "XDG_CONFIG_DIRS": ""}
+                ),
+            ):
+                with scope:
+                    tm.that(
+                        (current.system_data_dirs, current.system_config_dirs),
+                        eq=expected,
+                    )
+
+        @staticmethod
+        def test_system_directories_keep_order_and_drop_invalid_entries() -> None:
+            """Relative, empty and repeated entries never reach the result."""
+            with u.Tests.env_vars_context(
+                env_vars={
+                    "XDG_DATA_DIRS": "/a:relative::/b:/a",
+                    "XDG_CONFIG_DIRS": "relative",
+                },
+            ):
+                current = FlextSettings.fetch_global()
+                tm.that(
+                    current.system_data_dirs,
+                    eq=(Path("/a/flext-tap-oracle"), Path("/b/flext-tap-oracle")),
+                )
+                tm.that(current.system_config_dirs, eq=())
+
+        @staticmethod
+        @FlextInfraTestRunner.nodes.mark.parametrize(
+            ("platform", "data_root"),
+            [("darwin", "Library/Application Support"), ("win32", "AppData/Local")],
+        )
+        def test_platforms_without_xdg_have_no_system_directories(
+            monkeypatch: pytest.MonkeyPatch, platform: str, data_root: str
+        ) -> None:
+            """Only the platforms that own the specification read its lists."""
+            monkeypatch.setattr(sys, "platform", platform)
+            with u.Tests.env_vars_context(
+                env_vars={"XDG_DATA_DIRS": "/a", "XDG_CONFIG_DIRS": "/a"},
+            ):
+                current = FlextSettings.fetch_global()
+                tm.that(current.system_data_dirs, eq=())
+                tm.that(current.system_config_dirs, eq=())
+            tm.that(
+                FlextSettings.directories_for(Path("/srv/h")).data_dir,
+                eq=Path("/srv/h", data_root, "flext-tap-oracle"),
+            )
+
+        @staticmethod
+        def test_relative_xdg_homes_are_ignored() -> None:
+            """A relative ``XDG_*_HOME`` selects the specification default."""
+            with u.Tests.env_vars_context(
+                env_vars={
+                    "XDG_CACHE_HOME": "rel",
+                    "XDG_CONFIG_HOME": "rel",
+                    "XDG_DATA_HOME": "rel",
+                    "XDG_STATE_HOME": "rel",
+                },
+            ):
+                current = FlextSettings.fetch_global()
+                tm.that(
+                    (
+                        current.cache_dir,
+                        current.config_dir,
+                        current.data_dir,
+                        current.state_dir,
+                    ),
+                    eq=tuple(
+                        Path.home() / root / "flext-tap-oracle"
+                        for root in (
+                            ".cache",
+                            ".config",
+                            ".local/share",
+                            ".local/state",
+                        )
+                    ),
+                )
+
+        @staticmethod
+        def test_platform_state_root_honours_only_an_absolute_xdg_state_home(
+            tmp_path: Path,
+        ) -> None:
+            """Only an absolute ``XDG_STATE_HOME`` relocates the shared state root."""
+            home = tmp_path / "home"
+            state_home = tmp_path / "xdg-state"
+            default = home / ".local" / "state"
+            with u.Tests.env_vars_context(env_vars={"HOME": str(home)}):
+                for scope, expected in (
+                    (
+                        u.Tests.env_vars_context(
+                            env_vars={"XDG_STATE_HOME": str(state_home)}
+                        ),
+                        state_home,
+                    ),
+                    (
+                        u.Tests.env_vars_context(vars_to_clear=("XDG_STATE_HOME",)),
+                        default,
+                    ),
+                    (
+                        u.Tests.env_vars_context(
+                            env_vars={"XDG_STATE_HOME": "relative/state"}
+                        ),
+                        default,
+                    ),
+                ):
+                    with scope:
+                        tm.that(FlextSettings.platform_state_root(), eq=expected)
+
+        @staticmethod
+        def test_directories_for_another_home_ignore_the_environment() -> None:
+            """Every directory derives from the given home under any environment."""
+            home = Path("/srv/h")
+            namespace = "flext-tap-oracle"
+            with u.Tests.env_vars_context(
+                env_vars={
+                    "XDG_CACHE_HOME": "/xdg/cache",
+                    "XDG_CONFIG_HOME": "/xdg/config",
+                    "XDG_DATA_HOME": "/xdg/data",
+                    "XDG_STATE_HOME": "/xdg/state",
+                    "XDG_RUNTIME_DIR": "/xdg/runtime",
+                    "FLEXT_TAP_ORACLE_STATE_DIR": "/override/state",
+                    "FLEXT_TAP_ORACLE_WORK_DIR": "/override/work",
+                    "FLEXT_TAP_ORACLE_RUNTIME_DIR": "/override/runtime",
+                },
+            ):
+                tm.that(
+                    FlextSettings.directories_for(home),
+                    eq=FlextSettings.AppDirectories(
+                        home=home,
+                        cache_dir=home / ".cache" / namespace,
+                        config_dir=home / ".config" / namespace,
+                        data_dir=home / ".local" / "share" / namespace,
+                        state_dir=home / ".local" / "state" / namespace,
+                        work_dir=home / ".cache" / namespace,
+                        runtime_dir=home / ".cache" / namespace / "run",
+                    ),
+                )
+
+        @staticmethod
+        def test_directories_for_the_current_home_match_the_settings() -> None:
+            """The process home keeps the environment overrides of the settings."""
+            with u.Tests.env_vars_context(
+                env_vars={
+                    "XDG_DATA_HOME": "/xdg/data",
+                    "XDG_RUNTIME_DIR": "/xdg/runtime",
+                    "FLEXT_TAP_ORACLE_STATE_DIR": "/override/state",
+                },
+            ):
+                current = FlextSettings.fetch_global()
+                resolved = FlextSettings.directories_for(current.home)
+                tm.that(resolved.state_dir, eq=Path("/override/state"))
+                tm.that(
+                    resolved.model_dump(),
+                    eq={
+                        name: getattr(current, name)
+                        for name in FlextSettings.AppDirectories.model_fields
+                    },
+                )
+
+        @staticmethod
+        def test_directories_for_a_relative_home_names_the_value() -> None:
+            """A home that cannot anchor directories fails with its own value."""
+            with FlextInfraTestRunner.nodes.raises(
+                ValueError, match="home must be absolute: 'relative/home'"
+            ):
+                FlextSettings.directories_for(Path("relative/home"))
 
     @staticmethod
     def test_fetch_global_returns_stable_singleton() -> None:
@@ -299,7 +490,7 @@ class TestsFlextCoreSettings:
     @staticmethod
     def test_update_global_rejects_unknown_field() -> None:
         """update_global raises for keys that are not declared fields."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="Unknown settings override"
         ):
             FlextSettings.update_global(typo_field="x")
@@ -358,11 +549,11 @@ class TestsFlextCoreSettings:
         """Failed reloads and isolated constructors cannot poison a bound root."""
         original = settings.model_dump()
         with u.Tests.env_vars_context(env_vars={"FLEXT_LOG_LEVEL": "invalid-level"}):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 FlextSettings.reset_for_testing()
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 FlextSettings()
@@ -373,7 +564,7 @@ class TestsFlextCoreSettings:
         tm.that(settings.model_dump(), eq=original)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "overrides",
         [
             {"debug": "not-a-bool"},
@@ -405,12 +596,12 @@ class TestsFlextCoreSettings:
         published = NestedSettings.fetch_global()
         nested = published.window
         original = published.model_dump()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
             NestedSettings.update_global(**overrides)
         tm.ok(published is NestedSettings.fetch_global())
         tm.ok(published.window is nested)
         tm.that(published.model_dump(), eq=original)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match=r"."):
             published.clone(**overrides)
         tm.that(published.model_dump(), eq=original)
 
@@ -459,11 +650,11 @@ class TestsFlextCoreSettings:
             LazySettings.reset_for_testing()
             snapshot = LazySettings.fetch_global(overrides={})
             tm.that(snapshot.marker, eq="first")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 LazySettings.update_global(log_level="invalid-level")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="Invalid log level"
             ):
                 LazySettings(log_level="invalid-level")

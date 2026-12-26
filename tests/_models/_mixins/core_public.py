@@ -10,7 +10,8 @@ from collections.abc import Mapping, MutableSequence, Sequence
 from datetime import date, datetime
 from typing import Annotated, ClassVar, Self
 
-from flext_core import m, t
+from flext_core import m
+from tests import c, t
 
 
 class TestsFlextModelsCorePublic:
@@ -31,6 +32,14 @@ class TestsFlextModelsCorePublic:
 
         approved: date
 
+    class ConnectionSettings(m.BaseModel):
+        """A validated network port used in nested settings updates."""
+
+        port: t.PortNumber = c.LDAP_PORT
+
+    class PortKey(ConnectionSettings, frozen=True):
+        """Hashable settings key with the same validation as a connection."""
+
     class ConfigSections(m.ContractModel):
         """Config section fed by a nested directory."""
 
@@ -48,9 +57,15 @@ class TestsFlextModelsCorePublic:
         payload: bytes
 
     class DispatchRequest(m.BaseModel):
-        """Request shape used by generator behavior tests."""
+        """Request shape used by generator behavior tests.
 
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(frozen=True)
+        It shows its input like a foreign model does, so a test of a failure or of
+        the log proves that the route hides the input, not the model.
+        """
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
+            frozen=True, hide_input_in_errors=False
+        )
 
         command_name: str
         tenant: str

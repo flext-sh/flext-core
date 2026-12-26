@@ -1,19 +1,7 @@
-"""Factory methods and construction combinators for FlextResult.
-
-Supplies class-level constructor methods such as ``ok``, ``fail``, ``fail_op``,
-``from_failure``, ``from_result``, and ``from_validation``. Enforces standardized
-error code resolution, error metadata validation, and sensitive data redaction.
-
-See Also:
-    - Workspace ADR-001 (Railway-Oriented Programming):
-      ``flext/docs/architecture/adr/001-railway-oriented-programming.md``
-    - Workspace ADR-027 (Facade Single-Owner Law):
-      ``flext/docs/architecture/adr/027-facade-single-owner-law.md``
-    - :mod:`flext_core._result.behavior`: Pythonic behavioral extensions.
+"""Build typed results and redact failure metadata at the construction boundary.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
-
 """
 
 from __future__ import annotations
@@ -21,48 +9,32 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Never
 
-import flext_core
-from flext_core import _constants, _result, _utilities
-from flext_core._result import FlextResultBehavior
-
-if TYPE_CHECKING:
-    from typing import Self
-
+from flext_core._constants import (
+    FlextConstantsErrors,
+    FlextConstantsInfrastructure,
+    FlextConstantsMixins,
+    FlextConstantsPydantic,
+    FlextConstantsValidation,
+)
+from flext_core._exceptions import FlextExceptionsTemplate
+from flext_core._result import FlextResultBase, FlextResultBehavior
+from flext_core._utilities import FlextUtilitiesMetadata
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from typing import Self
 
     from flext_core import p, t
 
 
 class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
-    """Constructor and factory layer for railway result instances.
-
-    Provides high-level factory methods for building success and failure results,
-    converting exceptions into explicit failure values, and copying error context.
-
-    Type Parameters:
-        T: The payload type carried upon successful completion.
-
-    See Also:
-        - Workspace ADR-001 (Railway-Oriented Programming):
-          ``flext/docs/architecture/adr/001-railway-oriented-programming.md``
-
-    """
+    """Normalize outcomes before the concrete facade creates a result."""
 
     @staticmethod
     @abstractmethod
     def _create_success[V](value: V) -> p.Result[V]:
-        """Construct a validated success payload through the concrete facade.
-
-        Args:
-            value: The payload instance.
-
-        Returns:
-            p.Result[V]: Success result instance.
-
-        """
-        raise NotImplementedError(value)
+        """Construct the concrete success type."""
+        ...
 
     @staticmethod
     @abstractmethod
@@ -72,20 +44,8 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         error_data: t.JsonDict | None,
         exception: BaseException | None,
     ) -> p.Result[Never]:
-        """Construct normalized failure state through the concrete facade.
-
-        Args:
-            error: Descriptive failure message.
-            error_code: Optional machine-readable error code.
-            error_data: Optional structured metadata dictionary.
-            exception: Optional causal exception.
-
-        Returns:
-            p.Result[Never]: Failure result instance.
-
-        """
-        msg = f"{error}|{error_code}|{error_data}|{exception}"
-        raise NotImplementedError(msg)
+        """Construct a failure from the sanitized context."""
+        ...
 
     @staticmethod
     def require_error(source: p.FailureLike) -> str:
@@ -98,8 +58,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             str: The error message string, or empty string if None.
 
         """
-        error = source.error
-        return error or ""
+        return source.error or ""
 
     @classmethod
     def ok[V](cls: type[Self], value: V) -> p.Result[V]:
@@ -130,14 +89,10 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         if source.success:
-            msg = _constants.FlextConstantsErrors.ERR_RESULT_FAILURE_REQUIRED
+            msg = FlextConstantsErrors.ERR_RESULT_FAILURE_REQUIRED
             raise ValueError(msg)
-        return cls.fail(
-            cls.require_error(source),
-            error_code=source.error_code,
-            error_data=source.error_data,
-            exception=source.exception,
-        )
+        cls.reject_banned_result_parameterization()
+        return cls._copy_failure(source)
 
     @classmethod
     def _extract_exception_error_code(
@@ -160,7 +115,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             The resulting ``frozenset[str]``.
 
         """
-        excluded: set[str] = set(flext_core.c.SENSITIVE_ERROR_DATA_KEYS)
+        excluded = set(FlextConstantsInfrastructure.SENSITIVE_ERROR_DATA_KEYS)
         if exception is not None:
             class_excluded = getattr(type(exception), "excluded_context_keys", None)
             if class_excluded:
@@ -176,16 +131,15 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             return None
         payload: t.JsonDict | None = None
         metadata = getattr(exception, "metadata", None)
-        raw_attributes = getattr(metadata, flext_core.c.FIELD_ATTRIBUTES, None)
+        raw_attributes = getattr(metadata, FlextConstantsMixins.FIELD_ATTRIBUTES, None)
         if raw_attributes is not None:
             payload = cls.validate_error_data(raw_attributes)
-        correlation_id = getattr(
-            exception, flext_core.c.ContextKey.CORRELATION_ID, None
-        )
+        correlation_key = FlextConstantsInfrastructure.ContextKey.CORRELATION_ID
+        correlation_id = getattr(exception, correlation_key, None)
         if isinstance(correlation_id, str) and correlation_id:
             if payload is None:
                 payload = {}
-            payload[flext_core.c.ContextKey.CORRELATION_ID] = correlation_id
+            payload[correlation_key] = correlation_id
         return payload or None
 
     @classmethod
@@ -204,7 +158,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             try:
                 return cls._create_success(source.value)
             except ValueError as exc:
-                return cls._failure(str(exc), exception=exc)
+                return cls._failure(exception=exc)
         return cls._copy_failure(source)
 
     @classmethod
@@ -219,7 +173,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         return cls._failure(
-            source.error or "",
+            cls.require_error(source),
             error_code=source.error_code,
             error_data=source.error_data,
             exception=source.exception,
@@ -248,8 +202,8 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             if value is None:
                 return cls._failure("Callable returned None", error_code=error_code)
             return cls._create_success(value)
-        except _constants.FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
-            return cls._failure(str(exc), error_code=error_code, exception=exc)
+        except FlextConstantsErrors.EXC_BROAD_RUNTIME as exc:
+            return cls._failure(error_code=error_code, exception=exc)
 
     @classmethod
     def _filter_sensitive_error_data(
@@ -270,7 +224,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         if payload is None:
             return None
         redacted_keys = cls._redacted_error_data_keys(exception)
-        filtered = _utilities.FlextUtilitiesMetadata.redact_metadata(
+        filtered = FlextUtilitiesMetadata.redact_metadata(
             payload,
             keys=tuple(redacted_keys),
         )
@@ -304,13 +258,16 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         """
         cls.reject_banned_result_parameterization()
         return cls._failure(
-            error, error_code=error_code, error_data=error_data, exception=exception
+            "" if error is None else error,
+            error_code=error_code,
+            error_data=error_data,
+            exception=exception,
         )
 
     @classmethod
     def _failure(
         cls,
-        error: str | None,
+        error: str | None = None,
         *,
         error_code: str | None = None,
         error_data: t.JsonMapping | p.ConfigModelInput | None = None,
@@ -319,7 +276,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
         """Normalize failure state before the concrete generic factory consumes it.
 
         Args:
-            error: Raw error message string or None.
+            error: Raw error message; when omitted, the exception supplies it.
             error_code: Optional machine-readable error code.
             error_data: Optional structured metadata dictionary or model.
             exception: Optional causal exception.
@@ -328,9 +285,14 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             p.Result[Never]: Normalized failure result instance.
 
         """
-        error_msg = error if error is not None else ""
+        if error is None:
+            error = (
+                ""
+                if exception is None
+                else FlextExceptionsTemplate.error_text(exception)
+            )
         resolved_error_code = error_code or cls._extract_exception_error_code(exception)
-        # Why: redact caller-supplied AND auto-extracted error_data (security mro-8taj)
+        # Why: redact caller-supplied AND auto-extracted error_data (security)
         resolved_error_data = cls._filter_sensitive_error_data(
             cls.validate_error_data(error_data)
             if error_data is not None
@@ -338,7 +300,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             exception,
         )
         return cls._create_failure(
-            error_msg,
+            error,
             resolved_error_code,
             resolved_error_data,
             exception,
@@ -361,23 +323,32 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         if isinstance(exc, Exception):
-            return cls.fail(f"{operation} failed: {exc}", exception=exc)
+            text = FlextExceptionsTemplate.error_text(exc)
+            return cls.fail(f"{operation} failed: {text}", exception=exc)
         error_msg = (
             f"{operation} failed" if exc is None else f"{operation} failed: {exc}"
         )
         return cls.fail(error_msg)
 
     @classmethod
-    def from_validation[ModelT: t.BaseModelType](
+    def from_validation[ModelT: t.BaseModelType, DataT](
         cls: type[Self],
-        data: p.ModelInput,
+        data: DataT,
         model: t.ModelClass[ModelT],
+        *,
+        strict: bool | None = None,
     ) -> p.Result[ModelT]:
         """Validate input data against a Pydantic model, capturing validation errors.
 
+        ``to_model``, ``u.parse_model`` and ``u.invoke_operation`` reuse it. The
+        message and ``error_data`` name each location and rule without the
+        rejected input Pydantic would print, which may be a credential. Payload
+        keys and the text a custom validator writes are kept as they are.
+
         Args:
-            data: Raw input dictionary or mapping passed to model validation.
+            data: Raw input of any shape; the model alone decides whether it fits.
             model: The target Pydantic model class performing validation.
+            strict: Override of the model's own strictness; ``None`` keeps it.
 
         Returns:
             p.Result[ModelT]: A success result carrying the validated model instance,
@@ -385,10 +356,21 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
 
         """
         try:
-            validated: ModelT = model.model_validate(data)
+            validated: ModelT = model.model_validate(data, strict=strict)
             return cls._create_success(validated)
-        except _constants.FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return cls._failure(str(exc), exception=exc)
+        except FlextConstantsPydantic.ValidationError as exc:
+            return cls._failure(
+                FlextConstantsErrors.ERR_VALIDATION_FAILED_WITH_ERROR.format(
+                    error=FlextExceptionsTemplate.error_text(exc)
+                ),
+                error_code=FlextConstantsValidation.ErrorCode.VALIDATION_ERROR,
+                error_data={
+                    "errors": [*FlextExceptionsTemplate.validation_issues(exc)]
+                },
+                exception=exc,
+            )
+        except FlextConstantsErrors.EXC_ATTR_RUNTIME_VALIDATION as exc:
+            return cls._failure(exception=exc)
 
     @staticmethod
     def successful_result(
@@ -403,7 +385,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             bool: True if ``obj`` is a successful ``FlextResultBase`` instance.
 
         """
-        return isinstance(obj, _result.FlextResultBase) and obj.success
+        return isinstance(obj, FlextResultBase) and obj.success
 
     @staticmethod
     def failed_result(
@@ -418,7 +400,7 @@ class FlextResultConstruction[T](FlextResultBehavior[T], ABC):
             bool: True if ``obj`` is a failed ``FlextResultBase`` instance.
 
         """
-        return isinstance(obj, _result.FlextResultBase) and not obj.success
+        return isinstance(obj, FlextResultBase) and not obj.success
 
 
 __all__: list[str] = ["FlextResultConstruction"]

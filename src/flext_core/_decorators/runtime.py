@@ -10,9 +10,9 @@ import time
 from functools import wraps
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _exceptions
+from flext_core import c, e, m
 from flext_core._decorators import FlextDecoratorsCombined
+from flext_core._exceptions import FlextExceptionsTypes
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,12 +36,12 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
         """
 
         def decorator(func: Callable[P, T]) -> Callable[P, T]:
-            settings = flext_core.m.FactoryDecoratorConfig(
+            settings = m.FactoryDecoratorConfig(
                 name=name,
                 singleton=singleton,
                 lazy=lazy,
             )
-            setattr(func, flext_core.c.FACTORY_ATTR, settings)
+            setattr(func, c.FACTORY_ATTR, settings)
             return func
 
         return decorator
@@ -62,7 +62,7 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
         max_duration = (
             timeout_seconds
             if timeout_seconds is not None
-            else flext_core.c.DEFAULT_TIMEOUT_SECONDS
+            else c.DEFAULT_TIMEOUT_SECONDS
         )
 
         def decorator(
@@ -73,7 +73,7 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
                 start_time = time.perf_counter()
                 try:
                     result = func(*args, **kwargs)
-                except _exceptions.FlextExceptionsTypes.FlextTimeoutError:
+                except FlextExceptionsTypes.FlextTimeoutError:
                     raise
                 except cls._CAUGHT_EXCEPTIONS as exc:
                     duration = time.perf_counter() - start_time
@@ -83,16 +83,16 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
                             f"{max_duration}s (took {duration:.2f}s) and raised "
                             f"{exc.__class__.__name__}"
                         )
-                        raise _exceptions.FlextExceptionsTypes.FlextTimeoutError(
+                        raise FlextExceptionsTypes.FlextTimeoutError(
                             msg,
-                            options=flext_core.m.ExceptionInitOptions(
+                            options=m.ExceptionInitOptions(
                                 error_code=error_code
-                                or flext_core.c.ErrorCode.TIMEOUT_ERROR.value,
+                                or c.ErrorCode.TIMEOUT_ERROR.value,
                             ),
                             timeout_seconds=max_duration,
                             operation=func.__name__,
                             duration_seconds=duration,
-                            original_error=str(exc),
+                            original_error=e.error_text(exc),
                         ) from exc
                     raise
                 else:
@@ -102,11 +102,11 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
                             f"Operation {func.__name__} exceeded timeout of "
                             f"{max_duration}s (took {duration:.2f}s)"
                         )
-                        raise _exceptions.FlextExceptionsTypes.FlextTimeoutError(
+                        raise FlextExceptionsTypes.FlextTimeoutError(
                             msg,
-                            options=flext_core.m.ExceptionInitOptions(
+                            options=m.ExceptionInitOptions(
                                 error_code=error_code
-                                or flext_core.c.ErrorCode.TIMEOUT_ERROR.value,
+                                or c.ErrorCode.TIMEOUT_ERROR.value,
                             ),
                             timeout_seconds=max_duration,
                             operation=func.__name__,

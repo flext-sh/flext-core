@@ -6,10 +6,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import examples
-import flext_core
-from examples import p
+from examples import m, p, u
 from examples.ex_08_container_scoped import ExamplesFlextContainerScoped
+from flext_core import FlextContainer
 
 
 class ExamplesFlextContainerLifecycle(ExamplesFlextContainerScoped):
@@ -23,7 +22,7 @@ class ExamplesFlextContainerLifecycle(ExamplesFlextContainerScoped):
         """Exercise lifecycle helpers and cleanup APIs."""
         self.section("internal_and_cleanup")
         container.initialize_registrations(
-            registration=examples.m.ServiceRegistrationSpec(
+            registration=m.ServiceRegistrationSpec(
                 settings=root.settings.clone(),
                 context=root.context,
             ),
@@ -44,8 +43,8 @@ class ExamplesFlextContainerLifecycle(ExamplesFlextContainerScoped):
             "core_services.command_bus_internal",
             not container.has("command_bus") and container.dispatcher().success,
         )
-        logger_default = examples.u.fetch_logger(f"examples.{self.rand_str(6)}")
-        logger_custom = examples.u.fetch_logger(f"examples.{self.rand_str(6)}")
+        logger_default = u.fetch_logger(f"examples.{self.rand_str(6)}")
+        logger_custom = u.fetch_logger(f"examples.{self.rand_str(6)}")
         self.audit_check(
             "create_module_logger.explicit.port",
             isinstance(logger_default, p.Logger),
@@ -64,13 +63,13 @@ class ExamplesFlextContainerLifecycle(ExamplesFlextContainerScoped):
         container.clear()
         self.audit_check("clear_all.count", len(container.names()))
         before_reset = root
-        flext_core.FlextContainer.reset_for_testing()
-        after_reset = flext_core.FlextContainer.shared()
+        FlextContainer.reset_for_testing()
+        after_reset = FlextContainer.shared()
         self.audit_check(
             "reset_singleton.new_instance",
             before_reset is not after_reset,
         )
         self.audit_check(
             "reset_singleton.fetch_global.same_after_reset",
-            after_reset is flext_core.FlextContainer.shared(),
+            after_reset is FlextContainer.shared(),
         )

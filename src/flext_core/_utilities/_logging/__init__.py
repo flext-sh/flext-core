@@ -24,14 +24,19 @@ if TYPE_CHECKING:
     from flext_core._utilities._logging.context import (
         FlextUtilitiesLoggingContextBinding,
     )
+    from flext_core._utilities._logging.entrypoints import (
+        FlextUtilitiesLoggingEntrypoints,
+    )
     from flext_core._utilities._logging.exception_info import (
         FlextUtilitiesLoggingExceptionInfo,
     )
     from flext_core._utilities._logging.handlers import FlextUtilitiesLoggingHandlers
     from flext_core._utilities._logging.levels import FlextUtilitiesLoggingLevels
+    from flext_core._utilities._logging.native import FlextUtilitiesLoggingNative
     from flext_core._utilities._logging.processors import (
         FlextUtilitiesLoggingProcessors,
     )
+    from flext_core._utilities._logging.snapshot import FlextUtilitiesLoggingSnapshot
     from flext_core._utilities._logging.state import FlextUtilitiesLoggingState
     from flext_core._utilities._logging.stream import FlextUtilitiesLoggingStream
 
@@ -41,10 +46,13 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextUtilitiesLoggingBoundLogger": ".bound_logger",
     "FlextUtilitiesLoggingComposition": ".composition",
     "FlextUtilitiesLoggingContextBinding": ".context",
+    "FlextUtilitiesLoggingEntrypoints": ".entrypoints",
     "FlextUtilitiesLoggingExceptionInfo": ".exception_info",
     "FlextUtilitiesLoggingHandlers": ".handlers",
     "FlextUtilitiesLoggingLevels": ".levels",
+    "FlextUtilitiesLoggingNative": ".native",
     "FlextUtilitiesLoggingProcessors": ".processors",
+    "FlextUtilitiesLoggingSnapshot": ".snapshot",
     "FlextUtilitiesLoggingState": ".state",
     "FlextUtilitiesLoggingStream": ".stream",
 }
@@ -53,10 +61,13 @@ __all__ = (
     "FlextUtilitiesLoggingBoundLogger",
     "FlextUtilitiesLoggingComposition",
     "FlextUtilitiesLoggingContextBinding",
+    "FlextUtilitiesLoggingEntrypoints",
     "FlextUtilitiesLoggingExceptionInfo",
     "FlextUtilitiesLoggingHandlers",
     "FlextUtilitiesLoggingLevels",
+    "FlextUtilitiesLoggingNative",
     "FlextUtilitiesLoggingProcessors",
+    "FlextUtilitiesLoggingSnapshot",
     "FlextUtilitiesLoggingState",
     "FlextUtilitiesLoggingStream",
 )

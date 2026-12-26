@@ -1,4 +1,4 @@
-"""Behavioral contract tests for the public ``FlextDecoratorsRuntime`` facade (``d``).
+"""Behavioral contract tests for the public ``FlextDecorators`` facade (``d``).
 
 Railway, retry, timeout, combined, inject and logging behavior is asserted in
 the dedicated decorator modules. This module keeps only the contracts owned by
@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import d, tm
 
@@ -26,7 +26,7 @@ class TestsFlextCoreDecorators:
         def legacy() -> str:
             return "still works"
 
-        with flext_infra.FlextInfraTestRunner.nodes.warns(
+        with FlextInfraTestRunner.nodes.warns(
             DeprecationWarning, match="use the replacement"
         ):
             tm.that(legacy(), eq="still works")
