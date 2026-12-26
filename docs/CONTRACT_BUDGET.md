@@ -113,7 +113,7 @@ ONLY after all src green.
 - `SortableObjectType`, `TypeHintSpecifier`, `ValueAdapter`, `GenericTypeArgument`,
   `IncEx`, `LazyImportIndex`
 - `SettingsClass`, `RuntimeModule`, `LazyScalar`, `LazyCollection`, `ModuleExportValue`,
-  `ModuleExport`, `LazyGetattr`, `LazyDir`, `LazyNamespaceValue`
+  `ModuleExport`, `LazyGetattr`, `LazyDir`
 - `ValidatorCallable`, `MapperCallable`, `MapperInput`, `StrictValue`, `PaginationMeta`
 - `GuardInput` (already flat-rewritten), `UserOverridesMapping`
 - `RegistrablePlugin`

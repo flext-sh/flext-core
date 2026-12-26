@@ -56,8 +56,6 @@ forbids a loader in a consumer, yet a consumer has to write both today.
 - Binding a value to another home when it is rendered. It is template behavior, required
   in the
   [flext-cli PRD](https://github.com/flext-sh/flext-cli/blob/0.12.0-dev/docs/prd/deferred-binding.md).
-- The engine that loads a letter on use (ADR-018, delivered by its own epic). This change
-  works with it and without it.
 - Compatibility aliases (ADR-005 §5).
 
 ## Users and use cases
@@ -185,7 +183,6 @@ flowchart LR
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | A host with `/etc/xdg/<ns>` gains a layer                                                                                                                                                                                                            | Document it in the settings guide                                                |
 | ADR-010 §3a names `set_app_namespace`; the code has `apply_app_namespace`                                                                                                                                                                            | Align both in the same change                                                    |
-| The engine of ADR-018 is in the tip since [#922](https://github.com/flext-sh/flext-core/pull/922), and no generated facade uses it yet                                                                                                               | The change passes with the current form and with the generated form              |
 | The ceiling of 100 modules in AC-006 already fails without this change (see the state above, and the [measurement of each letter](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md#current-state-measured)) | Check the limit of 2 now; the ceiling also depends on the hierarchical reuse PRD |
 | `<PACKAGE>_CONFIG_DIR` used to replace the packaged directory; it is now the highest layer                                                                                                                                                           | State the change of behavior in the release notes                                |
 

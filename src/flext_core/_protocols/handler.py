@@ -10,6 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import c, t
@@ -22,16 +23,15 @@ from flext_core._protocols import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from flext_core._protocols import FlextProtocolsContainer, FlextProtocolsContainers
 
 
 class FlextProtocolsHandler:
     """Protocols for CQRS handlers and message routing."""
 
+    type ScalarHandler = Callable[
+        [t.Scalar], t.Scalar | FlextProtocolsResult.Result[t.Scalar]
+    ]
     type HandlerCallable = t.HandlerCallable[
         FlextProtocolsResult.ResultView[t.ScalarOrModel]
     ]

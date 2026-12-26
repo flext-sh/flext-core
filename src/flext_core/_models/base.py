@@ -19,8 +19,16 @@ from typing import Annotated, ClassVar, Self, dataclass_transform, override
 
 from pydantic import ConfigDict, Field, TypeAdapter, field_validator
 
-from flext_core import c, p, t
+from flext_core import t
+from flext_core._constants import (
+    FlextConstantsErrors,
+    FlextConstantsInfrastructure,
+    FlextConstantsProjectMetadata,
+    FlextConstantsSettings,
+    FlextConstantsTimeout,
+)
 from flext_core._models import FlextModelsContainers, FlextModelsPydantic
+from flext_core._protocols import FlextProtocolsResult
 
 
 class FlextModelsBase:
@@ -105,7 +113,7 @@ class FlextModelsBase:
         """Standard metadata model with timestamps, audit info, tags, attributes."""
 
         model_config: ClassVar[ConfigDict] = ConfigDict(
-            extra=c.EXTRA_CONFIG_FORBID,
+            extra=FlextConstantsSettings.EXTRA_CONFIG_FORBID,
             frozen=True,
             validate_assignment=True,
             populate_by_name=True,
@@ -145,14 +153,14 @@ class FlextModelsBase:
         version: Annotated[
             str,
             Field(
-                default=c.METADATA_SCHEMA_VERSION_DEFAULT,
+                default=FlextConstantsProjectMetadata.METADATA_SCHEMA_VERSION_DEFAULT,
                 description=(
                     "Semantic version string representing the metadata schema revision."
                 ),
                 title="Metadata Version",
                 examples=["1.0.0", "1.2.3"],
             ),
-        ] = c.METADATA_SCHEMA_VERSION_DEFAULT
+        ] = FlextConstantsProjectMetadata.METADATA_SCHEMA_VERSION_DEFAULT
         created_by: Annotated[
             str | None,
             Field(
@@ -205,8 +213,8 @@ class FlextModelsBase:
         @field_validator("attributes", mode="before")
         @classmethod
         def validate_metadata_attributes(
-            cls, value: p.MetadataInput
-        ) -> t.JsonMapping | p.MetadataInput:
+            cls, value: FlextProtocolsResult.MetadataInput
+        ) -> t.JsonMapping | FlextProtocolsResult.MetadataInput:
             """Validate attributes through the canonical metadata boundary.
 
             Returns:
@@ -218,7 +226,7 @@ class FlextModelsBase:
             """
             payload = (
                 value.model_dump(mode="json")
-                if isinstance(value, p.HasModelDump)
+                if isinstance(value, FlextProtocolsResult.HasModelDump)
                 else value
             )
             if payload is None:
@@ -236,10 +244,10 @@ class FlextModelsBase:
             ).root
             for key in normalized:
                 if key.startswith("_"):
-                    message = c.ERR_RUNTIME_KEYS_WITH_UNDERSCORE_RESERVED.format(
-                        key=key
+                    template = (
+                        FlextConstantsErrors.ERR_RUNTIME_KEYS_WITH_UNDERSCORE_RESERVED
                     )
-                    raise ValueError(message)
+                    raise ValueError(template.format(key=key))
             return FlextModelsBase.Metadata.MAPPING_VALIDATOR.validate_python(
                 {k: v for k, v in normalized.items() if v is not None}, strict=True
             )
@@ -249,9 +257,9 @@ class FlextModelsBase:
 
         model_config: ClassVar[ConfigDict] = ConfigDict(
             validate_return=True,
-            ser_json_timedelta=c.SERIALIZATION_ISO8601,
-            ser_json_bytes=c.SERIALIZATION_BASE64,
-            val_json_bytes=c.SERIALIZATION_BASE64,
+            ser_json_timedelta=FlextConstantsSettings.SERIALIZATION_ISO8601,
+            ser_json_bytes=FlextConstantsSettings.SERIALIZATION_BASE64,
+            val_json_bytes=FlextConstantsSettings.SERIALIZATION_BASE64,
             frozen=True,
         )
 
@@ -381,7 +389,9 @@ class FlextModelsBase:
 
             """
             if self.updated_at is not None and self.updated_at < self.created_at:
-                raise ValueError(c.ERR_MODEL_UPDATED_AT_BEFORE_CREATED_AT)
+                raise ValueError(
+                    FlextConstantsErrors.ERR_MODEL_UPDATED_AT_BEFORE_CREATED_AT
+                )
             return self
 
     class VersionableMixin(MutableConfiguredMixin):
@@ -390,11 +400,11 @@ class FlextModelsBase:
         version: Annotated[
             t.NonNegativeInt,
             FlextModelsPydantic.Field(
-                default=c.DEFAULT_RETRY_DELAY_SECONDS,
+                default=FlextConstantsInfrastructure.DEFAULT_RETRY_DELAY_SECONDS,
                 description="Version number for optimistic locking",
                 frozen=False,
             ),
-        ] = c.DEFAULT_RETRY_DELAY_SECONDS
+        ] = FlextConstantsInfrastructure.DEFAULT_RETRY_DELAY_SECONDS
 
         @FlextModelsPydantic.model_validator(mode="after")
         def validate_version_consistency(self) -> Self:
@@ -407,11 +417,11 @@ class FlextModelsBase:
                 ValueError: If ``self.version < c.DEFAULT_RETRY_DELAY_SECONDS``.
 
             """
-            if self.version < c.DEFAULT_RETRY_DELAY_SECONDS:
+            if self.version < FlextConstantsInfrastructure.DEFAULT_RETRY_DELAY_SECONDS:
                 raise ValueError(
-                    c.ERR_MODEL_VERSION_BELOW_MINIMUM.format(
+                    FlextConstantsErrors.ERR_MODEL_VERSION_BELOW_MINIMUM.format(
                         version=self.version,
-                        minimum=c.DEFAULT_RETRY_DELAY_SECONDS,
+                        minimum=FlextConstantsInfrastructure.DEFAULT_RETRY_DELAY_SECONDS,
                     ),
                 )
             return self
@@ -423,25 +433,25 @@ class FlextModelsBase:
         max_retries: Annotated[
             t.NonNegativeInt,
             FlextModelsPydantic.Field(
-                default=c.MAX_RETRY_ATTEMPTS,
+                default=FlextConstantsInfrastructure.MAX_RETRY_ATTEMPTS,
                 alias="max_attempts",
                 description="Maximum retry attempts",
             ),
-        ] = c.MAX_RETRY_ATTEMPTS
+        ] = FlextConstantsInfrastructure.MAX_RETRY_ATTEMPTS
         initial_delay_seconds: Annotated[
             t.PositiveFloat,
             FlextModelsPydantic.Field(
-                default=c.DEFAULT_RETRY_DELAY_SECONDS,
+                default=FlextConstantsInfrastructure.DEFAULT_RETRY_DELAY_SECONDS,
                 description="Initial delay between retries",
             ),
-        ] = c.DEFAULT_RETRY_DELAY_SECONDS
+        ] = FlextConstantsInfrastructure.DEFAULT_RETRY_DELAY_SECONDS
         max_delay_seconds: Annotated[
             t.PositiveFloat,
             FlextModelsPydantic.Field(
-                default=c.DEFAULT_MAX_DELAY_SECONDS,
+                default=FlextConstantsTimeout.DEFAULT_MAX_DELAY_SECONDS,
                 description="Maximum delay between retries",
             ),
-        ] = c.DEFAULT_MAX_DELAY_SECONDS
+        ] = FlextConstantsTimeout.DEFAULT_MAX_DELAY_SECONDS
 
     class TimestampedModel(
         ArbitraryTypesModel,
