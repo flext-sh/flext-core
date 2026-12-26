@@ -6,14 +6,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast, get_type_hints
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import c, h, m, r, t, tm, u
-
-if TYPE_CHECKING:
-    from tests import p
+from tests import c, h, m, p, r, t, tm, u
 
 
 class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
@@ -42,28 +39,19 @@ class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
 
     @staticmethod
     def test_callable_returning_result_is_passed_through() -> None:
-        # Arrange
-        """Test callable returning result is passed through."""
-
-        def result_handler(message: t.Scalar) -> t.Scalar:
-            payload = message.decode() if isinstance(message, bytes) else message
-            return (
-                r[t.Scalar]
-                .ok(
-                    f"result_{payload}",
-                )
-                .value
-            )
-
-        # Act
+        """A result returned by a callable preserves its identity and metadata."""
+        hints = get_type_hints(h.create_from_callable)
+        tm.ok(hints["handler_callable"] is p.ScalarHandler)
+        tm.that(get_type_hints(h.__call__), has="return")
+        original = r[t.Scalar].ok("result_test")
         handler = h.create_from_callable(
-            result_handler,
+            lambda _: original,
             handler_name="result_handler",
             handler_type=c.HandlerType.QUERY,
         )
-
-        # Assert
-        u.Tests.assert_success(handler.handle("test"), expected_value="result_test")
+        observed = handler.handle("test")
+        tm.ok(observed is original)
+        tm.ok(observed, eq="result_test")
 
     @staticmethod
     def test_callable_raising_produces_failure_result() -> None:
@@ -119,6 +107,48 @@ class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
 
         # Assert
         tm.that(handler.handler_name, eq="named_callable")
+
+    @staticmethod
+    def test_two_handlers_keep_their_own_callable_name_and_mode() -> None:
+        """Handlers of different value types share no state."""
+
+        def text(message: t.Scalar) -> t.Scalar:
+            return f"text_{message}"
+
+        def length(message: t.Scalar) -> t.Scalar:
+            return len(str(message))
+
+        first = h.create_from_callable(text, handler_type=c.HandlerType.COMMAND)
+        second = h.create_from_callable(length, handler_type=c.HandlerType.QUERY)
+
+        u.Tests.assert_success(second.handle("four"), expected_value=4)
+        u.Tests.assert_success(first.handle("four"), expected_value="text_four")
+        tm.that(first.handler_name, eq="text")
+        tm.that(second.handler_name, eq="length")
+        tm.that(first.mode, eq=c.HandlerType.COMMAND)
+        tm.that(second.mode, eq=c.HandlerType.QUERY)
+        tm.that(type(first) is type(second), eq=True)
+
+    def test_calling_a_handler_runs_its_handle(self) -> None:
+        """A handler instance is itself callable."""
+        settings = u.Tests.FlextTestsUtilitiesHandlerHelpers.create_handler_config(
+            "test_call", "Test Call"
+        )
+
+        result = self.ConcreteTestHandler(settings=settings)("payload")
+
+        u.Tests.assert_success(result, expected_value="processed_payload")
+
+    @staticmethod
+    def test_callable_handler_declares_its_message_type() -> None:
+        """The dispatcher reads the resolved message type, not its source text."""
+
+        def echo(message: t.Scalar) -> t.Scalar:
+            return message
+
+        handler = h.create_from_callable(echo)
+
+        tm.that(tuple(u.compute_accepted_message_types(type(handler))), eq=("Scalar",))
 
     @staticmethod
     def test_handler_config_overrides_name_and_type() -> None:

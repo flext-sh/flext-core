@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
+    from flext_core._handlers.flexthandlers_callable import FlextHandlersCallable
     from flext_core._handlers.flexthandlers_cqrs_base import FlextHandlersCqrsBase
     from flext_core._handlers.flexthandlers_discovery import FlextHandlersDiscovery
     from flext_core._handlers.flexthandlers_dispatch import FlextHandlersDispatch
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextHandlersCallable": ".flexthandlers_callable",
     "FlextHandlersCqrsBase": ".flexthandlers_cqrs_base",
     "FlextHandlersDiscovery": ".flexthandlers_discovery",
     "FlextHandlersDispatch": ".flexthandlers_dispatch",
@@ -31,6 +33,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextHandlersSettings": ".flexthandlers_settings",
 }
 __all__ = (
+    "FlextHandlersCallable",
     "FlextHandlersCqrsBase",
     "FlextHandlersDiscovery",
     "FlextHandlersDispatch",

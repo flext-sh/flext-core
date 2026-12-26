@@ -1,23 +1,12 @@
-"""CQRS handler foundation used by the dispatcher pipeline.
-
-h defines the base class the dispatcher relies on for commands,
-queries, and domain events. It favors structural typing over inheritance,
-ensures validation and execution steps return ``r`` rather than
-raising, and keeps handler metadata ready for registry/dispatcher discovery.
+"""Validate, dispatch and scope handler operations.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
-from flext_core import c, e, r, u
+# Resolve class type parameters while their PEP 695 scope is active.
+from flext_core import FlextContext, c, e, p, r, u
 from flext_core._handlers import FlextHandlersExecution
-
-if TYPE_CHECKING:
-    from flext_core import p
 
 
 class FlextHandlersPipeline[MessageT_contra, ResultT](
@@ -142,6 +131,22 @@ class FlextHandlersPipeline[MessageT_contra, ResultT](
         if validation.failure:
             return r[ResultT].from_failure(validation)
         return self.handle(message)
+
+    def __call__(self, message: MessageT_contra) -> p.Result[ResultT]:
+        """Callable interface that auto-scopes the correlation ID.
+
+        Scoping is active when ``_auto_context_scope=True``.
+
+        Returns:
+            The resulting ``p.Result[ResultT]``.
+
+        """
+        if not self._auto_context_scope:
+            return self.handle(message)
+        operation_name = f"{self.__class__.__qualname__}.handle"
+        with FlextContext.new_correlation():
+            FlextContext.apply_operation_name(operation_name)
+            return self.handle(message)
 
 
 __all__: list[str] = ["FlextHandlersPipeline"]
