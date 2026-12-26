@@ -1,23 +1,12 @@
-"""CQRS handler foundation used by the dispatcher pipeline.
-
-h defines the base class the dispatcher relies on for commands,
-queries, and domain events. It favors structural typing over inheritance,
-ensures validation and execution steps return ``r`` rather than
-raising, and keeps handler metadata ready for registry/dispatcher discovery.
+"""Validate, dispatch and scope handler operations.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
-from flext_core import FlextContext, c, r, u
+# Resolve class type parameters while their PEP 695 scope is active.
+from flext_core import FlextContext, c, e, p, r, u
 from flext_core._handlers import FlextHandlersExecution
-
-if TYPE_CHECKING:
-    from flext_core import p
 
 
 class FlextHandlersPipeline[MessageT_contra, ResultT](
@@ -73,10 +62,11 @@ class FlextHandlersPipeline[MessageT_contra, ResultT](
         try:
             result = self.handle(message)
         except c.EXC_BROAD_RUNTIME as exc:
-            self._record_execution_metrics(success=False, error=str(exc))
+            text = e.error_text(exc)
+            self._record_execution_metrics(success=False, error=text)
             return r[ResultT].fail_op(
                 "run handler pipeline",
-                c.ERR_HANDLER_CRITICAL_FAILURE.format(error=str(exc)),
+                c.ERR_HANDLER_CRITICAL_FAILURE.format(error=text),
             )
         else:
             self._record_execution_metrics(success=result.success)

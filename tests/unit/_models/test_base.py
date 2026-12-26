@@ -79,6 +79,45 @@ class TestsFlextCoreBase:
         with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.Sample.model_validate(payload)
 
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        "base",
+        [
+            m.BaseModel,
+            m.Command,
+            m.ContractModel,
+            m.Entity,
+            m.Metadata,
+            m.Query,
+            m.StrictModel,
+        ],
+    )
+    @staticmethod
+    def test_every_model_base_omits_the_rejected_input(
+        base: type[m.BaseModel],
+    ) -> None:
+        """An escaping validation error names the field, never the value."""
+        rejected = "rejected-credential"
+
+        class Rejecting(base):
+            """One integer field declared below the base under test."""
+
+            amount: int
+
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+            Rejecting.model_validate({"amount": rejected})
+
+        tm.that(str(raised.value), has="amount", lacks=rejected)
+
+    @staticmethod
+    def test_root_model_omits_the_rejected_input() -> None:
+        """A root model hides the rejected value like every other base."""
+        rejected = "rejected-credential"
+
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+            m.RootModel[int].model_validate(rejected)
+
+        tm.that(str(raised.value), has="int_parsing", lacks=rejected)
+
     def test_value_objects_are_equal_when_all_fields_match(self) -> None:
         left = self.SampleValue(amount=5, label="usd")
         right = self.SampleValue(amount=5, label="usd")

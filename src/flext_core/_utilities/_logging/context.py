@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING
 from typing_extensions import TypeForm
 
 from flext_core import c, e, m, r, t
-from flext_core._utilities import FlextUtilitiesBase, FlextUtilitiesPydantic
+from flext_core._models import FlextModelsPydantic
+from flext_core._utilities import FlextUtilitiesPydantic
 from flext_core._utilities._logging import FlextUtilitiesLoggingNative
 
 if TYPE_CHECKING:
@@ -155,9 +156,9 @@ class FlextUtilitiesLoggingContextBinding:
 
         """
         if isinstance(value, BaseException):
-            return str(value)
+            return e.error_text(value)
         if isinstance(value, tuple):
-            admitted = FlextUtilitiesBase.type_adapter(
+            admitted = FlextModelsPydantic.type_adapter(
                 TypeForm(t.JsonPayload),
                 config=m.ArbitraryTypesModel.model_config,
             ).validate_python(list(value))

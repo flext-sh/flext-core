@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import ValidationError
 
-from flext_core import FlextStrictYamlConfigSource, c, r, t
+from flext_core import FlextStrictYamlConfigSource, c, e, r, t
 from flext_core._utilities import (
     FlextUtilitiesGuardsTypeCore,
     FlextUtilitiesReliability,
@@ -125,8 +125,9 @@ class FlextUtilitiesConfig:
             except yaml.YAMLError as exc:
                 return result.fail(f"YAML parse error: {exc}", exception=exc)
             except ValidationError as exc:
+                reason = e.error_text(exc)
                 return result.fail(
-                    f"YAML value is not JSON-compatible: {exc}", exception=exc
+                    f"YAML value is not JSON-compatible: {reason}", exception=exc
                 )
 
         @staticmethod
@@ -154,8 +155,9 @@ class FlextUtilitiesConfig:
                     exception=exc,
                 )
             except ValidationError as exc:
+                reason = e.error_text(exc)
                 return r[t.JsonMapping].fail(
-                    f"YAML value is not JSON-compatible: {path}: {exc}",
+                    f"YAML value is not JSON-compatible: {path}: {reason}",
                     exception=exc,
                 )
             if not isinstance(loaded, Mapping):

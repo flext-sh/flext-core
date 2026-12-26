@@ -6,14 +6,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast, get_type_hints
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import c, h, m, r, t, tm, u
-
-if TYPE_CHECKING:
-    from tests import p
+from tests import c, h, m, p, r, t, tm, u
 
 
 class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
@@ -42,28 +39,19 @@ class TestsFlextCoreHandlersFactory(u.TestsFlextFlextHandlers):
 
     @staticmethod
     def test_callable_returning_result_is_passed_through() -> None:
-        # Arrange
-        """Test callable returning result is passed through."""
-
-        def result_handler(message: t.Scalar) -> t.Scalar:
-            payload = message.decode() if isinstance(message, bytes) else message
-            return (
-                r[t.Scalar]
-                .ok(
-                    f"result_{payload}",
-                )
-                .value
-            )
-
-        # Act
+        """A result returned by a callable preserves its identity and metadata."""
+        hints = get_type_hints(h.create_from_callable)
+        tm.ok(hints["handler_callable"] is p.ScalarHandler)
+        tm.that(get_type_hints(h.__call__), has="return")
+        original = r[t.Scalar].ok("result_test")
         handler = h.create_from_callable(
-            result_handler,
+            lambda _: original,
             handler_name="result_handler",
             handler_type=c.HandlerType.QUERY,
         )
-
-        # Assert
-        u.Tests.assert_success(handler.handle("test"), expected_value="result_test")
+        observed = handler.handle("test")
+        tm.ok(observed is original)
+        tm.ok(observed, eq="result_test")
 
     @staticmethod
     def test_callable_raising_produces_failure_result() -> None:

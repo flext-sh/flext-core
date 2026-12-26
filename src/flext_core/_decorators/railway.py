@@ -10,7 +10,7 @@ import time
 from functools import wraps
 from typing import TYPE_CHECKING, overload
 
-from flext_core import c, m, p, r
+from flext_core import c, e, m, p, r
 from flext_core._decorators import FlextDecoratorsLogging
 from flext_core._exceptions import FlextExceptionsTypes
 
@@ -74,7 +74,8 @@ class FlextDecoratorsRailway(FlextDecoratorsLogging):
                         if error_code is not None
                         else c.ErrorCode.OPERATION_ERROR.value
                     )
-                    error_msg = f"{func.__name__} failed: {type(exc).__name__}: {exc}"
+                    text = e.error_text(exc)
+                    error_msg = f"{func.__name__} failed: {type(exc).__name__}: {text}"
                     return r[TValue].fail(error_msg, error_code=effective_error_code)
 
             return wrapper
@@ -136,11 +137,12 @@ class FlextDecoratorsRailway(FlextDecoratorsLogging):
                     retry_settings=retry_settings,
                 )
                 if isinstance(retry_result, Exception):
+                    original_error = e.error_text(retry_result)
                     logger.error(
                         "operation_failed_all_retries_exhausted",
                         function=func.__name__,
                         attempts=attempts,
-                        error=str(retry_result),
+                        error=original_error,
                         error_type=retry_result.__class__.__name__,
                     )
                     effective_error_code = (
@@ -156,7 +158,7 @@ class FlextDecoratorsRailway(FlextDecoratorsLogging):
                         options=m.ExceptionInitOptions(error_code=effective_error_code),
                         operation=func.__name__,
                         attempts=attempts,
-                        original_error=str(retry_result),
+                        original_error=original_error,
                     ) from retry_result
                 return retry_result
 
@@ -207,7 +209,7 @@ class FlextDecoratorsRailway(FlextDecoratorsLogging):
                     function=func_name,
                     attempt=attempt,
                     max_attempts=attempts,
-                    error=str(exc),
+                    error=e.error_text(exc),
                     error_type=exc.__class__.__name__,
                 )
                 if strategy == c.BackoffStrategy.EXPONENTIAL:

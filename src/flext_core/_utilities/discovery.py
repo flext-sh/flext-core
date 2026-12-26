@@ -82,6 +82,7 @@ class FlextUtilitiesDiscovery:
         service_type: type[p.Service[p.Base]],
         *,
         owner: type | None = None,
+        names: tuple[str, ...] | None = None,
     ) -> tuple[p.ServiceOperation, ...]:
         """Return the typed operations of a service class, sorted by name.
 
@@ -93,15 +94,33 @@ class FlextUtilitiesDiscovery:
         and every name ``FlextService`` exposes, is not an operation. A
         malformed operation, a sibling-class name
         collision, or a service without operations raises ``TypeError`` naming
-        the operation, annotation, module and fix. Results are cached per class.
+        the operation, annotation, module and fix. ``names`` selects, by method
+        name, what a transport publishes (ADR-041 Decision 2). Results are cached
+        per class.
 
         Returns:
             The typed operations of a service class, sorted by name.
 
         Raises:
-            TypeError: If the class is not a service or declares no operation.
+            TypeError: If the class is not a service, declares no operation, or
+                does not declare a selected name.
 
         """
+        if names is not None:
+            catalog = FlextUtilitiesDiscovery.service_operations(
+                service_type, owner=owner
+            )
+            declared = {operation.name for operation in catalog}
+            if unknown := sorted(set(names) - declared):
+                raise TypeError(
+                    c.ERR_SERVICE_UNKNOWN_OPERATION.format(
+                        service=service_type.__qualname__,
+                        module=service_type.__module__,
+                        unknown=", ".join(unknown),
+                        declared=", ".join(sorted(declared)),
+                    )
+                )
+            return tuple(operation for operation in catalog if operation.name in names)
         service_facade = FlextUtilitiesDiscovery._service_root(service_type)
         below = service_type.__mro__[: service_type.__mro__.index(service_facade)]
         if owner is not None and owner not in below:
@@ -115,7 +134,7 @@ class FlextUtilitiesDiscovery:
             if owner is None
             else tuple(base for base in owner.__mro__ if base in below)
         )
-        names = {
+        members = {
             name
             for operation_owner in selected
             for name in vars(operation_owner)
@@ -125,7 +144,7 @@ class FlextUtilitiesDiscovery:
             FlextUtilitiesDiscovery._operation(
                 service_type, below, name, member, metadata
             )
-            for name in sorted(names)
+            for name in sorted(members)
             if isinstance(
                 member := inspect.getattr_static(service_type, name),
                 FunctionType,

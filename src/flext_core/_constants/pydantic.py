@@ -106,7 +106,7 @@ class FlextConstantsPydantic:
     # Version
     VERSION = VERSION
 
-    # Empty collection defaults (``u.empty``). A collection contract's JSON
+    # Empty collection defaults (``m.empty``). A collection contract's JSON
     # schema ``type`` selects the empty JSON document pydantic validates into
     # the contract's canonical empty value, so a field default always equals
     # what the same contract yields from a real empty input.

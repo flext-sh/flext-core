@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import cast, override
+from typing import override
 
 from flext_core import c, p, r, t
 from flext_core._handlers import FlextHandlersPipeline
@@ -16,11 +15,12 @@ from flext_core._handlers import FlextHandlersPipeline
 class FlextHandlersCallable(FlextHandlersPipeline[t.Scalar, t.Scalar]):
     """Handler that runs one callable; declared once, not on each creation."""
 
-    _handler_fn: Callable[[t.Scalar], t.Scalar]
+    _handler_fn: p.ScalarHandler
 
     def __init__(
-        self, *, handler_fn: Callable[[t.Scalar], t.Scalar], settings: p.HandlerConfig
+        self, *, handler_fn: p.ScalarHandler, settings: p.HandlerConfig
     ) -> None:
+        """Bind the callable to this handler's settings."""
         super().__init__(settings=settings)
         self._handler_fn = handler_fn
 
@@ -34,9 +34,7 @@ class FlextHandlersCallable(FlextHandlersPipeline[t.Scalar, t.Scalar]):
         """
         try:
             result = self._handler_fn(message)
-            if isinstance(result, r):
-                return cast("p.Result[t.Scalar]", result)
-            return r[t.Scalar].ok(result)
+            return result if isinstance(result, p.Result) else r[t.Scalar].ok(result)
         except c.EXC_BROAD_RUNTIME as exc:
             return r[t.Scalar].fail_op("execute callable handler", exc)
 

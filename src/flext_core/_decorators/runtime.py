@@ -10,7 +10,7 @@ import time
 from functools import wraps
 from typing import TYPE_CHECKING
 
-from flext_core import c, m
+from flext_core import c, e, m
 from flext_core._decorators import FlextDecoratorsCombined
 from flext_core._exceptions import FlextExceptionsTypes
 
@@ -92,7 +92,7 @@ class FlextDecoratorsRuntime(FlextDecoratorsCombined):
                             timeout_seconds=max_duration,
                             operation=func.__name__,
                             duration_seconds=duration,
-                            original_error=str(exc),
+                            original_error=e.error_text(exc),
                         ) from exc
                     raise
                 else:

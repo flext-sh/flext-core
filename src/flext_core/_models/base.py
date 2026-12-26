@@ -15,16 +15,9 @@ from __future__ import annotations
 import uuid
 from collections.abc import Hashable, Mapping, Sequence
 from datetime import UTC, datetime
-from typing import (
-    TYPE_CHECKING,
-    Annotated,
-    ClassVar,
-    Self,
-    dataclass_transform,
-    override,
-)
+from typing import Annotated, ClassVar, Self, dataclass_transform, override
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
+from pydantic import ConfigDict, Field, TypeAdapter, field_validator
 
 from flext_core import t
 from flext_core._constants import (
@@ -37,9 +30,6 @@ from flext_core._constants import (
 from flext_core._models import FlextModelsContainers, FlextModelsPydantic
 from flext_core._protocols import FlextProtocolsResult
 
-if TYPE_CHECKING:
-    from flext_core import p
-
 
 class FlextModelsBase:
     """Public facade for FlextModelsBase."""
@@ -47,12 +37,7 @@ class FlextModelsBase:
     class EnforcedModel(FlextModelsPydantic.BaseModel):
         """Base model that enforces architectural rules on subclasses."""
 
-        model_config: ClassVar[ConfigDict] = ConfigDict(
-            extra=FlextConstantsSettings.EXTRA_CONFIG_FORBID,
-            defer_build=FlextConstantsSettings.MODEL_DEFER_BUILD,
-            use_enum_values=FlextConstantsSettings.MODEL_USE_ENUM_VALUES,
-            validate_default=FlextConstantsSettings.MODEL_VALIDATE_DEFAULT,
-        )
+        model_config: ClassVar[ConfigDict] = FlextModelsPydantic.ENFORCED_CONFIG
 
     class ManagedModel(EnforcedModel):
         """Shared preset for assignment validation with forbidden extra fields."""
@@ -124,7 +109,7 @@ class FlextModelsBase:
 
         model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
-    class Metadata(BaseModel):
+    class Metadata(FlextModelsPydantic.BaseModel):
         """Standard metadata model with timestamps, audit info, tags, attributes."""
 
         model_config: ClassVar[ConfigDict] = ConfigDict(
@@ -228,8 +213,8 @@ class FlextModelsBase:
         @field_validator("attributes", mode="before")
         @classmethod
         def validate_metadata_attributes(
-            cls, value: p.MetadataInput
-        ) -> t.JsonMapping | p.MetadataInput:
+            cls, value: FlextProtocolsResult.MetadataInput
+        ) -> t.JsonMapping | FlextProtocolsResult.MetadataInput:
             """Validate attributes through the canonical metadata boundary.
 
             Returns:
@@ -275,7 +260,6 @@ class FlextModelsBase:
             ser_json_timedelta=FlextConstantsSettings.SERIALIZATION_ISO8601,
             ser_json_bytes=FlextConstantsSettings.SERIALIZATION_BASE64,
             val_json_bytes=FlextConstantsSettings.SERIALIZATION_BASE64,
-            hide_input_in_errors=True,
             frozen=True,
         )
 

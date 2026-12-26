@@ -49,9 +49,15 @@ class TestsFlextModelsCorePublic:
         payload: bytes
 
     class DispatchRequest(m.BaseModel):
-        """Request shape used by generator behavior tests."""
+        """Request shape used by generator behavior tests.
 
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(frozen=True)
+        It shows its input like a foreign model does, so a test of a failure or of
+        the log proves that the route hides the input, not the model.
+        """
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
+            frozen=True, hide_input_in_errors=False
+        )
 
         command_name: str
         tenant: str

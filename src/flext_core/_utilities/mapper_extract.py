@@ -220,15 +220,16 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 separator=separator,
             )
         except (AttributeError, TypeError, ValueError, KeyError, IndexError) as exc:
+            text = e.error_text(exc)
             return r[t.JsonPayload].fail_op(
                 "extract path",
                 e.render_template(
                     c.ERR_TEMPLATE_EXTRACT_FAILED,
                     operation="extract",
-                    error=str(exc),
+                    error=text,
                     params=m.OperationErrorParams(
                         operation="extract",
-                        reason=str(exc),
+                        reason=text,
                     ),
                 ),
             )

@@ -19,7 +19,7 @@ import threading
 import traceback
 from collections.abc import Mapping, MutableSequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -28,7 +28,7 @@ import structlog
 from flext_infra import FlextInfraTestRunner
 from pydantic import ValidationError
 
-from tests import FlextContainer, FlextSettings, c, m, p, r, t, tm, u
+from tests import FlextContainer, FlextSettings, c, d, m, p, r, t, tm, u
 
 if TYPE_CHECKING:
     from typing import Never
@@ -146,6 +146,17 @@ class TestsFlextLoggingStages:
             return event_dict
 
         return observe
+
+    @staticmethod
+    def test_default_logs_stay_on_stderr_after_a_shared_redirect() -> None:
+        """Composing while one buffer receives both streams never claims stdout."""
+        shared, output, errors = io.StringIO(), io.StringIO(), io.StringIO()
+        with redirect_stdout(shared), redirect_stderr(shared):
+            u.configure_structlog(settings=m.StructlogOptions(async_logging=False))
+        with redirect_stdout(output), redirect_stderr(errors):
+            u.create_module_logger("tests.logging.shared").error("after redirect")
+        tm.that(output.getvalue(), empty=True)
+        tm.that(errors.getvalue(), has="after redirect")
 
     @staticmethod
     @FlextInfraTestRunner.nodes.mark.slow
@@ -855,6 +866,58 @@ class TestsFlextLoggingNativeEmission:
         tm.that(stream.getvalue(), has="ExceptionGroup")
         tm.that(stream.getvalue(), has="ValueError")
         tm.that(stream.getvalue(), has="OSError", lacks='"locals"')
+
+    @staticmethod
+    @FlextInfraTestRunner.nodes.mark.parametrize("trace", [False, True])
+    def test_rendered_exceptions_omit_the_rejected_input(*, trace: bool) -> None:
+        """An event keeps the whole chain, and no input that validation refused."""
+        rejected = "rejected-credential"
+        stream = io.StringIO()
+        u.configure_structlog(
+            runtime_settings=u.resolve_logging_settings(
+                log_level=c.LogLevel.ERROR, trace=trace
+            ),
+            settings=m.StructlogOptions(
+                console_renderer=False,
+                logger_factory=structlog.PrintLoggerFactory(file=stream),
+            ),
+        )
+        logger = u.create_module_logger("tests.logging.rejected.input")
+
+        @d.log_operation("reject")
+        def reject() -> None:
+            _ = m.Tests.DispatchRequest.model_validate({"tenant": [rejected]})
+
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError) as caught:
+            reject()
+        tm.that(stream.getvalue(), has="tenant", lacks=rejected)
+        error = caught.value
+        tm.that(str(error), has=rejected)
+        caused = RuntimeError(f"quoted: {error}")
+        caused.__cause__ = error
+        caused.add_note(f"seen: {error}")
+        interrupted = LookupError("while handling")
+        interrupted.__context__ = error
+        grouped = ExceptionGroup(
+            "grouped", [ExceptionGroup("nested", [error]), ValueError("ordinary")]
+        )
+        for raised, details in (
+            (error, ["ValidationError"]),
+            (caused, ["ValidationError", "RuntimeError", "quoted: ", "seen: "]),
+            (interrupted, ["ValidationError", "LookupError", "while handling"]),
+            (RuntimeError(error), ["RuntimeError"]),
+            (RuntimeError("held", [{error: (error,)}]), ["RuntimeError", "held"]),
+            (KeyError(error, f"escaped: {error}"), ["KeyError", "escaped: "]),
+            (KeyError(error, f'"escaped": {error}'), ["KeyError", "escaped"]),
+            (grouped, ["ValidationError", "nested", "ValueError", "ordinary"]),
+        ):
+            tm.ok(u.error(r[bool].fail("failed", exception=raised)))
+            try:
+                raise raised
+            except type(raised):
+                tm.ok(logger.exception(str(caused)))
+            for rendered in stream.getvalue().splitlines()[-2:]:
+                tm.that(rendered, has=["tenant", *details], lacks=rejected)
 
     @staticmethod
     def test_native_handler_sink_failure_escapes() -> None:

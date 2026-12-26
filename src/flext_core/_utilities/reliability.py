@@ -18,7 +18,6 @@ import time
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_core
 from flext_core import c, m, p, r
 from flext_core._utilities import FlextUtilitiesArgs
 
@@ -158,8 +157,7 @@ class FlextUtilitiesReliability:
         if last_failure is None:
             return r[TResult].fail(c.ERR_RUNTIME_RETRY_LOOP_ENDED_WITHOUT_RESULT)
         return (
-            flext_core
-            .r[TResult]
+            r[TResult]
             .from_failure(last_failure)
             .map_error(
                 lambda error: f"Operation failed after {max_att} attempts: {error}",

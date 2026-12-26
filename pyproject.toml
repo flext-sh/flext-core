@@ -198,6 +198,7 @@ project-excludes = [
   "**/.claude/**",
   "**/.codex/**",
   "**/.cursor/**",
+  "**/.dolt/**",
   "**/.gemini/**",
   "**/.git/**",
   "**/.hypothesis/**",
@@ -393,6 +394,7 @@ extend-exclude = [
   "**/.claude/**",
   "**/.codex/**",
   "**/.cursor/**",
+  "**/.dolt/**",
   "**/.gemini/**",
   "**/.git/**",
   "**/.hypothesis/**",
@@ -490,6 +492,8 @@ msg = "Use cli.render_table from flext_cli."
 [tool.ruff.lint.flake8-tidy-imports.banned-api.typer]
 msg = "Use cli.create_app_with_common_params / cli.register_command from flext_cli."
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api."sys.dont_write_bytecode"]
+msg = "Keep bytecode enabled: without it every process recompiles its sources."
 [tool.ruff.lint.isort]
 combine-as-imports = true
 force-single-line = false
@@ -505,6 +509,8 @@ split-on-trailing-comma = false
   "line-too-long",
 ]
 "tests/**/*.py" = ["assert"]
+"src/flext_core/_utilities/guards.py" = ["import-outside-top-level"]
+"src/flext_core/_utilities/logging.py" = ["import-outside-top-level"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -538,7 +544,7 @@ whitelines = 1
 [tool.uv]
 link-mode = "clone"
 override-dependencies = [
-  "rope @ git+https://github.com/marlon-costa-dc/rope.git@94d01ea9803ab81c0322622f91a29bdd72000993",
+  "rope @ git+https://github.com/marlon-costa-dc/rope.git@dc-use",
   "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
   "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",

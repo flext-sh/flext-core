@@ -10,7 +10,7 @@ import time
 from functools import wraps
 from typing import TYPE_CHECKING, Annotated
 
-from flext_core import c, u
+from flext_core import c, e, u
 from flext_core._decorators._logging import FlextDecoratorsLoggingPayloads
 from flext_core._models import FlextModelsPydantic
 from flext_core._protocols import FlextProtocolsLogging
@@ -181,7 +181,7 @@ class FlextDecoratorsLogging(FlextDecoratorsLoggingPayloads):
             exc_kw: FlextTypingBase.MutableJsonMapping = {
                 "function": spec.func_name,
                 "success": False,
-                "error": str(exc),
+                "error": e.error_text(exc),
                 "error_type": exc.__class__.__name__,
                 c.ContextScope.OPERATION: spec.op_name,
             }

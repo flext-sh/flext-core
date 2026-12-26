@@ -82,6 +82,7 @@ class FlextConfig(BaseSettings):
         frozen=True,
         extra="forbid",
         env_prefix="FLEXT_CONFIG_",
+        hide_input_in_errors=True,
     )
 
     _lock: ClassVar[RLock] = RLock()

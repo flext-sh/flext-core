@@ -13,11 +13,8 @@ from typing import TYPE_CHECKING, overload
 from pydantic import TypeAdapter
 
 from flext_core import FlextSettings, c, e, m, p, r, t
-from flext_core._utilities import (
-    FlextUtilitiesArgs,
-    FlextUtilitiesBase,
-    FlextUtilitiesTypingAdapterJson,
-)
+from flext_core._models import FlextModelsPydantic
+from flext_core._utilities import FlextUtilitiesArgs, FlextUtilitiesTypingAdapterJson
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -110,7 +107,7 @@ class FlextUtilitiesModel:
             adapter: t.ValueAdapter[TValue] = (
                 target
                 if isinstance(target, TypeAdapter)
-                else FlextUtilitiesBase.type_adapter(target)
+                else FlextModelsPydantic.type_adapter(target)
             )
             if from_json:
                 if not isinstance(data, c.STR_BINARY_TYPES):

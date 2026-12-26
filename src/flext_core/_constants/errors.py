@@ -572,6 +572,10 @@ class FlextConstantsErrors:
         "{service} (module {module}) declares no operation. Fix: decorate a "
         "public method below FlextService with h.handler(...) or h.query(...)."
     )
+    ERR_SERVICE_UNKNOWN_OPERATION: ClassVar[str] = (
+        "{service} (module {module}) declares no operation named {unknown}. Fix: "
+        "select from {declared}."
+    )
     ERR_SERVICE_NOT_A_SERVICE: ClassVar[str] = (
         "{service} (module {module}) is not a service: no class of its MRO "
         "declares the service members {members}. Fix: derive it from FlextService."

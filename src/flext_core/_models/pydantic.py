@@ -14,7 +14,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Literal, override
+from collections.abc import Callable, Mapping, Sequence, Set as AbstractSet
+from types import EllipsisType
+from typing import (
+    Annotated,
+    ClassVar,
+    Literal,
+    TypeAliasType,
+    get_args,
+    get_origin,
+    override,
+)
 
 import pydantic
 from pydantic import (
@@ -37,8 +47,14 @@ from pydantic import (
 )
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
+from typing_extensions import TypeForm
 
-from flext_core import FlextTypingNativeExport
+from flext_core import FlextTypingNativeExport, t
+from flext_core._constants import (
+    FlextConstantsBase,
+    FlextConstantsPydantic,
+    FlextConstantsSettings,
+)
 
 
 class FlextModelsPydantic:
@@ -164,7 +180,15 @@ class FlextModelsPydantic:
             return ref
 
     class BaseModel(pydantic.BaseModel):
-        """Canonical BaseModel exported through the FLEXT models facade."""
+        """Canonical BaseModel exported through the FLEXT models facade.
+
+        Every FLEXT model inherits ``hide_input_in_errors`` from here: the text of
+        a validation error names the field and the rule, not the rejected input.
+        """
+
+        model_config: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+            hide_input_in_errors=True
+        )
 
         @override
         @classmethod
@@ -198,10 +222,26 @@ class FlextModelsPydantic:
             )
 
     class RootModel[RootValueT](pydantic.RootModel[RootValueT]):
-        """Canonical RootModel exported through the FLEXT models facade."""
+        """Canonical RootModel exported through the FLEXT models facade.
+
+        Hides the rejected input in errors like ``BaseModel``.
+        """
+
+        model_config: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+            hide_input_in_errors=True
+        )
 
     class ConfigDict(pydantic.ConfigDict, total=False):
         """Canonical model configuration exported through the models facade."""
+
+    ENFORCED_CONFIG: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+        hide_input_in_errors=True,
+        extra=FlextConstantsSettings.EXTRA_CONFIG_FORBID,
+        defer_build=FlextConstantsSettings.MODEL_DEFER_BUILD,
+        use_enum_values=FlextConstantsSettings.MODEL_USE_ENUM_VALUES,
+        validate_default=FlextConstantsSettings.MODEL_VALIDATE_DEFAULT,
+    )
+    """The policy every enforced model and every empty collection validates with."""
 
     field_validator = FlextTypingNativeExport(pydantic.field_validator)
     model_validator = FlextTypingNativeExport(pydantic.model_validator)
@@ -231,8 +271,11 @@ class FlextModelsPydantic:
     SerializeAsAny = SerializeAsAny
     WrapSerializer = WrapSerializer
 
+    # Adapter constructor with Pydantic's native signature; ``u`` inherits it.
+    type_adapter = pydantic.TypeAdapter
+
     # Types of the pydantic final classes and protocols: annotation-only names.
-    # ``u.type_adapter`` constructs the adapter this type describes.
+    # ``m.type_adapter`` constructs the adapter this type describes.
     type FieldSerializationInfo = pydantic.FieldSerializationInfo
 
     type TypeAdapter[T] = pydantic.TypeAdapter[T]
@@ -242,6 +285,98 @@ class FlextModelsPydantic:
 
     # Validation exception (re-exported so consumers avoid `import pydantic`)
     ValidationError = pydantic.ValidationError
+
+    @staticmethod
+    def _empty_collection_seed[ContractT](contract: TypeForm[ContractT]) -> bytes:
+        """Select a native JSON seed without discarding the original contract.
+
+        Returns:
+            The empty object or array input for the collection shape.
+
+        Raises:
+            TypeError: The contract has no supported collection shape.
+
+        """
+        current: t.TypeFormSpecifier = contract
+        while True:
+            origin = get_origin(current)
+            if origin is Annotated:
+                current = get_args(current)[0]
+            elif isinstance(current, TypeAliasType):
+                current = current.__value__
+            elif isinstance(origin, TypeAliasType):
+                current = origin.__value__
+            else:
+                break
+        resolved = origin or current
+        if isinstance(resolved, type) and not issubclass(
+            resolved, (*FlextConstantsBase.STR_BINARY_TYPES, pydantic.BaseModel)
+        ):
+            if issubclass(resolved, Mapping):
+                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["object"]
+            if issubclass(resolved, (Sequence, AbstractSet)):
+                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["array"]
+        msg = f"empty default requires a collection contract; got {contract!r}"
+        raise TypeError(msg)
+
+    @staticmethod
+    def empty[ContractT](
+        contract: TypeForm[ContractT] | EllipsisType = ...,
+        *,
+        contract_factory: Callable[[], TypeForm[ContractT]] | None = None,
+    ) -> Callable[[], ContractT]:
+        """Build a lazy factory that validates a fresh empty input in full.
+
+        Only the outer collection shape selects the JSON seed. The cached
+        adapter retains the original contract, including aliases, element types
+        and constraints; no JSON schema is requested for arbitrary element types.
+        ``contract_factory`` resolves a type after its enclosing declaration
+        exists. Exactly one contract source is required. Resolution and adapter
+        construction happen on the first value, never while declaring a field.
+
+        Args:
+            contract: A collection contract already available at declaration.
+            contract_factory: Resolve a contract once its declarations exist.
+
+        Returns:
+            A zero-argument factory with independent validated collection values.
+
+        Raises:
+            TypeError: Exactly one contract source must be supplied.
+
+        """
+        resolve_contract: Callable[[], TypeForm[ContractT]]
+        if contract_factory is None:
+            if isinstance(contract, EllipsisType):
+                msg = "empty requires a collection contract or contract_factory"
+                raise TypeError(msg)
+            fixed_contract = contract
+
+            def resolve_fixed_contract() -> TypeForm[ContractT]:
+                return fixed_contract
+
+            resolve_contract = resolve_fixed_contract
+        elif isinstance(contract, EllipsisType):
+            resolve_contract = contract_factory
+        else:
+            msg = "empty accepts either contract or contract_factory, not both"
+            raise TypeError(msg)
+        adapter: t.ValueAdapter[ContractT] | None = None
+        seed = b""
+
+        def factory() -> ContractT:
+            nonlocal adapter, seed
+            if adapter is None:
+                resolved_contract = resolve_contract()
+                seed = FlextModelsPydantic._empty_collection_seed(resolved_contract)
+                native_adapter = FlextModelsPydantic.type_adapter(
+                    resolved_contract,
+                    config=FlextModelsPydantic.ENFORCED_CONFIG,
+                )
+                adapter = native_adapter
+            return adapter.validate_json(seed)
+
+        return factory
 
 
 __all__: list[str] = ["FlextModelsPydantic"]

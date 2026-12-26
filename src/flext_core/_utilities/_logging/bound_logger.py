@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from flext_core import c, p, r, t
+from flext_core import c, e, p, r
 from flext_core._utilities._logging import (
     FlextUtilitiesLoggingContextBinding,
     FlextUtilitiesLoggingExceptionInfo,
@@ -20,9 +20,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from typing import Self
 
+    from flext_core import t
+
 
 if TYPE_CHECKING:
-    from flext_core._utilities import FlextUtilitiesLogging
+    from flext_core._utilities._logging import FlextUtilitiesLoggingEntrypoints
 
 
 class FlextUtilitiesLoggingBoundLogger(
@@ -42,7 +44,7 @@ class FlextUtilitiesLoggingBoundLogger(
         self,
         name: str,
         *,
-        owner: type[FlextUtilitiesLogging],
+        owner: type[FlextUtilitiesLoggingEntrypoints],
         context: Mapping[str, t.JsonPayload | None] | None = None,
         runtime_settings: p.LoggingSettings | None = None,
         native_logger: p.NativeLoggingWrapper | None = None,
@@ -178,7 +180,7 @@ class FlextUtilitiesLoggingBoundLogger(
         }
         if exception is not None:
             result["exception_type"] = exception.__class__.__name__
-            result["exception_message"] = str(exception)
+            result["exception_message"] = e.error_text(exception)
         if exception is not None or exc_info:
             result["exc_info"] = exception if exception is not None else exc_info
         return result
@@ -262,7 +264,10 @@ class FlextUtilitiesLoggingBoundLogger(
         if selected_info is not None:
             native_context["exc_info"] = selected_info
         if args:
-            native_context["positional_args"] = args
+            native_context["positional_args"] = tuple(
+                e.error_text(arg) if isinstance(arg, c.ValidationError) else arg
+                for arg in args
+            )
         getattr(self.logger, level_str)(event, **native_context)
 
     def critical(self, msg: str, *args: p.LogValue, **kw: p.LogValue) -> p.LogResult:

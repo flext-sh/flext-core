@@ -17,12 +17,14 @@ from functools import cache
 from importlib.metadata import DistributionFinder
 from typing import TYPE_CHECKING, ClassVar
 
-from flext_core import c, m, p, t
+from flext_core import c, m, p
 from flext_core._utilities import FlextUtilitiesPackageVersion
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from importlib.metadata import Distribution
+
+    from flext_core import t
 
 
 if TYPE_CHECKING:

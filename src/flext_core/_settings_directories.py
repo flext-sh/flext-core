@@ -33,7 +33,7 @@ class FlextSettingsDirectories(BaseSettings):
         """Application directories of one home; a value object without any I/O."""
 
         model_config: ClassVar[ConfigDict] = ConfigDict(
-            frozen=True, extra="forbid", strict=True
+            frozen=True, extra="forbid", strict=True, hide_input_in_errors=True
         )
 
         home: Annotated[Path, Field(description="Home every directory belongs to.")]

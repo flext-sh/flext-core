@@ -49,14 +49,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             A declaration decorator that returns the original callable unchanged.
 
         """
-        return FlextHandlersDispatch._declare(
-            (options or m.DecoratorConfig()).model_copy(
-                update={
-                    "command": command,
-                    "handler_type": c.HandlerType.COMMAND,
-                }
-            )
-        )
+        return FlextHandlersDispatch._declare(command, c.HandlerType.COMMAND, options)
 
     @staticmethod
     def query[
@@ -83,23 +76,21 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             A declaration decorator that returns the original callable unchanged.
 
         """
-        return FlextHandlersDispatch._declare(
-            (options or m.DecoratorConfig()).model_copy(
-                update={
-                    "command": command,
-                    "handler_type": c.HandlerType.QUERY,
-                }
-            )
-        )
+        return FlextHandlersDispatch._declare(command, c.HandlerType.QUERY, options)
 
     @staticmethod
     def _declare[
         **PHandler,
         TResult,
     ](
-        declaration: m.DecoratorConfig,
+        command: type | None,
+        kind: c.HandlerType,
+        options: m.DecoratorConfig | None,
     ) -> Callable[[Callable[PHandler, TResult]], Callable[PHandler, TResult]]:
         """Build the declaration decorator shared by handler and query.
+
+        Only what the caller set is carried over, so a scope left out is derived
+        from the kind (ADR-041 Decision 3).
 
         Returns:
             A declaration decorator that returns the original callable unchanged.
@@ -109,6 +100,12 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
                 middleware policy, or the callable already declares metadata.
 
         """
+        declared = options or m.DecoratorConfig()
+        declaration = m.DecoratorConfig.model_validate({
+            **{name: getattr(declared, name) for name in declared.model_fields_set},
+            "command": command,
+            "handler_type": kind,
+        })
         if declaration.timeout is not None or declaration.middleware:
             raise ValueError(c.ERR_HANDLER_POLICY_UNSUPPORTED)
 

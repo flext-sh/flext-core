@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import MutableSequence, Sequence
 from typing import TYPE_CHECKING
 
-import examples
 from examples import ExamplesFlextShared, r
 
 if TYPE_CHECKING:
@@ -30,24 +29,15 @@ class ExamplesFlextResultAdvancedSections(ExamplesFlextShared):
 
         self.audit_check(
             "traverse.success",
-            examples
-            .r[Sequence[int]]
-            .traverse([2, 4, 6], to_even, fail_fast=True)
-            .value,
+            r[Sequence[int]].traverse([2, 4, 6], to_even, fail_fast=True).value,
         )
         self.audit_check(
             "traverse.fail_fast",
-            examples
-            .r[Sequence[int]]
-            .traverse([2, 3, 4], to_even, fail_fast=True)
-            .error,
+            r[Sequence[int]].traverse([2, 3, 4], to_even, fail_fast=True).error,
         )
         self.audit_check(
             "traverse.collect",
-            examples
-            .r[Sequence[int]]
-            .traverse([1, 3, 5], to_even, fail_fast=False)
-            .error,
+            r[Sequence[int]].traverse([1, 3, 5], to_even, fail_fast=False).error,
         )
         acc_ok = r.accumulate_errors(r[int].ok(1), r[int].ok(2))
         acc_fail = r.accumulate_errors(

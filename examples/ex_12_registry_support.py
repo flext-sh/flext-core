@@ -1,4 +1,4 @@
-"""Original decorated callables and a port-bearing registry consumer.
+"""Original decorated callables of the registry example.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,9 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import override
-
-from examples import h, m, p, r, s, t
+from examples import h, m, p, r, t
 
 
 @h.handler(command=m.Examples.CommandA, options=m.DecoratorConfig(priority=3))
@@ -36,17 +34,3 @@ def amount_handler(message: p.Routable) -> p.Result[t.JsonPayload]:
     if not isinstance(message, m.Examples.CommandB):
         return r[t.JsonPayload].fail("Expected CommandB")
     return r[t.JsonPayload].ok(message.amount)
-
-
-class RegistryLookup(s[p.RegisterableService], m.Examples.RegistryLookupOptions):
-    """Consume a registry supplied explicitly by the example composition root."""
-
-    @override
-    def execute(self) -> p.Result[p.RegisterableService]:
-        """Resolve the requested plugin without constructing another registry.
-
-        Returns:
-            The registry's plugin lookup result.
-
-        """
-        return self.registry.fetch_plugin(self.category, self.plugin_name)

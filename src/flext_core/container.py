@@ -155,7 +155,9 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
             record = build()
         except ValueError as exc:
             raise e.ValidationError(
-                c.ERR_CONTAINER_REGISTRATION_FAILED.format(name=name, reason=exc),
+                c.ERR_CONTAINER_REGISTRATION_FAILED.format(
+                    name=name, reason=e.error_text(exc)
+                ),
             ) from exc
         self._registrations[name] = record
         return self
