@@ -158,7 +158,19 @@ sources win: values applied earlier with `update_global` are replaced.
 
 ## Custom Settings Models
 
-Subclass `FlextSettings` to define bounded domain settings; base fields are inherited.
+Subclass `FlextSettings` to inherit the base fields. Import `FlextSettingsConfig`
+only where you need the native settings SDK. Loading `r`, `t` or `m` alone
+does not initialize settings sources.
+
+Resolving an old type alias emits a `DeprecationWarning`. Migrate within seven
+days of the first release carrying the warning. A later release does not
+restart that window.
+
+| Former name | Replacement |
+| --- | --- |
+| `t.SettingsConfigDict` | `FlextSettingsConfig.SettingsConfigDict` |
+| `t.PydanticBaseSettings` | `FlextSettingsConfig.BaseSettings` |
+| `t.PydanticBaseSettingsSource` | `FlextSettingsConfig.PydanticBaseSettingsSource` |
 
 ```python
 from __future__ import annotations

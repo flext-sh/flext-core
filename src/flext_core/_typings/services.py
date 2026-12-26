@@ -24,7 +24,7 @@ from pathlib import Path
 from types import GenericAlias, ModuleType, TracebackType, UnionType
 from typing import Annotated, BinaryIO, TextIO, TypeAliasType
 
-from flext_core import c
+from flext_core._constants import FlextConstantsLogging
 from flext_core._typings import FlextTypesPydantic, FlextTypingBase
 
 
@@ -99,8 +99,8 @@ class FlextTypesServices:
     type ScalarOrModel = FlextTypingBase.Scalar | FlextTypesPydantic.BaseModelType
     type ModelClass[T: FlextTypesPydantic.BaseModelType] = type[T]
 
-    type LogLevel = c.LogLevel
-    type LoggingProfile = c.LoggingProfile
+    type LogLevel = FlextConstantsLogging.LogLevel
+    type LoggingProfile = FlextConstantsLogging.LoggingProfile
     type LoggingTraceback = TracebackType
     type LoggingExceptionInfo = tuple[
         type[BaseException], BaseException, LoggingTraceback | None
