@@ -9,6 +9,8 @@ from __future__ import annotations
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING
 
+from flext_core._constants import FlextConstantsGuards
+
 if TYPE_CHECKING:
     from typing import ClassVar
 
@@ -143,11 +145,9 @@ class FlextConstantsValidation:
         "dict",
         "list",
         "tuple",
-        "sequence",
+        *FlextConstantsGuards.SEQUENCE_SELECTORS,
         "mapping",
         "list_or_tuple",
-        "sequence_not_str",
-        "sequence_not_str_bytes",
         "sized",
         "callable",
         "bytes",
@@ -155,9 +155,7 @@ class FlextConstantsValidation:
         "float",
         "bool",
         "none",
-        "string_non_empty",
-        "dict_non_empty",
-        "list_non_empty",
+        *FlextConstantsGuards.NON_EMPTY_SELECTORS,
     })
 
 
