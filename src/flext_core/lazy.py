@@ -7,7 +7,8 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableMapping, Sequence
-from typing import Any
+from typing import Any, TypeAliasType
+from warnings import warn
 
 from flext_core.flextlazy_exports import FlextLazyExports
 
@@ -35,6 +36,37 @@ def install_lazy_exports(
 
 class FlextLazy(FlextLazyExports):
     """Public owner of the package exports every generated initializer installs."""
+
+    class DeprecatedType:
+        """Forward a retired type to a public package export on first use."""
+
+        name: str
+
+        def __init__(self, export: str, member: str) -> None:
+            """Identify the public owner and the member replacing the alias."""
+            self.export = export
+            self.member = member
+
+        def __set_name__(self, owner: type, name: str) -> None:
+            """Retain the alias name from its original declaration."""
+            self.name = name
+
+        def __get__[T](self, instance: T | None, owner: type[T]) -> TypeAliasType:
+            """Resolve the replacement through the package's installed export map.
+
+            Returns:
+                The original alias contract with the replacement's native type.
+
+            """
+            warn(
+                f"compat: t.{self.name} -> {self.export}.{self.member}. "
+                f"Use from {__package__} import {self.export}. "
+                "Removal within seven days of publication.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            target = getattr(lazy.load(__name__.rpartition(".")[0]), self.export)
+            return TypeAliasType(self.name, getattr(target, self.member))
 
 
 lazy = FlextLazy()

@@ -203,7 +203,7 @@ class TestsFlextCoreSettingsStateValidation:
         """Shared and indexed AliasPaths resolve before field-name overrides."""
 
         class Owner(FlextSettings):
-            model_config: ClassVar[t.SettingsConfigDict] = (
+            model_config: ClassVar[FlextSettingsConfig.SettingsConfigDict] = (
                 FlextSettingsConfig.SettingsConfigDict(
                     extra="forbid", populate_by_name=False
                 )
