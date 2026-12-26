@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import ClassVar, Self
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextConfig, FlextSettings, FlextStrictYamlConfigSource, m, tm, u
 
@@ -43,7 +43,7 @@ class TestsFlextCoreConfigTomlSections:
         CONFIG_FILENAMES: ClassVar[tuple[str, ...]] = ("convert.yaml",)
         reply: str
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def config_dir(tmp_path: Path) -> Iterator[Path]:
         """Yield an isolated config directory selected for this test package."""
@@ -124,7 +124,7 @@ class TestsFlextCoreConfigTomlSections:
     ) -> None:
         """A directory that cannot be listed never reads as an empty section."""
         unlistable = self._unlistable(self._domain(config_dir).parent)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(OSError) as caught:
+        with FlextInfraTestRunner.nodes.raises(OSError) as caught:
             self.DomainConfig()
         tm.that(caught.value.errno, eq=errno.ENAMETOOLONG)
         tm.that(caught.value.filename, eq=str(unlistable))
@@ -178,7 +178,7 @@ class TestsFlextCoreConfigTomlSections:
         section = self._domain(config_dir)
         rejected = "rejected-credential"
         self._write(section, f'unknown = "{rejected}"\n')
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(section) in notes)
@@ -189,13 +189,11 @@ class TestsFlextCoreConfigTomlSections:
         """A repeated key is a loud error that says where it is."""
         section = self._domain(config_dir)
         self._write(section, "approved = 2026-03-01\napproved = 2026-04-01\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            tomllib.TOMLDecodeError
-        ) as caught:
+        with FlextInfraTestRunner.nodes.raises(tomllib.TOMLDecodeError) as caught:
             self.DomainConfig()
         tm.ok(str(section) in " ".join(caught.value.__notes__))
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "content"),
         [
             ("nibo-base.yaml", b"approved: 2026-03-01\n"),
@@ -209,7 +207,7 @@ class TestsFlextCoreConfigTomlSections:
         """A document that fails to parse is the single source its failure cites."""
         section = self._domain(config_dir).with_name(name)
         section.write_bytes(content)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError) as caught:
+        with FlextInfraTestRunner.nodes.raises(ValueError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(section) in notes)
@@ -219,7 +217,7 @@ class TestsFlextCoreConfigTomlSections:
         """Without an envelope the section beside the absent value locates it."""
         section = self._domain(config_dir)
         (config_dir / "domain.yaml").unlink()
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         tm.ok(str(section) in " ".join(caught.value.__notes__))
 
@@ -228,7 +226,7 @@ class TestsFlextCoreConfigTomlSections:
         section = self._domain(config_dir)
         self._write(section, "unknown = 1\n")
         foreign = self._write(config_dir / "foreign.toml", "unknown = 1\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(section) in notes)
@@ -244,7 +242,7 @@ class TestsFlextCoreConfigTomlSections:
             config_dir / "override.toml",
             '[Domain.layouts.nibo_base]\napproved = "text"\n',
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.DomainConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(overlay) in notes)
@@ -256,7 +254,7 @@ class TestsFlextCoreConfigTomlSections:
         """Lists concatenate, so the position of an item tells its own file."""
         self._write(config_dir / "a.yaml", "first: 1\nsecond: 1\nitems: [1]\n")
         added = self._write(config_dir / "b.toml", 'items = ["text"]\n')
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             self.FlatConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok(str(added) in notes)
@@ -267,7 +265,7 @@ class TestsFlextCoreConfigTomlSections:
         self._write(config_dir / "a.yaml", "first: 1\nsecond: 1\nitems: [1]\n")
         with (
             u.Tests.env_vars_context(env_vars={"FLEXT_CONFIG_FIRST": "private-text"}),
-            flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
+            FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
         ):
             self.FlatConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
@@ -288,7 +286,7 @@ class TestsFlextCoreConfigTomlSections:
         self._write(config_dir / "a.yaml", "limit: 1\n")
         with (
             u.Tests.env_vars_context(env_vars={"FLEXT_CONFIG_LIMIT": "text"}),
-            flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
+            FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught,
         ):
             UnionConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
@@ -321,7 +319,7 @@ class TestsFlextCoreConfigTomlSections:
 
         self._write(config_dir / "a.yaml", "first: 2\nitems: []\n")
         self._write(config_dir / "b.toml", "second = 1\n")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             RootConfig.fetch_global()
         notes = " ".join(caught.value.__notes__)
         tm.ok("a.yaml" in notes)

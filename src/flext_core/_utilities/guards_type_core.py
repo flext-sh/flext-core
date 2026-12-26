@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping, MutableSequence, Sequence
 from typing import TYPE_CHECKING
 
-import flext_core
+from flext_core import c
 
 if TYPE_CHECKING:
     from typing import TypeGuard, TypeIs
@@ -38,7 +38,7 @@ class FlextUtilitiesGuardsTypeCore:
             Whether the opaque SDK value is a native list or tuple.
 
         """
-        return isinstance(value, flext_core.c.SEQUENCE_PAIR_TYPES)
+        return isinstance(value, c.SEQUENCE_PAIR_TYPES)
 
     @staticmethod
     def _all_container_sequence[ItemT](
@@ -94,9 +94,7 @@ class FlextUtilitiesGuardsTypeCore:
             return True
         if isinstance(value, (str, bytes, bytearray, Mapping)):
             return not value
-        if isinstance(value, Sequence) and not isinstance(
-            value, flext_core.c.STR_BINARY_TYPES
-        ):
+        if isinstance(value, Sequence) and not isinstance(value, c.STR_BINARY_TYPES):
             return not value
         return False
 
@@ -114,7 +112,7 @@ class FlextUtilitiesGuardsTypeCore:
             Whether all values recursively satisfy the native container predicate.
 
         """
-        if value is None or isinstance(value, flext_core.c.CONTAINER_TYPES):
+        if value is None or isinstance(value, c.CONTAINER_TYPES):
             return True
         if FlextUtilitiesGuardsTypeCore._object_sequence(value):
             return FlextUtilitiesGuardsTypeCore._all_container_sequence(value)
@@ -184,7 +182,7 @@ class FlextUtilitiesGuardsTypeCore:
             The resulting ``TypeIs[t.Primitives]``.
 
         """
-        return isinstance(value, flext_core.c.PRIMITIVES_TYPES)
+        return isinstance(value, c.PRIMITIVES_TYPES)
 
     @staticmethod
     def scalar(
@@ -196,7 +194,7 @@ class FlextUtilitiesGuardsTypeCore:
             The resulting ``TypeIs[t.Scalar]``.
 
         """
-        return isinstance(value, flext_core.c.SCALAR_TYPES)
+        return isinstance(value, c.SCALAR_TYPES)
 
     @staticmethod
     def type_name(
@@ -232,9 +230,9 @@ class FlextUtilitiesGuardsTypeCore:
             Whether the value is a native non-string list or tuple.
 
         """
-        return isinstance(value, flext_core.c.SEQUENCE_PAIR_TYPES) and not isinstance(
+        return isinstance(value, c.SEQUENCE_PAIR_TYPES) and not isinstance(
             value,
-            flext_core.c.STR_BYTES_TYPES,
+            c.STR_BYTES_TYPES,
         )
 
     @staticmethod

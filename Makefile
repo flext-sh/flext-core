@@ -52,8 +52,9 @@ endif
 # The default phase is assigned before admission reads it, so a bare
 # `make check` is the primary form and never the gated check-full.
 CHECK_PHASE ?= primary
-# The per-user state home, derived exactly as the gate-admission owner does.
-override FLEXT_STATE_HOME := $(or $(value XDG_STATE_HOME),$(value HOME)/.local/state)
+# The per-user state home before Python exists, by flext-core's rule
+# (platform_state_root): a relative XDG_STATE_HOME is invalid and ignored.
+override FLEXT_STATE_HOME := $(if $(filter /%,$(firstword $(value XDG_STATE_HOME))),$(value XDG_STATE_HOME),$(value HOME)/.local/state)
 ifeq ($(MAKELEVEL)$(IN_CI),0)
 override ADMISSION_VERBS := $(or $(MAKECMDGOALS),$(.DEFAULT_GOAL),help)
 override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(filter mod,$(verb)),$(if $(strip $(RULES)),mod,mod-full),$(verb)))
@@ -61,7 +62,7 @@ override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(filter chec
 override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(and $(filter check-full,$(verb)),$(filter C,$(CI))),check,$(verb)))
 override ADMISSION_VERB := $(if $(word 2,$(ADMISSION_VERBS)),,$(ADMISSION_VERBS))
 override ADMISSION_MAX_PROCESSES := 1
-override ADMISSION_PRESSURE_FILE := $(FLEXT_STATE_HOME)/ai-hub/host-pressure.json
+override ADMISSION_PRESSURE_FILE := $(FLEXT_STATE_HOME)/flext/host-pressure.json
 ifneq ($(wildcard $(ADMISSION_PRESSURE_FILE)),)
 export FLEXT_GATE_ADMISSION_PRESSURE_FILE := $(ADMISSION_PRESSURE_FILE)
 endif
@@ -336,6 +337,7 @@ MISE_CEILING_PATHS="$$(dirname "$${reader_root}")"; \
 MISE_AUTO_INSTALL=0; \
 MISE_OVERRIDE_CONFIG_FILENAMES=".mise.toml"; \
 export MISE_CONFIG_DIR MISE_SYSTEM_CONFIG_DIR MISE_GLOBAL_CONFIG_FILE MISE_CEILING_PATHS MISE_AUTO_INSTALL MISE_OVERRIDE_CONFIG_FILENAMES; \
+export MISE_TRUSTED_CONFIG_PATHS="$(MISE_TRUSTED_CONFIG_PATHS)"; \
 reader_mise="$(BOOTSTRAP_MISE)"; \
 reader_mise="$$(MISE_LOCKED=1 "$${reader_mise}" -C "$${reader_root}" which mise)"; \
 if [ "$${OS:-}" = Windows_NT ]; then reader_mise="$$(cygpath --unix "$${reader_mise}")"; fi; \
@@ -811,7 +813,6 @@ override UV_RUN = env -u VIRTUAL_ENV -u UV_PROJECT -u PROJECT_ROOT PATH="$(RUNTI
 # Native locked workspace membership owns control imports, never caller overlays.
 override PROJECT_INFRA_RUN = $(NATIVE_ENV_UNSET) "$(FLEXT_INFRA_PYTHON)"
 override PROJECT_FLEXT_INFRA := $(PROJECT_INFRA_RUN) -m flext_infra
-override UV_UPGRADE_ARGS = $(if $(strip $(UPG_PACKAGES)),$(foreach package,$(UPG_PACKAGES),--upgrade-package $(package)),--upgrade)
 
 # Setup checks native lock freshness without writing the lock. Native uv selects
 # every member's declared extras and groups, without copying dependency graphs.
@@ -858,8 +859,8 @@ endef
 VERB_DESCRIPTION_setup := Install from the frozen locks, synchronize the physical environment and configure local integrations. For editable FLEXT distributions, set FLEXT to the workspace that provides them. This option is local only.
 VERB_ARGUMENTS_setup := FLEXT
 
-VERB_DESCRIPTION_upg := Resolve declared dependency and tool updates and publish their resolution metadata and locks. Set UPG_PACKAGES to space-separated distribution names to upgrade only those packages.
-VERB_ARGUMENTS_upg := UPG_PACKAGES
+VERB_DESCRIPTION_upg := Resolve declared dependency and tool updates and publish their resolution metadata and locks.
+VERB_ARGUMENTS_upg :=
 
 VERB_DESCRIPTION_mod := Refactor declared source structure through the shared pipeline and publish the complete coherent change; RULES (rule ids) narrows the run to one concrete owner or declared text rules (ADR-028 Decision 18 item 2).
 VERB_ARGUMENTS_mod := RULES
@@ -1136,7 +1137,8 @@ _builtin_setup_submodules:
 	kept=""; \
 	for path in $${moved}; do \
 		member="$${root}/$${path}"; \
-		if [ -n "$${FLEXT_INVOKING_CHECKOUT:-}" ] && [ "$${member}" -ef "$${FLEXT_INVOKING_CHECKOUT}" ]; then \
+		if [ -n "$${FLEXT_INVOKING_CHECKOUT:-}" ]; then \
+			printf 'note: a member commit never moves another checkout; keeping: %s\n' "$${path}" >&2; \
 			continue; \
 		fi; \
 		if [ -f "$${root}/.git" ]; then \
@@ -1249,49 +1251,24 @@ _builtin_require_environment: _builtin_require_interpreter
 # locks record them without upgrading before the final frozen installation:
 # `make check` never changes a requirement (FLEXT ADR-030 amendment
 # 2026-12-12). The lifecycle generates no other projection.
-# A targeted UV update consumes the committed toolchain just like setup.
-# Only a full upgrade resolves new Mise versions across the workspace.
 .PHONY: _upg_toolchain _upg_lifecycle
+# Upgrade composes the recorded workspace, never a drifted checkout: setup may
+# have moved clean members to their gitlinks after an earlier resolution, so the
+# same WIP-preserving alignment runs before any member lock is written (ADR-038
+# decisions 4 and 6: the gitlink is the remote-commit authority).
+# The toolchain stage already writes member Mise locks, so it aligns first: a fresh
+# clone initializes its members instead of being refused. Git reaches the network
+# only after its admission and after the project's own pre-upg hook.
 _upg_toolchain: _builtin_require_workspace
-ifneq ($(strip $(UPG_PACKAGES)),)
-	@test -s "$(PROJECT_ROOT)/mise.lock" || { printf 'ERROR: targeted upgrade requires mise.lock; run make upg\n' >&2; exit 2; }
-endif
 	+@set -eu; \
 	$(MISE_STAGED_TRAP) \
 	$(MISE_NETWORK_ADMISSION) \
 	case " $(CUSTOM_DECLARED_TARGETS) " in \
 		*" pre-upg "*) $(SELF_MAKE) pre-upg ;; \
 	esac; \
+	$(SELF_MAKE) _builtin_setup_submodules; \
 	$(MISE_ACQUISITION) \
-	if $(if $(strip $(UPG_PACKAGES)),true,false); then \
-		bootstrap_stage=lock-pin; \
-	if MISE_LOCKED=1 $(MISE_ENSURE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; then :; else \
-		printf 'ERROR: mise.lock pins no usable github:jdx/mise release for this tree; run make upg\n' >&2; \
-		exit 2; \
-	fi; \
-	mise_pin="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" tool "github:jdx/mise" --active)"; \
-	if [ -z "$$mise_pin" ]; then \
-		printf 'ERROR: mise.lock pins no active github:jdx/mise release for this tree; run make upg\n' >&2; \
-		exit 2; \
-	fi; \
-	mise_reader="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
-	if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
-	bootstrap_stage=release-verification; \
-	case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
-		"$$mise_pin "*) : ;; \
-		*) printf 'setup: installed Mise %s does not report the locked %s; re-provisioning the pinned release\n' "$$mise_reader" "$$mise_pin"; \
-			MISE_LOCKED=1 $(MISE_INSTALL_WRITE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --force --yes "github:jdx/mise"; \
-			mise_reader="$$(MISE_LOCKED=1 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
-			if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
-			case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
-				"$$mise_pin "*) : ;; \
-				*) printf 'ERROR: installed Mise %s still does not report the locked %s after the locked reinstall\n' "$$mise_reader" "$$mise_pin" >&2; exit 2 ;; \
-			esac ;; \
-	esac; \
-	bootstrap_stage=reader-trust; \
-	$(MISE_WRITE) "$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
-	else \
-		MISE_LOCKFILE=0 $(MISE_ENSURE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; \
+	MISE_LOCKFILE=0 $(MISE_ENSURE) "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" install --yes "github:jdx/mise"; \
 	mise_reader="$$(MISE_LOCKFILE=0 "$(BOOTSTRAP_MISE)" -C "$(PROJECT_ROOT)" which mise)"; \
 	if [ "$${OS:-}" = Windows_NT ]; then mise_reader="$$(cygpath --unix "$$mise_reader")"; fi; \
 	case "$$(MISE_LOCKFILE=0 "$$mise_reader" --version)" in \
@@ -1299,8 +1276,8 @@ endif
 		*) printf 'ERROR: the resolved Mise reader %s does not report the declared 2026.12.1; run make upg\n' "$$mise_reader" >&2; exit 2 ;; \
 	esac; \
 	$(MISE_WRITE) "$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
-		$(call MISE_LOCK_CONVERGE,$$mise_reader,"$(PROJECT_ROOT)") \
-		set -f; \
+	$(call MISE_LOCK_CONVERGE,$$mise_reader,"$(PROJECT_ROOT)") \
+	set -f; \
 	$(GOVERNED_CHECKOUTS); \
 	resolved=.; \
 	for checkout in $$checkouts; do \
@@ -1328,17 +1305,12 @@ endif
 		fi; \
 	done; \
 	set +f; \
-	fi; \
 	uv_lock="$(RUNTIME_ROOT)/uv.lock"; \
 	$(call TOML_LOCK_PREFLIGHT,$$mise_reader,"$$uv_lock") \
 	$(MISE_INSTALL) \
 	printf 'upg: locks classified, Mise locks current, locked toolchain provisioned\n'
 
-# Upgrade composes the recorded workspace, never a drifted checkout: setup may
-# have moved clean members to their gitlinks after an earlier resolution, so the
-# same WIP-preserving alignment runs before any member lock is written (ADR-038
-# decisions 4 and 6: the gitlink is the remote-commit authority).
-_upg_lifecycle: _builtin_setup_submodules
+_upg_lifecycle: _builtin_require_workspace
 	+@set -eu; \
 	$(MISE_NETWORK_ADMISSION) \
 	mise_bin="$(MISE)"; \
@@ -1372,10 +1344,10 @@ _upg_lifecycle: _builtin_setup_submodules
 	for checkout in $$checkouts; do \
 		case "$$checkout" in .) continue ;; esac; \
 		[ ! -f "$$root/$$checkout/pyproject.toml" ] || \
-			$(UV) lock $(UV_UPGRADE_ARGS) --project "$$root/$$checkout" --python "$$desired_python" --no-python-downloads; \
+			$(UV) lock --upgrade --project "$$root/$$checkout" --python "$$desired_python" --no-python-downloads; \
 	done; \
 	set +f; \
-	$(UV) lock $(UV_UPGRADE_ARGS) --project "$(PROJECT_ROOT)" --python "$$desired_python" --no-python-downloads; \
+	$(UV) lock --upgrade --project "$(PROJECT_ROOT)" --python "$$desired_python" --no-python-downloads; \
 	PATH="$$(dirname "$$mise_bin"):$$PATH" $(PROJECT_FLEXT_INFRA) deps upg-bounds --repository-root "$(RUNTIME_ROOT)"; \
 	$(MISE_NETWORK_ADMISSION) \
 	mise_bin="$(MISE)"; \

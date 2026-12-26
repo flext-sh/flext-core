@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from flext_core._result.behavior import FlextResultBehavior
     from flext_core._result.composition import FlextResultComposition
     from flext_core._result.construction import FlextResultConstruction
-    from flext_core._result.result import FlextResultComposed
     from flext_core._result.transforms import FlextResultTransforms
     from flext_core._result.unwrap import FlextResultUnwrap
 
@@ -24,7 +23,6 @@ if TYPE_CHECKING:
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextResultBase": ".base",
     "FlextResultBehavior": ".behavior",
-    "FlextResultComposed": ".result",
     "FlextResultComposition": ".composition",
     "FlextResultConstruction": ".construction",
     "FlextResultTransforms": ".transforms",
@@ -33,7 +31,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
 __all__ = (
     "FlextResultBase",
     "FlextResultBehavior",
-    "FlextResultComposed",
     "FlextResultComposition",
     "FlextResultConstruction",
     "FlextResultTransforms",

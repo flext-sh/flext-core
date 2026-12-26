@@ -11,11 +11,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
+from flext_core import t
 from flext_core._protocols import FlextProtocolsBase
 from flext_core._protocols._cqrs import FlextProtocolsCqrsPagination
 
 if TYPE_CHECKING:
-    from flext_core import c, t
+    from flext_core import c
 
 
 class FlextProtocolsCqrs(FlextProtocolsCqrsPagination):

@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-import flext_core
-from examples import p
+from examples import p, r
 from flext_core import m
 
 
@@ -33,7 +32,7 @@ class ExamplesFlextModelsEx11:
 
         @staticmethod
         def handle(message: p.Examples.Payload) -> p.Result[str]:
-            return flext_core.r[str].ok(message.text)
+            return r[str].ok(message.text)
 
     class ProcessorProtocolGood(m.Value):
         status: Annotated[str, m.Field(description="Processing outcome status")] = "ok"

@@ -38,5 +38,10 @@ repos:
         entry: >-
           bash -eu -o pipefail -c 'invoking=$(git rev-parse --show-toplevel); unset $(git rev-parse --local-env-vars); FLEXT_INVOKING_CHECKOUT="$invoking" make tests FLEXT_GATE_ADMISSION_CLASS=interactive'
         pass_filenames: false
-        always_run: true
+        exclude:
+          glob:
+          - docs/**
+          - '**/*.md'
+          - mkdocs.yml
+
         stages: [pre-commit]

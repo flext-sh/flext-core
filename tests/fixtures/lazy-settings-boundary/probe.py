@@ -12,19 +12,24 @@ from __future__ import annotations
 
 import sys
 
-import flext_core
+from flext_core import r
 
 owner = "flext_core.settings_config"
 sys.stdout.write(f"{'pydantic_settings' in sys.modules} {owner in sys.modules}\n")
 
-result = flext_core.r[int].ok(1)
+result = r[int].ok(1)
 sys.stdout.write(
     f"{result.value} {'flext_core.config_sources' in sys.modules} "
     f"{'pydantic_settings' in sys.modules} {'flext_core.constants' in sys.modules}\n"
 )
 
-settings_config = flext_core.FlextSettingsConfig
+from flext_core import m
+
+sys.stdout.write(f"{bool(m.StrictModel)} {'pydantic_settings' in sys.modules}\n")
+
+from flext_core import FlextSettingsConfig
+
 sys.stdout.write(
     f"{'pydantic_settings' in sys.modules} {owner in sys.modules} "
-    f"{settings_config.__name__}\n"
+    f"{FlextSettingsConfig.__name__}\n"
 )

@@ -24,8 +24,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Annotated
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 from typing_extensions import TypeForm
 
 from tests import m, t, tm, u
@@ -127,11 +127,11 @@ class TestsFlextUtilitiesPydanticEmpty:
         first.append(1)
 
         tm.that(factory(), eq=[])
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             m.empty(TypeForm(TestsFlextUtilitiesPydanticEmpty._NonEmptyAlias))()
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_models_surface_does_not_load_utilities(tmp_path: Path) -> None:
         """A process that only opens ``m`` never imports the utilities facade."""
         script = (
@@ -158,30 +158,30 @@ class TestsFlextUtilitiesPydanticEmpty:
         tm.that(defaults.model_copy(deep=True), eq=defaults)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "factory",
         [
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(_AnnotatedList)),
                 id="annotated-list",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 u.empty(
                     TypeForm(_AnnotatedMapping),
                 ),
                 id="annotated-mapping",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(_AnnotatedSet)),
                 id="annotated-set",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(tuple[int, str])), id="fixed-tuple"
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(_NonEmptyAlias)), id="nested-alias"
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 u.empty(TypeForm(_NonEmptyValues[int])), id="generic-alias"
             ),
         ],
@@ -192,7 +192,7 @@ class TestsFlextUtilitiesPydanticEmpty:
         ],
     ) -> None:
         """Constraints and fixed arity survive outer collection classification."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             factory()
 
     @staticmethod
@@ -224,7 +224,7 @@ class TestsFlextUtilitiesPydanticEmpty:
             TypeForm(list[TestsFlextUtilitiesPydanticEmpty._Item]),
         )
         tm.that(factory(), eq=[])
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydanticEmpty._Item.model_validate({"unexpected": True})
 
     @staticmethod
@@ -249,33 +249,27 @@ class TestsFlextUtilitiesPydanticEmpty:
             ),
         )
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             factory()
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "factory",
         [
-            flext_infra.FlextInfraTestRunner.nodes.param(
-                u.empty(TypeForm(int)), id="scalar"
-            ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
-                u.empty(TypeForm(str)), id="text"
-            ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(u.empty(TypeForm(int)), id="scalar"),
+            FlextInfraTestRunner.nodes.param(u.empty(TypeForm(str)), id="text"),
+            FlextInfraTestRunner.nodes.param(
                 u.empty(contract_factory=lambda: TypeForm(int)),
                 id="deferred-scalar",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
-                u.empty(TypeForm(_Item)), id="model"
-            ),
+            FlextInfraTestRunner.nodes.param(u.empty(TypeForm(_Item)), id="model"),
         ],
     )
     def test_non_collection_contract_fails_loud(
         factory: Callable[[], int | str | TestsFlextUtilitiesPydanticEmpty._Item],
     ) -> None:
         """A contract with no empty collection value raises ``TypeError``."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             TypeError, match="requires a collection contract"
         ):
             factory()

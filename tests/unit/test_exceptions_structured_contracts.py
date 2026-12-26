@@ -14,7 +14,7 @@ from __future__ import annotations
 import operator
 from collections.abc import Callable, Mapping, Sequence
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, e, m, p, tm
 
@@ -243,7 +243,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
     """Public-contract behavior of structured errors and failure results."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "factory", "expected_domain", "expected_code", "expected_payload"),
         STRUCTURED_ERRORS,
     )
@@ -271,7 +271,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
             tm.that(error.metadata.attributes[key], eq=value)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "factory", "expected_domain", "expected_code", "expected_payload"),
         STRUCTURED_ERRORS,
     )
@@ -287,7 +287,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
         """Test structured errors are raisable and preserve contract."""
         tm.that(name, truth=True)
         tm.that(expected_payload, none=False)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(e.BaseError) as caught:
+        with FlextInfraTestRunner.nodes.raises(e.BaseError) as caught:
             raise factory()
 
         error = caught.value
@@ -321,7 +321,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
             resource_type="User",
             resource_id="123",
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(e.BaseError) as caught:
+        with FlextInfraTestRunner.nodes.raises(e.BaseError) as caught:
             raise not_found
 
         error = caught.value
@@ -357,7 +357,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
             tm.that(error.metadata.attributes[key], eq=value)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "factory", "expected_fragment", "expected_code", "expected_data"),
         FAILURES,
     )
@@ -384,7 +384,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
             tm.that(result_data[key], eq=value)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("name", "factory", "expected_fragment", "expected_code", "expected_data"),
         FAILURES,
     )
@@ -412,13 +412,11 @@ class TestsFlextCoreExceptionsStructuredContracts:
 
         # Strict extraction preserves the failure instead of inventing a value.
         if result.exception is not None:
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                type(result.exception)
-            ) as raised:
+            with FlextInfraTestRunner.nodes.raises(type(result.exception)) as raised:
                 result.unwrap()
             tm.that(raised.value is result.exception, truth=True)
         else:
-            with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as logical:
+            with FlextInfraTestRunner.nodes.raises(RuntimeError) as logical:
                 result.unwrap()
             tm.that(
                 str(logical.value),

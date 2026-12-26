@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import (
     FlextContainer,
@@ -57,7 +57,7 @@ class TestsFlextCoreMigrationValidation:
     # Section: Result contract
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [("user_123", "user_123"), ("", ""), ("A B C", "A B C")],
     )
@@ -86,11 +86,11 @@ class TestsFlextCoreMigrationValidation:
         """Unwrapping a failure raises instead of inventing a value."""
         result: p.Result[int] = r[int].fail("boom")
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError):
+        with FlextInfraTestRunner.nodes.raises(RuntimeError):
             result.unwrap()
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "default", "expected"),
         [(r[int].ok(42), 0, 42), (r[int].fail("missing"), 7, 7)],
     )

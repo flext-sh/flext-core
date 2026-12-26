@@ -9,8 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import override
 
-import examples
-from examples import r
+from examples import ExamplesFlextShared, m, r, t
 from examples.ex_01_flext_result_helpers import ExamplesFlextResultAdvancedSections
 
 
@@ -45,14 +44,14 @@ class ExamplesFlextResult(ExamplesFlextResultAdvancedSections):
             "lash.failure",
             fail_value.lash(lambda err: r[int].ok(len(err))).unwrap_or(-1),
         )
-        valid_data: examples.t.JsonMapping = {"name": "Ada", "age": 30}
-        invalid_data: examples.t.JsonMapping = {"name": "Ada", "age": "bad"}
-        person_model = examples.ExamplesFlextShared.Person
-        from_validation_ok = r[examples.ExamplesFlextShared.Person].from_validation(
+        valid_data: t.JsonMapping = {"name": "Ada", "age": 30}
+        invalid_data: t.JsonMapping = {"name": "Ada", "age": "bad"}
+        person_model = ExamplesFlextShared.Person
+        from_validation_ok = r[ExamplesFlextShared.Person].from_validation(
             valid_data,
             person_model,
         )
-        from_validation_fail = r[examples.ExamplesFlextShared.Person].from_validation(
+        from_validation_fail = r[ExamplesFlextShared.Person].from_validation(
             invalid_data,
             person_model,
         )
@@ -60,15 +59,15 @@ class ExamplesFlextResult(ExamplesFlextResultAdvancedSections):
         self.audit_check("from_validation.failure", from_validation_fail.failure)
         self.audit_check(
             "to_model.success",
-            r[examples.t.JsonMapping].ok(valid_data).to_model(self.Person).value.age,
+            r[t.JsonMapping].ok(valid_data).to_model(self.Person).value.age,
         )
         self.audit_check(
             "to_model.from_failure",
-            r[examples.t.JsonMapping].fail("missing").to_model(self.Person).error,
+            r[t.JsonMapping].fail("missing").to_model(self.Person).error,
         )
         self.audit_check(
             "to_model.validation_failure",
-            r[examples.t.JsonMapping].ok(invalid_data).to_model(self.Person).failure,
+            r[t.JsonMapping].ok(invalid_data).to_model(self.Person).failure,
         )
 
     def factories_and_guards(self) -> None:
@@ -88,7 +87,7 @@ class ExamplesFlextResult(ExamplesFlextResultAdvancedSections):
             "fail.error_data",
             failed.error_data
             if failed.error_data is not None
-            else examples.m.ConfigMap(root={}),
+            else m.ConfigMap(root={}),
         )
 
         @r.safe
@@ -101,7 +100,7 @@ class ExamplesFlextResult(ExamplesFlextResultAdvancedSections):
         self.audit_check("safe.failure.error", safe_fail.error)
 
         def func_fail() -> str | None:
-            msg = examples.m.Examples.ErrorMessages.CALLABLE_FAILED
+            msg = m.Examples.ErrorMessages.CALLABLE_FAILED
             raise RuntimeError(msg)
 
         def func_none() -> str | None:
@@ -138,7 +137,7 @@ class ExamplesFlextResult(ExamplesFlextResultAdvancedSections):
             "prop.failure.error_data",
             failure.error_data
             if failure.error_data is not None
-            else examples.m.ConfigMap(root={}),
+            else m.ConfigMap(root={}),
         )
         self.audit_check("unwrap.success", success.unwrap())
         try:

@@ -13,8 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import m
+from flext_core import c, m
 from flext_core._handlers import FlextHandlersSettings
 
 if TYPE_CHECKING:
@@ -50,9 +49,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             A declaration decorator that returns the original callable unchanged.
 
         """
-        return FlextHandlersDispatch._declare(
-            command, flext_core.c.HandlerType.COMMAND, options
-        )
+        return FlextHandlersDispatch._declare(command, c.HandlerType.COMMAND, options)
 
     @staticmethod
     def query[
@@ -79,9 +76,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             A declaration decorator that returns the original callable unchanged.
 
         """
-        return FlextHandlersDispatch._declare(
-            command, flext_core.c.HandlerType.QUERY, options
-        )
+        return FlextHandlersDispatch._declare(command, c.HandlerType.QUERY, options)
 
     @staticmethod
     def _declare[
@@ -89,7 +84,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
         TResult,
     ](
         command: type | None,
-        kind: flext_core.c.HandlerType,
+        kind: c.HandlerType,
         options: m.DecoratorConfig | None,
     ) -> Callable[[Callable[PHandler, TResult]], Callable[PHandler, TResult]]:
         """Build the declaration decorator shared by handler and query.
@@ -112,7 +107,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             "handler_type": kind,
         })
         if declaration.timeout is not None or declaration.middleware:
-            raise ValueError(flext_core.c.ERR_HANDLER_POLICY_UNSUPPORTED)
+            raise ValueError(c.ERR_HANDLER_POLICY_UNSUPPORTED)
 
         def decorator(func: Callable[PHandler, TResult]) -> Callable[PHandler, TResult]:
             """Apply handler configuration metadata to the function.
@@ -126,9 +121,9 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
                 ValueError: If the callable already declares handler metadata.
 
             """
-            if hasattr(func, flext_core.c.HANDLER_ATTR):
-                raise ValueError(flext_core.c.ERR_HANDLER_METADATA_DUPLICATE)
-            setattr(func, flext_core.c.HANDLER_ATTR, declaration)
+            if hasattr(func, c.HANDLER_ATTR):
+                raise ValueError(c.ERR_HANDLER_METADATA_DUPLICATE)
+            setattr(func, c.HANDLER_ATTR, declaration)
             return func
 
         return decorator
