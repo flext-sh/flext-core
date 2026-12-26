@@ -310,12 +310,12 @@ class FlextModelsPydantic:
                 break
         resolved = origin or current
         if isinstance(resolved, type) and not issubclass(
-            resolved, (*FlextConstantsBase.STR_BINARY_TYPES, pydantic.BaseModel)
+            resolved, (*c.STR_BINARY_TYPES, pydantic.BaseModel)
         ):
             if issubclass(resolved, Mapping):
-                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["object"]
+                return c.EMPTY_COLLECTION_JSON_SEEDS["object"]
             if issubclass(resolved, (Sequence, AbstractSet)):
-                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["array"]
+                return c.EMPTY_COLLECTION_JSON_SEEDS["array"]
         msg = f"empty default requires a collection contract; got {contract!r}"
         raise TypeError(msg)
 
