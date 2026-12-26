@@ -49,14 +49,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             A declaration decorator that returns the original callable unchanged.
 
         """
-        return FlextHandlersDispatch._declare(
-            (options or m.DecoratorConfig()).model_copy(
-                update={
-                    "command": command,
-                    "handler_type": c.HandlerType.COMMAND,
-                }
-            )
-        )
+        return FlextHandlersDispatch._declare(command, c.HandlerType.COMMAND, options)
 
     @staticmethod
     def query[
@@ -83,14 +76,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
             A declaration decorator that returns the original callable unchanged.
 
         """
-        return FlextHandlersDispatch._declare(
-            (options or m.DecoratorConfig()).model_copy(
-                update={
-                    "command": command,
-                    "handler_type": c.HandlerType.QUERY,
-                }
-            )
-        )
+        return FlextHandlersDispatch._declare(command, c.HandlerType.QUERY, options)
 
     @staticmethod
     def _declare[
@@ -98,7 +84,7 @@ class FlextHandlersDispatch[MessageT_contra, ResultT](
         TResult,
     ](
         command: type | None,
-        kind: flext_core.c.HandlerType,
+        kind: c.HandlerType,
         options: m.DecoratorConfig | None,
     ) -> Callable[[Callable[PHandler, TResult]], Callable[PHandler, TResult]]:
         """Build the declaration decorator shared by handler and query.

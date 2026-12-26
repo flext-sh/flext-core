@@ -186,6 +186,8 @@ class TestsFlextCoreLazyNoPrediscovery:
             read.clear()
             resolved = hooks[0]("PartB")
             tm.that(resolved, attr_eq={"BETA": "beta"})
+            tm.ok(package_globals["PartB"] is resolved)
+            tm.ok(hooks[0]("PartB") is resolved)
             tm.that(set(lazy.module_cache) - before, eq={part_b})
             tm.ok(lazy.module_cache[part_b] is sys.modules[part_b])
 
@@ -210,15 +212,18 @@ class TestsFlextCoreLazyNoPrediscovery:
                     "PartA": (part_a, "PartA"),
                 },
             )
-            with FlextInfraTestRunner.nodes.raises(
-                ModuleNotFoundError, match="lazy_missing_dependency_for_test"
-            ):
-                hooks[0]("Broken")
+            for _attempt in range(2):
+                with FlextInfraTestRunner.nodes.raises(
+                    ModuleNotFoundError, match="lazy_missing_dependency_for_test"
+                ):
+                    hooks[0]("Broken")
+                tm.fail("Broken" in package_globals)
             with FlextInfraTestRunner.nodes.raises(
                 ModuleNotFoundError, match="no_such_part"
             ):
                 hooks[0]("Absent")
             tm.fail(part_a in sys.modules)
+            tm.that(hooks[0]("PartA"), attr_eq={"ALPHA": "alpha"})
 
     def test_owner_attribute_error_and_absent_name(self, tmp_path: Path) -> None:
         """An owner body failure is an ImportError with cause; an absent name is not."""
