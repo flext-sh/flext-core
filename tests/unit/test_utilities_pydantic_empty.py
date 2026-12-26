@@ -258,6 +258,10 @@ class TestsFlextUtilitiesPydanticEmpty:
         [
             FlextInfraTestRunner.nodes.param(u.empty(TypeForm(int)), id="scalar"),
             FlextInfraTestRunner.nodes.param(u.empty(TypeForm(str)), id="text"),
+            FlextInfraTestRunner.nodes.param(m.empty(TypeForm(bytes)), id="binary"),
+            FlextInfraTestRunner.nodes.param(
+                u.empty(TypeForm(bytearray)), id="mutable-binary"
+            ),
             FlextInfraTestRunner.nodes.param(
                 u.empty(contract_factory=lambda: TypeForm(int)),
                 id="deferred-scalar",
@@ -266,7 +270,9 @@ class TestsFlextUtilitiesPydanticEmpty:
         ],
     )
     def test_non_collection_contract_fails_loud(
-        factory: Callable[[], int | str | TestsFlextUtilitiesPydanticEmpty._Item],
+        factory: Callable[
+            [], int | str | bytes | bytearray | TestsFlextUtilitiesPydanticEmpty._Item
+        ],
     ) -> None:
         """A contract with no empty collection value raises ``TypeError``."""
         with FlextInfraTestRunner.nodes.raises(
