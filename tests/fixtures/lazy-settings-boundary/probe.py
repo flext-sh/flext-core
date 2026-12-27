@@ -32,9 +32,19 @@ from flext_core._utilities import FlextUtilitiesConfig
 yaml_value = FlextUtilitiesConfig.Yaml.unique_key_load("probe: 1")
 sys.stdout.write(f"{yaml_value == {'probe': 1}} {'pydantic_settings' in sys.modules}\n")
 
+from flext_core import u
+
+sys.stdout.write(f"{u.Yaml.unique_key_load('probe: 1') == {'probe': 1}} ")
+sys.stdout.write(f"{'pydantic_settings' in sys.modules}\n")
+
 from flext_core import FlextSettingsConfig
 
 sys.stdout.write(
     f"{'pydantic_settings' in sys.modules} {owner in sys.modules} "
     f"{FlextSettingsConfig.__name__}\n"
 )
+
+from flext_core import FlextSettings
+
+sys.stdout.write(f"{u.settings_base() is FlextSettings} ")
+sys.stdout.write(f"{u.now().tzinfo == u.configured_timezone()}\n")

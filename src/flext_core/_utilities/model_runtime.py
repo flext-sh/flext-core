@@ -10,7 +10,7 @@ from inspect import getattr_static
 from types import MethodType
 
 from flext_core import c, m, p, r
-from flext_core._utilities import FlextUtilitiesModel, FlextUtilitiesModelOptions
+from flext_core._utilities import FlextUtilitiesModelOptions, FlextUtilitiesSettings
 
 
 class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
@@ -151,7 +151,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
         if settings is not None:
             return settings.clone(**overrides) if overrides else settings
         settings_type = (
-            runtime_options.settings_type or FlextUtilitiesModel.settings_base()
+            runtime_options.settings_type or FlextUtilitiesSettings.settings_base()
         )
         return settings_type.fetch_global(overrides=overrides)
 
