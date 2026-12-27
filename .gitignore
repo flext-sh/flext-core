@@ -1,3 +1,4 @@
+# @flext-generated: merge
 # mise native dependency graphs
 !/.mise/
 /.mise/*
@@ -352,3 +353,6 @@ CLAUDE.local.md
 !tests/fixtures/ci/docker/arch.Dockerfile
 !conftest.py
 !.vscode/settings.json
+
+# RUNTIME: local projections (derived)
+/.envrc.local
