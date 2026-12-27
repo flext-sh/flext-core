@@ -511,6 +511,7 @@ split-on-trailing-comma = false
 "tests/**/*.py" = ["assert"]
 "src/flext_core/_utilities/guards.py" = ["import-outside-top-level"]
 "src/flext_core/_utilities/logging.py" = ["import-outside-top-level"]
+"src/flext_core/_utilities/settings.py" = ["import-outside-top-level"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

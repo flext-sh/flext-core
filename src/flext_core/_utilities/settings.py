@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Settings helpers for parameter access and manipulation.
 
 Only the helpers used by ``src/`` (any FLEXT project) are retained.  Dead
@@ -12,33 +13,66 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import os
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from datetime import tzinfo
+
+    from flext_core import p
 
 
-class FlextUtilitiesSettings:
-    """Settings utilities resolving the inherited process environment for consumers.
-
-    ``resolve_env_file`` was deleted: it duplicated the settings-layer owner
-    (``FlextSettings.resolve_env_file``) without namespace support. Chain law:
-    the algorithm and its protocol constants live once in ``_settings.py``.
-    ``register_factory`` was deleted: no runtime consumer called it; the
-    container's own ``factory``/``resolve`` contract is the registration owner.
-    """
+class _FlextUtilitiesSettingsEnvironment:
+    """Calls to ``FlextUtilitiesSettingsEnvironment``."""
 
     @staticmethod
     def resolve_process_environment() -> Mapping[str, str]:
         """Resolve the inherited process environment as a plain string mapping.
 
         Returns:
-            The resulting ``Mapping[str, str]``.
+            The result of the part.
 
         """
-        return dict(os.environ)
+        from flext_core._utilities._settings import FlextUtilitiesSettingsEnvironment
+
+        part = FlextUtilitiesSettingsEnvironment
+        return part.resolve_process_environment()
+
+
+class _FlextUtilitiesSettingsRuntime:
+    """Calls to ``FlextUtilitiesSettingsRuntime``."""
+
+    @staticmethod
+    def configured_timezone() -> tzinfo:
+        """Resolve the configured IANA timezone.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_core._utilities._settings import FlextUtilitiesSettingsRuntime
+
+        part = FlextUtilitiesSettingsRuntime
+        return part.configured_timezone()
+
+    @staticmethod
+    def settings_base() -> p.SettingsType:
+        """Return the canonical settings class.
+
+        The part documents the rest.
+
+        """
+        from flext_core._utilities._settings import FlextUtilitiesSettingsRuntime
+
+        part = FlextUtilitiesSettingsRuntime
+        return part.settings_base()
+
+
+class FlextUtilitiesSettings(
+    _FlextUtilitiesSettingsEnvironment, _FlextUtilitiesSettingsRuntime
+):
+    """Settings utilities for consumers."""
 
 
 __all__: MutableSequence[str] = ["FlextUtilitiesSettings"]
