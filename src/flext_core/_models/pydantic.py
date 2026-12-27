@@ -49,8 +49,7 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 from typing_extensions import TypeForm
 
-from flext_core import FlextTypingNativeExport, _models, t
-from flext_core._constants import FlextConstantsBase, FlextConstantsPydantic
+from flext_core import FlextTypingNativeExport, _models, c, t
 
 
 class FlextModelsPydantic:
@@ -297,12 +296,12 @@ class FlextModelsPydantic:
                 break
         resolved = origin or current
         if isinstance(resolved, type) and not issubclass(
-            resolved, (*FlextConstantsBase.STR_BINARY_TYPES, pydantic.BaseModel)
+            resolved, (*c.STR_BINARY_TYPES, pydantic.BaseModel)
         ):
             if issubclass(resolved, Mapping):
-                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["object"]
+                return c.EMPTY_COLLECTION_JSON_SEEDS["object"]
             if issubclass(resolved, (Sequence, AbstractSet)):
-                return FlextConstantsPydantic.EMPTY_COLLECTION_JSON_SEEDS["array"]
+                return c.EMPTY_COLLECTION_JSON_SEEDS["array"]
         msg = f"empty default requires a collection contract; got {contract!r}"
         raise TypeError(msg)
 
