@@ -147,7 +147,7 @@ class TestsFlextCoreLazyExports:
             (
                 "lazy-settings-boundary",
                 (
-                    "False False\n1 False False False\nTrue False\n"
+                    "False False\n1 False False False\nTrue False\nTrue False\n"
                     "True True FlextSettingsConfig\n"
                 ),
             ),

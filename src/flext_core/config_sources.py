@@ -3,13 +3,8 @@
 Public home of ``FlextStrictYamlConfigSource`` (ADR-018: root-facade exports of
 private root modules must follow the module suffix contract; a source class
 has no ``Config``/``Settings`` suffix, so it lives in a public owner module).
-The strict loader is an implementation detail of this foundational source,
-so configuration ingress does not depend on generated private-package exports.
-Its native JSON annotations keep this layer-zero bridge independent of its own
-facades, whose construction consumes the configuration it loads.
-Scalar registration uses the minimal configuration protocol only as a static
-annotation; runtime still calls the original loader, without importing a facade
-or modifying the library's global dumper registry.
+The settings source delegates YAML parsing and mapping merge to the core
+configuration utilities.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -18,27 +13,20 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import json
-import re
 import tomllib
 from collections.abc import Callable, Mapping, Sequence, Sequence as _Sequence
-from functools import lru_cache
 from importlib.resources.abc import Traversable
 from pathlib import Path, Path as _Path
-from typing import TYPE_CHECKING, ClassVar, cast, override
+from typing import ClassVar, override
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import JsonValue
 from pydantic.config import JsonDict
 from pydantic_settings import BaseSettings, YamlConfigSettingsSource
 from pydantic_settings.sources import ConfigFileSourceType, PathType
 from pydantic_settings.sources.utils import InitState
-from yaml import CSafeLoader, ScalarNode, YAMLError
-from yaml.constructor import ConstructorError, SafeConstructor
-from yaml.resolver import BaseResolver
+from yaml import YAMLError
 
-if TYPE_CHECKING:
-    from typing import IO
-
-    from yaml import MappingNode
+from flext_core._utilities import FlextUtilitiesConfig
 
 
 class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
@@ -50,130 +38,15 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
     reinstantiating the source or overriding ``settings_customise_sources``.
     """
 
-    JSON_VALUE_ADAPTER: ClassVar[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
-    """Adapter validating every loaded YAML document; built once per process."""
     TOML_SUFFIX: ClassVar[str] = ".toml"
     """Suffix selecting the native TOML grammar instead of the YAML one."""
 
-    class UniqueKeyLoader(CSafeLoader):
-        """libyaml safe loader rejecting duplicate and non-string mapping keys.
-
-        Mapping nodes are constructed through ``construct_unique_mapping``,
-        which fails the load with a marked ``UniqueKeyError`` when a key
-        repeats or a key is not a string, keeping config files unambiguous.
-        """
-
-        @staticmethod
-        def construct_unique_mapping(
-            loader: CSafeLoader,
-            node: MappingNode,
-            *,
-            deep: bool = False,
-        ) -> JsonDict:
-            """Construct one mapping without silently replacing a declared key.
-
-            Merge keys flatten first (SafeLoader semantics): anchored pairs
-            enter as defaults, an explicit pair may override one, and a
-            duplicated explicit key stays a loud parse error.
-
-            Returns:
-                The parsed JSON-compatible mapping.
-
-            Raises:
-                ConstructorError: If a key is not a string or is duplicated.
-
-            """
-            declared: set[str] = set()
-            for key_node, _value_node in node.value:
-                if key_node.tag == "tag:yaml.org,2002:merge":
-                    continue
-                if (
-                    not isinstance(key_node, ScalarNode)
-                    or key_node.tag != BaseResolver.DEFAULT_SCALAR_TAG
-                ):
-                    msg = "while constructing a config mapping"
-                    raise ConstructorError(
-                        msg,
-                        node.start_mark,
-                        "config mapping keys must be strings",
-                        key_node.start_mark,
-                    )
-                key = loader.construct_scalar(key_node)
-                if key in declared:
-                    msg = "while constructing a config mapping"
-                    raise ConstructorError(
-                        msg,
-                        node.start_mark,
-                        f"duplicate config key: {key}",
-                        key_node.start_mark,
-                    )
-                declared.add(key)
-            loader.flatten_mapping(node)
-            for key_node, _value_node in node.value:
-                if (
-                    not isinstance(key_node, ScalarNode)
-                    or key_node.tag != BaseResolver.DEFAULT_SCALAR_TAG
-                ):
-                    msg = "while constructing a config mapping"
-                    raise ConstructorError(
-                        msg,
-                        node.start_mark,
-                        "config mapping keys must be strings",
-                        key_node.start_mark,
-                    )
-            return cast(
-                "JsonDict", SafeConstructor.construct_mapping(loader, node, deep=deep)
-            )
-
-        @staticmethod
-        def construct_integer(loader: CSafeLoader, node: ScalarNode) -> int:
-            """Construct an integer using the existing YAML 1.2 radix rules.
-
-            Returns:
-                The integer represented by the scalar node.
-
-            """
-            text = loader.construct_scalar(node)
-            return (
-                int(text, 0)
-                if text.startswith("0o")
-                else int(text, 16)
-                if text.startswith("0x")
-                else int(text, 10)
-            )
-
-    # Keep a loader-local YAML 1.2 resolver table before registering replacements.
-    UniqueKeyLoader.yaml_implicit_resolvers = CSafeLoader.yaml_implicit_resolvers.copy()
-    for first, resolvers in CSafeLoader.yaml_implicit_resolvers.items():
-        UniqueKeyLoader.yaml_implicit_resolvers[first] = [
-            entry
-            for entry in resolvers
-            if entry[0] not in {"tag:yaml.org,2002:bool", "tag:yaml.org,2002:int"}
-        ]
-    UniqueKeyLoader.add_constructor(
-        BaseResolver.DEFAULT_MAPPING_TAG,
-        UniqueKeyLoader.construct_unique_mapping,
-    )
-
-    @staticmethod
-    def _register_scalar_rules(resolver: type[BaseResolver]) -> None:
-        """Register YAML 1.2 scalars on the selected loader only."""
-        resolver.add_implicit_resolver(
-            "tag:yaml.org,2002:bool",
-            re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
-            list("tTfF"),
-        )
-        resolver.add_implicit_resolver(
-            "tag:yaml.org,2002:int",
-            re.compile(r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"),
-            list("-+0123456789"),
-        )
-
-    _register_scalar_rules(UniqueKeyLoader)
-    UniqueKeyLoader.add_constructor(
-        "tag:yaml.org,2002:int",
-        UniqueKeyLoader.construct_integer,
-    )
+    UniqueKeyLoader = FlextUtilitiesConfig.Yaml.UniqueKeyLoader
+    JSON_VALUE_ADAPTER = FlextUtilitiesConfig.Yaml.JSON_VALUE_ADAPTER
+    unique_key_load = staticmethod(FlextUtilitiesConfig.Yaml.unique_key_load)
+    unique_key_json = staticmethod(FlextUtilitiesConfig.Yaml.unique_key_json)
+    unique_key_load_all = staticmethod(FlextUtilitiesConfig.Yaml.load_documents)
+    merge_values = staticmethod(FlextUtilitiesConfig.merge_values)
 
     @override
     def __init__(
@@ -227,72 +100,6 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
         if self._transform is not None:
             data = self._transform(data)
         return data
-
-    @staticmethod
-    def unique_key_load(stream: str | IO[str]) -> JsonValue:
-        """Parse safe YAML with unique keys and validate the JSON value boundary.
-
-        Args:
-            stream: The YAML text or text stream to parse.
-
-        Returns:
-            The parsed JSON-compatible value.
-
-        """
-        loader = FlextStrictYamlConfigSource.UniqueKeyLoader(stream)
-        try:
-            # Validate after YAML finishes constructing aliases and nested values.
-            return FlextStrictYamlConfigSource.JSON_VALUE_ADAPTER.validate_python(
-                loader.get_single_data(),
-                strict=True,
-            )
-        finally:
-            loader.dispose()
-
-    @staticmethod
-    @lru_cache(maxsize=256)
-    def unique_key_json(text: str) -> str:
-        """Parse YAML text once per distinct content and return it as JSON text.
-
-        The pure-Python YAML constructor dominates a config reload, and a test
-        or restart re-reads the same unchanged files. Keying on the exact text
-        makes staleness impossible, and returning JSON text (not the parsed
-        object) hands every caller a fresh mutable value. A rejected document
-        raises and is never cached, so duplicate keys stay a loud parse error.
-
-        Args:
-            text: The YAML text to parse with the unique-key loader.
-
-        Returns:
-            The parsed JSON-compatible value serialized as JSON text.
-
-        """
-        return json.dumps(FlextStrictYamlConfigSource.unique_key_load(text))
-
-    @staticmethod
-    def unique_key_load_all(stream: str | IO[str]) -> tuple[JsonValue, ...]:
-        """Parse every YAML document with the same strict unique-key loader.
-
-        Args:
-            stream: The YAML text or text stream to parse.
-
-        Returns:
-            Each document's JSON-compatible value, in stream order.
-
-        """
-        loader = FlextStrictYamlConfigSource.UniqueKeyLoader(stream)
-        try:
-            documents: list[JsonValue] = []
-            while loader.check_node():
-                documents.append(
-                    FlextStrictYamlConfigSource.JSON_VALUE_ADAPTER.validate_python(
-                        loader.get_data(),
-                        strict=True,
-                    )
-                )
-            return tuple(documents)
-        finally:
-            loader.dispose()
 
     @override
     def _read_file(self, file_path: Path | Traversable) -> JsonDict:
@@ -412,47 +219,6 @@ class FlextStrictYamlConfigSource(YamlConfigSettingsSource):
             elif not (isinstance(value, list) and isinstance(above, list)):
                 kept[key] = value
         return kept
-
-    @staticmethod
-    def merge_values(
-        base: Mapping[str, JsonValue],
-        updating: Mapping[str, JsonValue],
-        *,
-        concatenate_lists: bool = True,
-    ) -> JsonDict:
-        """Deep-merge two config mappings into a new mapping.
-
-        Nested mappings merge recursively; any other value in ``updating``
-        replaces the one in ``base``, except that two lists concatenate when
-        ``concatenate_lists`` holds (domain-split files contributing to one list).
-
-        Args:
-            base: The accumulated mapping so far.
-            updating: The mapping merged over ``base``.
-            concatenate_lists: Whether two list values concatenate.
-
-        Returns:
-            The merged mapping.
-
-        """
-        result: JsonDict = dict(base)
-        for key, value in updating.items():
-            existing = result.get(key)
-            if isinstance(existing, Mapping) and isinstance(value, Mapping):
-                result[key] = FlextStrictYamlConfigSource.merge_values(
-                    existing,
-                    value,
-                    concatenate_lists=concatenate_lists,
-                )
-            elif (
-                concatenate_lists
-                and isinstance(existing, list)
-                and isinstance(value, list)
-            ):
-                result[key] = [*existing, *value]
-            else:
-                result[key] = value
-        return result
 
 
 __all__ = ("FlextStrictYamlConfigSource",)
