@@ -278,7 +278,6 @@ jobs:
             __pycache__
             .pytest_cache
             .ruff_cache
-            .mypy_cache
             .benchmarks
             .hypothesis
             ~/.cache/uv/*
@@ -461,7 +460,6 @@ jobs:
             __pycache__
             .pytest_cache
             .ruff_cache
-            .mypy_cache
             .benchmarks
             .hypothesis
             ~/.cache/uv/*
@@ -495,12 +493,16 @@ jobs:
           prune() {
             local prefix="$1"
             local saved="$2"
+            local ids id
             [ -n "${saved}" ] || return 0
-            gh api "repos/${REPOSITORY}/actions/caches?ref=${REF}&key=${prefix}&per_page=100" \
-              --jq ".actions_caches[] | select(.key != \"${saved}\") | .id" |
-              while read -r id; do
-                gh api --method DELETE "repos/${REPOSITORY}/actions/caches/${id}"
-              done
+            # The listing ends before the first deletion: deleting while
+            # paginating shifts the later pages and skips entries.
+            ids="$(gh api "repos/${REPOSITORY}/actions/caches?ref=${REF}&key=${prefix}&per_page=100" \
+              --paginate \
+              --jq ".actions_caches[] | select(.key != \"${saved}\") | .id")" || exit "$?"
+            for id in ${ids}; do
+              gh api --method DELETE "repos/${REPOSITORY}/actions/caches/${id}"
+            done
           }
           prune "$MISE_CACHE_PREFIX" "$MISE_CACHE_KEY"
           prune "$TOOL_CACHE_PREFIX" "$TOOL_CACHE_KEY"

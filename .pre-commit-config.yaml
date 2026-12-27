@@ -21,6 +21,7 @@ repos:
         pass_filenames: false
         files: (^|/)uv\.lock$|(^|/)mise\.lock$|(^|/)pyproject\.toml$|(^|/)\.mise\.toml$|^\.gitmodules$|(^|/)Makefile$|(^|/)custom\.mk$|(^|/)src/flext_infra/config/codegen\.yaml$|(^|/)src/flext_infra/templates/project/base/(Makefile\.j2|tool_bootstrap_recipe\.j2|submodule_setup_recipe\.j2)$
 
+        include_deleted: true
         stages: [pre-commit]
 
       - id: flext-pre-commit-check-primary
@@ -44,4 +45,5 @@ repos:
           - '**/*.md'
           - mkdocs.yml
 
+        include_deleted: true
         stages: [pre-commit]

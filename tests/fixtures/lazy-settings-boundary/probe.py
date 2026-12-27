@@ -27,6 +27,11 @@ from flext_core import m
 
 sys.stdout.write(f"{bool(m.StrictModel)} {'pydantic_settings' in sys.modules}\n")
 
+from flext_core._utilities import FlextUtilitiesConfig
+
+yaml_value = FlextUtilitiesConfig.Yaml.unique_key_load("probe: 1")
+sys.stdout.write(f"{yaml_value == {'probe': 1}} {'pydantic_settings' in sys.modules}\n")
+
 from flext_core import FlextSettingsConfig
 
 sys.stdout.write(
