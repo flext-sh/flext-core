@@ -43,17 +43,18 @@ unset SKIP PRE_COMMIT_ALLOW_NO_CONFIG
 if [[ "${stage}" = pre-commit ]]; then
   # An ordinary commit validates exactly what it commits; pre-push keeps the
   # full tree. In a merge prek alone would select only the conflicted files, so
-  # a clean merge would skip every file-filtered row. Name what the merge
-  # changes against its first parent instead. With --files prek leaves unstaged
-  # edits in place, so the rows of a merge also see those.
+  # a clean merge would skip every file-filtered row. Hand it the range from
+  # HEAD to a commit of the index instead: that range is exactly what the merge
+  # commit changes against its first parent, whatever brought it (the merged
+  # heads, a resolution or an edit made by hand). prek cannot be handed a
+  # removed path through --files, but it adds the removed paths of a range to
+  # every include_deleted row. The candidate commit is unreferenced; git gc
+  # collects it.
   selection=()
   if git rev-parse --quiet --verify MERGE_HEAD >/dev/null; then
-    changed="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT HEAD)"
-    while IFS= read -r path; do
-      if [[ -n "${path}" ]]; then
-        selection+=(--files "${path}")
-      fi
-    done <<<"${changed}"
+    staged_tree="$(git write-tree)"
+    candidate="$(git commit-tree "${staged_tree}" -p HEAD -m 'merge candidate')"
+    selection=(--from-ref HEAD --to-ref "${candidate}")
   fi
   exec "${PREK:?PREK must name the prek runner that make setup installed}" run --hook-stage "${stage}" ${selection[@]+"${selection[@]}"}
 else

@@ -1,14 +1,4 @@
-"""Guard-related constants: type-predicate registries.
-
-Extracts the static type-predicate dispatch table from FlextUtilitiesGuards
-into the constants namespace per AGENTS.md §3.1 domain separation. The dict
-maps type-name strings (``"str"``, ``"list"``, ``"dict_non_empty"``, etc.) to
-predicate callables consumed by ``u.matches_type`` dispatch.
-
-Protocol-based predicates stay inside ``_utilities/guards_type_protocol.py``
-because they require lazy resolution of ``p.Settings``, ``p.Context`` etc. and
-cannot be evaluated at constants-class-body time without triggering import
-cycles.
+"""Immutable discriminators for u.matches_type.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -16,47 +6,35 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
-from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
-    from typing import ClassVar, Never
-
+from flext_core._constants import FlextConstantsBase
 
 if TYPE_CHECKING:
-    from flext_core import t
+    from typing import ClassVar
 
 
 class FlextConstantsGuards:
-    """Static type-predicate registry for u.matches_type dispatch."""
+    """Native type groups and selectors for u.matches_type."""
 
-    STRING_TYPE_PREDICATES: ClassVar[
-        Mapping[str, Callable[[t.GuardInput[Never]], bool]]
-    ] = MappingProxyType({
-        "str": lambda v: isinstance(v, str),
-        "dict": lambda v: isinstance(v, dict),
-        "list": lambda v: isinstance(v, list),
-        "tuple": lambda v: isinstance(v, tuple),
-        "sequence": lambda v: isinstance(v, (list, tuple, range)),
-        "mapping": lambda v: isinstance(v, Mapping),
-        "list_or_tuple": lambda v: isinstance(v, (list, tuple)),
-        "sequence_not_str": lambda v: (
-            isinstance(v, (list, tuple, range)) and not isinstance(v, str)
-        ),
-        "sequence_not_str_bytes": lambda v: (
-            isinstance(v, (list, tuple, range)) and not isinstance(v, (str, bytes))
-        ),
-        "sized": lambda v: hasattr(v, "__len__"),
-        "callable": callable,
-        "bytes": lambda v: isinstance(v, bytes),
-        "int": lambda v: isinstance(v, int),
-        "float": lambda v: isinstance(v, float),
-        "bool": lambda v: isinstance(v, bool),
-        "none": lambda v: v is None,
-        "string_non_empty": lambda v: isinstance(v, str) and bool(v.strip()),
+    GUARD_BUILTIN_TYPES: ClassVar = (
+        *FlextConstantsBase.PRIMITIVES_TYPES,
+        bytes,
+        dict,
+        list,
+        tuple,
+    )
+    GUARD_SEQUENCE_TYPES: ClassVar = (*FlextConstantsBase.SEQUENCE_PAIR_TYPES, range)
+    SEQUENCE_SELECTORS: ClassVar = frozenset({
+        "sequence",
+        "sequence_not_str",
+        "sequence_not_str_bytes",
+    })
+    NON_EMPTY_SELECTORS: ClassVar = frozenset({
+        "string_non_empty",
+        "dict_non_empty",
+        "list_non_empty",
     })
 
 
-__all__: MutableSequence[str] = ["FlextConstantsGuards"]
+__all__ = ["FlextConstantsGuards"]

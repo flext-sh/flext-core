@@ -54,8 +54,7 @@ class FlextUtilitiesGuardsTypeProtocol(
                 )
             elif type_name in c.STRING_METHOD_MAP:
                 matched = not (
-                    type_name
-                    in {"string_non_empty", "dict_non_empty", "list_non_empty"}
+                    type_name in c.NON_EMPTY_SELECTORS
                     and isinstance(
                         value,
                         (m.BaseModel, m.RootModel),

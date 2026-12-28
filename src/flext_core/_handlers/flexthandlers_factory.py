@@ -1,9 +1,4 @@
-"""CQRS handler foundation used by the dispatcher pipeline.
-
-h defines the base class the dispatcher relies on for commands,
-queries, and domain events. It favors structural typing over inheritance,
-ensures validation and execution steps return ``r`` rather than
-raising, and keeps handler metadata ready for registry/dispatcher discovery.
+"""Bind callables to validated CQRS handler settings.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -11,34 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import cast, override
-
-from flext_core import FlextContext, c, m, p, r, t
-from flext_core._handlers import FlextHandlersCqrsBase, FlextHandlersPipeline
+from flext_core import c, m, p, t
+from flext_core._handlers import FlextHandlersCallable, FlextHandlersPipeline
 
 
 class FlextHandlersFactory[MessageT_contra, ResultT](
     FlextHandlersPipeline[MessageT_contra, ResultT],
 ):
-    def __init__(self, *, settings: p.HandlerConfig | None = None) -> None:
-        """Initialize the handler, forwarding configuration to its owner.
-
-        The base constructor is invoked explicitly so the pydantic model
-        synthesis pyright applies to every intermediate subclass keeps exposing
-        the owner-declared ``settings`` keyword at the boundary.
-
-        Args:
-            settings: Optional handler configuration model.
-
-        """
-        FlextHandlersCqrsBase[MessageT_contra, ResultT].__init__(
-            self, settings=settings
-        )
+    """Create independent handlers from scalar operations."""
 
     @staticmethod
     def create_from_callable(
-        handler_callable: Callable[[t.Scalar], t.Scalar],
+        handler_callable: p.ScalarHandler,
         handler_name: str | None = None,
         handler_type: c.HandlerType | None = None,
         handler_config: p.HandlerConfig | None = None,
@@ -64,38 +43,10 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
             >>> result = handler.handle("test")
 
         """
-
-        class CallableHandler(FlextHandlersFactory[t.Scalar, t.Scalar]):
-            """Dynamic handler created from callable."""
-
-            _handler_fn: Callable[[t.Scalar], t.Scalar]
-
-            def __init__(
-                self,
-                handler_fn: Callable[[t.Scalar], t.Scalar],
-                settings: p.HandlerConfig | None = None,
-            ) -> None:
-                super().__init__(settings=settings)
-                self._handler_fn = handler_fn
-
-            @override
-            def handle(self, message: t.Scalar) -> p.Result[t.Scalar]:
-                """Execute the wrapped callable.
-
-                Returns:
-                    The resulting ``p.Result[t.Scalar]``.
-
-                """
-                try:
-                    result = self._handler_fn(message)
-                    if isinstance(result, r):
-                        return cast("p.Result[t.Scalar]", result)
-                    return r[t.Scalar].ok(result)
-                except c.EXC_BROAD_RUNTIME as exc:
-                    return r[t.Scalar].fail_op("execute callable handler", exc)
-
         if handler_config is not None:
-            return CallableHandler(handler_fn=handler_callable, settings=handler_config)
+            return FlextHandlersCallable(
+                handler_fn=handler_callable, settings=handler_config
+            )
         resolved_type = handler_type or c.HandlerType.COMMAND
         resolved_name: str = handler_name or str(
             getattr(handler_callable, "__name__", "unknown_handler"),
@@ -106,23 +57,7 @@ class FlextHandlersFactory[MessageT_contra, ResultT](
             handler_type=resolved_type,
             handler_mode=resolved_type,
         )
-        return CallableHandler(handler_fn=handler_callable, settings=settings)
-
-    def __call__(self, message: MessageT_contra) -> p.Result[ResultT]:
-        """Callable interface that auto-scopes the correlation ID.
-
-        Scoping is active when ``_auto_context_scope=True``.
-
-        Returns:
-            The resulting ``p.Result[ResultT]``.
-
-        """
-        if not self._auto_context_scope:
-            return self.handle(message)
-        operation_name = f"{self.__class__.__qualname__}.handle"
-        with FlextContext.new_correlation():
-            FlextContext.apply_operation_name(operation_name)
-            return self.handle(message)
+        return FlextHandlersCallable(handler_fn=handler_callable, settings=settings)
 
 
 __all__: list[str] = ["FlextHandlersFactory"]

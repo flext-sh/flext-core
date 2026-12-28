@@ -33,16 +33,14 @@ import typing_extensions
 from pydantic import JsonValue, json_schema as pydantic_json_schema
 from pydantic_core import core_schema
 
-from flext_core import FlextSettingsConfig
+from flext_core import FlextLazy
 from flext_core._constants import FlextConstantsValidation
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Never
 
-
-if TYPE_CHECKING:
-    from flext_core import p
+    from flext_core import FlextSettingsConfig, p
 
 
 class FlextTypesPydantic:
@@ -54,9 +52,22 @@ class FlextTypesPydantic:
 
     # String constraints
     type ConfigDict = pydantic.ConfigDict
-    type SettingsConfigDict = FlextSettingsConfig.SettingsConfigDict
-    type PydanticBaseSettings = FlextSettingsConfig.BaseSettings
-    type PydanticBaseSettingsSource = FlextSettingsConfig.PydanticBaseSettingsSource
+    if TYPE_CHECKING:
+        type SettingsConfigDict = FlextSettingsConfig.SettingsConfigDict
+        type PydanticBaseSettings = FlextSettingsConfig.BaseSettings
+        type PydanticBaseSettingsSource = FlextSettingsConfig.PydanticBaseSettingsSource
+
+    else:
+        type SettingsConfigDict = FlextLazy.deprecated_export(
+            "t.SettingsConfigDict", "FlextSettingsConfig.SettingsConfigDict"
+        )
+        type PydanticBaseSettings = FlextLazy.deprecated_export(
+            "t.PydanticBaseSettings", "FlextSettingsConfig.BaseSettings"
+        )
+        type PydanticBaseSettingsSource = FlextLazy.deprecated_export(
+            "t.PydanticBaseSettingsSource",
+            "FlextSettingsConfig.PydanticBaseSettingsSource",
+        )
     type ComputedFieldInfo = pydantic.fields.ComputedFieldInfo
     type FieldInfo = pydantic.fields.FieldInfo
     type StrictStr = pydantic.StrictStr

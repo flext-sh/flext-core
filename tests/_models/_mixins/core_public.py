@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Annotated, ClassVar, Self
 
 from flext_core import m
-from tests import t
+from tests import c, t
 
 
 class TestsFlextModelsCorePublic:
@@ -31,6 +31,14 @@ class TestsFlextModelsCorePublic:
         """Strict config section whose date admits no text."""
 
         approved: date
+
+    class ConnectionSettings(m.BaseModel):
+        """A validated network port used in nested settings updates."""
+
+        port: t.PortNumber = c.LDAP_PORT
+
+    class PortKey(ConnectionSettings, frozen=True):
+        """Hashable settings key with the same validation as a connection."""
 
     class ConfigSections(m.ContractModel):
         """Config section fed by a nested directory."""

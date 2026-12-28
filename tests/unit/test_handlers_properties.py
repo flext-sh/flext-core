@@ -64,22 +64,15 @@ class TestsFlextCoreHandlersProperties(
         tm.that(handler.handler_name, eq="my_named_handler")
 
     @staticmethod
-    def test_callable_returning_result_is_passed_through() -> None:
-        """A callable already returning ``r[T]`` is not double-wrapped."""
-
-        def result_handler(message: t.Scalar) -> t.Scalar:
-            payload = message.decode() if isinstance(message, bytes) else message
-            return (
-                r[t.Scalar]
-                .ok(
-                    f"pre_{payload}",
-                )
-                .value
-            )
-
-        handler = h.create_from_callable(result_handler, handler_name="pre")
-
-        tm.ok(handler.handle("x"), eq="pre_x")
+    def test_callable_failure_keeps_its_cause() -> None:
+        """An existing failure must not become a successful result payload."""
+        cause = ValueError("rejected")
+        original = r[t.Scalar].fail("rejected", exception=cause)
+        handler = h.create_from_callable(lambda _: original, handler_name="pre")
+        observed = handler.handle("x")
+        tm.ok(observed is original)
+        tm.ok(observed.exception is cause)
+        tm.fail(observed, has="rejected")
 
     @staticmethod
     def test_raising_callable_yields_failure_not_exception() -> None:

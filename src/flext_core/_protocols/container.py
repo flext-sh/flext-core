@@ -267,6 +267,7 @@ class FlextProtocolsContainer:
         t.JsonPayload
         | t.JsonMapping
         | Sequence[str]
+        | range
         | t.TypeHintSpecifier
         | Callable[..., t.JsonPayload]
         | Container

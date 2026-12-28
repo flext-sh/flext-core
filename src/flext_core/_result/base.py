@@ -19,9 +19,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar, Self, override
 
-from flext_core import p
 from flext_core._constants import FlextConstantsErrors
 from flext_core._models import FlextModelsPydantic
+from flext_core._protocols import FlextProtocolsResult
 from flext_core._typings import FlextTypingBase
 from flext_core._utilities import (
     FlextUtilitiesPydantic,
@@ -29,7 +29,7 @@ from flext_core._utilities import (
 )
 
 if TYPE_CHECKING:
-    from flext_core import t
+    from flext_core import p, t
 
 
 class FlextResultBase[T](FlextModelsPydantic.BaseModel):
@@ -184,7 +184,7 @@ class FlextResultBase[T](FlextModelsPydantic.BaseModel):
             return None
         payload = (
             error_data.model_dump(mode="json")
-            if isinstance(error_data, p.HasModelDump)
+            if isinstance(error_data, FlextProtocolsResult.HasModelDump)
             else error_data
         )
         adapter = FlextUtilitiesTypingAdapterJson.json_dict_adapter()

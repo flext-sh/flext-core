@@ -1,8 +1,4 @@
-"""Pydantic v2 runtime utilities and validators exported via FlextUtilities.
-
-Field helpers, validators, type adapters, and JSON helpers.
-
-Architecture: Abstraction boundary - utilities layer
+"""Pydantic validation and JSON conversion for the utilities facade.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -12,16 +8,26 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence, Set as AbstractSet
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, validate_call, with_config
 from pydantic_core import from_json, to_json, to_jsonable_python
 
-from flext_core import FlextTypingNativeExport, c, m, p, t
-from flext_core._models import FlextModelsPydantic
+from flext_core import FlextTypingNativeExport, t
+from flext_core._constants import (
+    FlextConstantsBase,
+    FlextConstantsErrors,
+    FlextConstantsMixins,
+)
+from flext_core._models import FlextModelsContainers, FlextModelsPydantic
+from flext_core._protocols import FlextProtocolsResult
 from flext_core._utilities import (
     FlextUtilitiesTypingAdapterJson,
     FlextUtilitiesTypingAdapterScalars,
 )
+
+if TYPE_CHECKING:
+    from flext_core import p
 
 
 class FlextUtilitiesPydantic(
@@ -29,22 +35,7 @@ class FlextUtilitiesPydantic(
     FlextUtilitiesTypingAdapterScalars,
     FlextModelsPydantic,
 ):
-    """Runtime utilities: field helpers, validators, type adapters, JSON handlers.
-
-    Extends the models pydantic part (same re-exports, one lineage): the
-    facade collision law sees a single declaring root per pydantic name.
-
-    **NEVER import pydantic directly outside flext-core/src/.**
-    Use u.* / up.* instead.
-    """
-
-    # Re-exports inherited from FlextModelsPydantic (Field, SkipValidation,
-    # AfterValidator, PlainValidator, WrapValidator, PlainSerializer,
-    # computed_field, model_serializer, field_validator, model_validator,
-    # type_adapter, empty):
-    # single declaring root per pydantic name keeps the facade collision law
-    # green; the u.field_validator/u.model_validator pass-throughs retired at
-    # census zero (fleet, merges and the standalone consumer).
+    """Validate JSON with the same Pydantic contracts as the models facade."""
 
     validate_call = FlextTypingNativeExport(validate_call)
     with_config = FlextTypingNativeExport(with_config)
@@ -66,26 +57,33 @@ class FlextUtilitiesPydantic(
             TypeError: If the value has no supported container representation.
 
         """
-        root_model = isinstance(value, (m.ConfigMap, m.Dict, m.ObjectList))
+        root_model = isinstance(
+            value,
+            (
+                FlextModelsContainers.ConfigMap,
+                FlextModelsContainers.Dict,
+                FlextModelsContainers.ObjectList,
+            ),
+        )
         if value is None:
             return None
         if isinstance(value, BaseModel) and not root_model:
             return value
         if isinstance(value, Path):
             return str(value)
-        source = value
         if (
             root_model
             or isinstance(
                 value,
-                (*c.PAYLOAD_LEAF_TYPES, Mapping, AbstractSet),
+                (*FlextConstantsBase.PAYLOAD_LEAF_TYPES, Mapping, AbstractSet),
             )
             or (
-                isinstance(value, Sequence) and not isinstance(value, c.STR_BYTES_TYPES)
+                isinstance(value, Sequence)
+                and not isinstance(value, FlextConstantsBase.STR_BYTES_TYPES)
             )
         ):
-            return FlextUtilitiesPydantic.normalize_to_json_value(source)
-        message = c.ERR_RUNTIME_CONTAINER_INVALID_TYPE.format(
+            return FlextUtilitiesPydantic.normalize_to_json_value(value)
+        message = FlextConstantsErrors.ERR_RUNTIME_CONTAINER_INVALID_TYPE.format(
             type_name=type(value).__name__,
         )
         raise TypeError(message)
@@ -95,10 +93,10 @@ class FlextUtilitiesPydantic(
         value: p.GuardInput | p.ModelInput,
         adapter: t.ValueAdapter[OutputT],
     ) -> OutputT:
-        if isinstance(value, p.HasModelDump):
+        if isinstance(value, FlextProtocolsResult.HasModelDump):
             return adapter.validate_python(value.model_dump(mode="json"), strict=True)
         payload = (
-            m.ConfigMap.model_validate(value).root
+            FlextModelsContainers.ConfigMap.model_validate(value).root
             if isinstance(value, Mapping)
             else value
         )
@@ -133,20 +131,6 @@ class FlextUtilitiesPydantic(
         )
 
     @staticmethod
-    def _normalize_metadata_input_mapping(
-        value: p.MetadataInput,
-    ) -> t.JsonMapping | None:
-        """Validate string-keyed metadata before serializing its values.
-
-        Returns:
-            The normalized mapping, or None for absent metadata.
-
-        """
-        if value is None:
-            return None
-        return FlextUtilitiesPydantic.normalize_to_json_mapping(value)
-
-    @staticmethod
     def validate_metadata_model_input[ModelT: BaseModel](
         value: p.MetadataInput,
         metadata_model: type[ModelT],
@@ -159,9 +143,13 @@ class FlextUtilitiesPydantic(
         """
         if isinstance(value, metadata_model):
             return value
-        attributes = FlextUtilitiesPydantic._normalize_metadata_input_mapping(value)
+        attributes: t.JsonDict = (
+            {}
+            if value is None
+            else dict(FlextUtilitiesPydantic.normalize_to_json_mapping(value))
+        )
         return metadata_model.model_validate({
-            c.FIELD_ATTRIBUTES: {} if attributes is None else dict(attributes)
+            FlextConstantsMixins.FIELD_ATTRIBUTES: attributes
         })
 
 

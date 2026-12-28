@@ -76,7 +76,7 @@ jobs:
           -e GITHUB_ACTIONS
           -e GITHUB_TOKEN
           ci-matrix-${{ matrix.distro }}
-          bash -ec 'make setup && make check'
+          bash -ec 'make setup && make check && make tests'
   # End SECTION: distro-matrix
 
   # === SECTION: macos (managed) ===
@@ -102,6 +102,7 @@ jobs:
         run: |
           make setup
           make check
+          make tests
   # End SECTION: macos
 
   # === SECTION: windows (managed) ===
@@ -128,4 +129,5 @@ jobs:
         run: |
           make setup
           make check
+          make tests
 # End SECTION: windows

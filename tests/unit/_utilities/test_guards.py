@@ -225,20 +225,15 @@ class TestsFlextCoreGuards:
             ((1, 2), "tuple", True),
             (None, "none", True),
             ("x", "none", False),
-        ],
-    )
-    def test_matches_type_string_spec_reflects_runtime_type(
-        value: p.ProtocolGuardInput | None,
-        spec: str,
-        *,
-        expected: bool,
-    ) -> None:
-        tm.that(u.matches_type(value, spec) is expected, truth=True)
-
-    @staticmethod
-    @FlextInfraTestRunner.nodes.mark.parametrize(
-        ("value", "spec", "expected"),
-        [
+            ("x", "STR", True),
+            (1, "Int", True),
+            ("x", "no_such_spec", False),
+            ("x", 123, False),
+            (5, int, True),
+            ("x", int, False),
+            (5, (int, str), True),
+            ("x", (int, str), True),
+            (5.0, (int, str), False),
             (" a ", "string_non_empty", True),
             ("", "string_non_empty", False),
             ("   ", "string_non_empty", False),
@@ -248,22 +243,26 @@ class TestsFlextCoreGuards:
             ([], "list_non_empty", False),
         ],
     )
-    def test_matches_type_non_empty_specs_require_content(
+    def test_matches_type(
         value: p.ProtocolGuardInput,
-        spec: str,
+        spec: str | int | type | tuple[type, ...],
         *,
         expected: bool,
     ) -> None:
         tm.that(u.matches_type(value, spec) is expected, truth=True)
 
     @staticmethod
-    def test_matches_type_is_case_insensitive_for_string_specs() -> None:
-        tm.that(u.matches_type("x", "STR") is True, truth=True)
-        tm.that(u.matches_type(1, "Int") is True, truth=True)
-
-    @staticmethod
-    def test_matches_type_unknown_string_spec_returns_false() -> None:
-        tm.that(u.matches_type("x", "no_such_spec") is False, truth=True)
+    def test_legacy_predicates_delegate_to_named_guards() -> None:
+        """Retired predicates preserve their original keys and behavior."""
+        predicates = c.STRING_TYPE_PREDICATES
+        expected = c.STRING_METHOD_MAP - {"dict_non_empty", "list_non_empty"}
+        tm.that(set(predicates), eq=expected)
+        with FlextInfraTestRunner.nodes.warns(
+            DeprecationWarning, match="u.matches_type"
+        ):
+            tm.ok(predicates["sequence"](range(3)))
+            tm.fail(predicates["sequence_not_str"]("abc"))
+            tm.ok(predicates["string_non_empty"]("abc"))
 
     @staticmethod
     def test_matches_type_inspects_native_mapping_and_sequence_views() -> None:
@@ -296,33 +295,6 @@ class TestsFlextCoreGuards:
             u.matches_type(TestsFlextCoreGuards._SampleModel(), spec) is False,
             truth=True,
         )
-
-    # ------------------------------------------------------------------
-    # matches_type — type and tuple specs
-    # ------------------------------------------------------------------
-    @staticmethod
-    @FlextInfraTestRunner.nodes.mark.parametrize(
-        ("value", "spec", "expected"),
-        [
-            (5, int, True),
-            ("x", int, False),
-            (5, (int, str), True),
-            ("x", (int, str), True),
-            (5.0, (int, str), False),
-        ],
-    )
-    def test_matches_type_type_and_tuple_specs(
-        value: p.ProtocolGuardInput,
-        spec: type | tuple[type, ...],
-        *,
-        expected: bool,
-    ) -> None:
-        tm.that(u.matches_type(value, spec) is expected, truth=True)
-
-    @staticmethod
-    def test_matches_type_invalid_scalar_spec_returns_false() -> None:
-        # An out-of-contract spec (a bare scalar) must not match anything.
-        tm.that(u.matches_type("x", 123) is False, truth=True)
 
     # ------------------------------------------------------------------
     # container — recursive JSON-compatibility contract
@@ -361,14 +333,6 @@ class TestsFlextCoreGuards:
     ) -> None:
         tm.that(u.container_value(value) is False, truth=True)
 
-    # ------------------------------------------------------------------
-    # scalar / primitive
-    # ------------------------------------------------------------------
-
-
-class TestsFlextCoreScalarAndCollectionGuards:
-    """Scalar classification and collection membership contracts."""
-
     @staticmethod
     @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
@@ -379,40 +343,19 @@ class TestsFlextCoreScalarAndCollectionGuards:
             (True, True),
             ([1], False),
             ({}, False),
+            ({"k": 1}, False),
             (None, False),
         ],
     )
-    def test_scalar_identifies_scalar_values(
-        value: t.JsonValue,
-        *,
-        expected: bool,
-    ) -> None:
-        tm.that(u.scalar(value) is expected, truth=True)
+    def test_scalar_and_primitive(value: t.JsonValue, *, expected: bool) -> None:
+        tm.that(u.scalar(value), eq=expected)
+        tm.that(u.primitive(value), eq=expected)
 
-    @staticmethod
-    @FlextInfraTestRunner.nodes.mark.parametrize(
-        ("value", "expected"),
-        [
-            ("x", True),
-            (1, True),
-            (1.5, True),
-            (True, True),
-            ([1], False),
-            ({"k": 1}, False),
-        ],
-    )
-    def test_primitive_identifies_primitive_values(
-        value: t.JsonValue,
-        *,
-        expected: bool,
-    ) -> None:
-        tm.that(u.primitive(value) is expected, truth=True)
-
-    # ------------------------------------------------------------------
-    # collection guards
-    # ------------------------------------------------------------------
     @staticmethod
     def test_mapping_and_list_value_discriminate_collections() -> None:
+        tm.ok(u.dict_like({"k": "v"}))
+        tm.fail(u.dict_like([1, 2]))
+        tm.fail(u.dict_like("text"))
         tm.that(u.mapping({"k": "v"}) is True, truth=True)
         tm.that(u.mapping([1, 2]) is False, truth=True)
         tm.that(u.list_value([1, 2]) is True, truth=True)
@@ -468,12 +411,6 @@ class TestsFlextCoreScalarAndCollectionGuards:
         expected: bool,
     ) -> None:
         tm.that(u.list_like(value) is expected, truth=True)
-
-    @staticmethod
-    def test_dict_like_accepts_only_mappings() -> None:
-        tm.that(u.dict_like({"k": "v"}) is True, truth=True)
-        tm.that(u.dict_like([1, 2]) is False, truth=True)
-        tm.that(u.dict_like("text") is False, truth=True)
 
     # ------------------------------------------------------------------
     # emptiness / non-empty guards
@@ -546,11 +483,6 @@ class TestsFlextCoreScalarAndCollectionGuards:
     # instance_of / in_ / type_name
     # ------------------------------------------------------------------
     @staticmethod
-    def test_instance_of_matches_concrete_type() -> None:
-        tm.that(u.instance_of(5, int) is True, truth=True)
-        tm.that(u.instance_of("x", int) is False, truth=True)
-
-    @staticmethod
     @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "container", "expected"),
         [
@@ -560,6 +492,7 @@ class TestsFlextCoreScalarAndCollectionGuards:
             (2, (1, 2), True),
             (1, {1, 2}, True),
             (1, "not-a-real-container", False),
+            ([1], {1, 2}, False),
         ],
     )
     def test_in_membership_only_for_true_containers(
@@ -571,14 +504,16 @@ class TestsFlextCoreScalarAndCollectionGuards:
         tm.that(u.in_(value, container) is expected, truth=True)
 
     @staticmethod
-    def test_in_returns_false_for_unhashable_value() -> None:
-        # A list is unhashable; membership in a set raises TypeError internally,
-        # which the guard must swallow into a plain False.
-        tm.that(u.in_([1], {1, 2}) is False, truth=True)
-
-    @staticmethod
-    def test_type_name_returns_runtime_qualname() -> None:
-        tm.that(u.type_name("x") == "str", truth=True)
-        tm.that(u.type_name(1) == "int", truth=True)
-        tm.that(u.type_name([1]) == c.Action.LIST, truth=True)
-        tm.that(u.type_name(None) == "NoneType", truth=True)
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        ("value", "name"),
+        [
+            ("x", "str"),
+            (1, "int"),
+            (5, "int"),
+            ([1], c.Action.LIST),
+            (None, "NoneType"),
+        ],
+    )
+    def test_runtime_type_and_name(value: t.JsonValue, name: str) -> None:
+        tm.that(u.type_name(value), eq=name)
+        tm.that(u.instance_of(value, int), eq=name == "int")

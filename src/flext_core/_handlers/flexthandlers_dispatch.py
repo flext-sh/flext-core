@@ -14,14 +14,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from flext_core import c, m
-from flext_core._handlers import FlextHandlersSettings
+from flext_core._handlers import FlextHandlersCqrsBase
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 
 class FlextHandlersDispatch[MessageT_contra, ResultT](
-    FlextHandlersSettings[MessageT_contra, ResultT],
+    FlextHandlersCqrsBase[MessageT_contra, ResultT],
 ):
     @staticmethod
     def handler[
