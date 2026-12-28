@@ -16,6 +16,7 @@ from flext_core._protocols import (
     FlextProtocolsCqrs,
     FlextProtocolsDomainEvent,
     FlextProtocolsEntity,
+    FlextProtocolsEntry,
     FlextProtocolsErrors,
     FlextProtocolsExceptionParams,
     FlextProtocolsFlextContext,
@@ -56,6 +57,7 @@ class FlextProtocols(
     FlextProtocolsResult,
     FlextProtocolsService,
     FlextProtocolsSettings,
+    FlextProtocolsEntry,
 ):
     """Runtime-checkable structural typing protocols for FLEXT framework.
 

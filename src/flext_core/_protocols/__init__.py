@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from flext_core._protocols.cqrs import FlextProtocolsCqrs
     from flext_core._protocols.domain_event import FlextProtocolsDomainEvent
     from flext_core._protocols.entity import FlextProtocolsEntity
+    from flext_core._protocols.entry import FlextProtocolsEntry
     from flext_core._protocols.errors import FlextProtocolsErrors
     from flext_core._protocols.exception_params import FlextProtocolsExceptionParams
     from flext_core._protocols.flext_context import FlextProtocolsFlextContext
@@ -45,6 +46,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextProtocolsCqrs": ".cqrs",
     "FlextProtocolsDomainEvent": ".domain_event",
     "FlextProtocolsEntity": ".entity",
+    "FlextProtocolsEntry": ".entry",
     "FlextProtocolsErrors": ".errors",
     "FlextProtocolsExceptionParams": ".exception_params",
     "FlextProtocolsFlextContext": ".flext_context",
@@ -69,6 +71,7 @@ __all__ = (
     "FlextProtocolsCqrs",
     "FlextProtocolsDomainEvent",
     "FlextProtocolsEntity",
+    "FlextProtocolsEntry",
     "FlextProtocolsErrors",
     "FlextProtocolsExceptionParams",
     "FlextProtocolsFlextContext",
