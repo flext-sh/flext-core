@@ -106,7 +106,7 @@ dev = [
   "types-pyyaml>=6.0.12.20260815",
   "types-requests>=2.33.0.20260712",
   "types-openpyxl>=3.1.5.20260827",
-  "ruff>=0.16.5",
+  "ruff>=0.17.7",
   "rumdl>=0.2.62",
   "vulture>=2.16",
   "yamlfix>=1.19.1",
@@ -453,8 +453,8 @@ quote-style = "double"
 skip-magic-trailing-comma = false
 
 [tool.ruff.lint]
-extend-safe-fixes = ["relative-imports", "camelcase-imported-as-lowercase"]
-extend-select = ["missing-blank-line-after-last-section"]
+extend-safe-fixes = ["relative-imports", "camel-case-imported-as-lowercase"]
+extend-select = ["missing-blank-line-after-last-docstring-section"]
 ignore = [
   "TC",
   "missing-trailing-comma",
@@ -466,7 +466,7 @@ unfixable = [
   "multi-value-repeated-key-literal",
   "multi-value-repeated-key-variable",
   "non-pep695-type-alias",
-  "p-print",
+  "pprint",
   "print",
   "pytest-duplicate-parametrize-test-cases",
 ]
@@ -501,8 +501,8 @@ known-first-party = ["examples", "flext_core", "scripts", "tests"]
 split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
-"**/_protocols/**" = ["invalid-function-name", "too-many-public-methods"]
-"**/_protocols/pydantic.py" = ["too-many-arguments"]
+"**/_protocols/**" = ["non-lowercase-function-name", "too-many-public-methods"]
+"**/_protocols/pydantic.py" = ["too-many-parameters"]
 "scripts/**/*.py" = [
   "commented-out-code",
   "invalid-module-name",
@@ -511,6 +511,7 @@ split-on-trailing-comma = false
 "tests/**/*.py" = ["assert"]
 "src/flext_core/_utilities/guards.py" = ["import-outside-top-level"]
 "src/flext_core/_utilities/logging.py" = ["import-outside-top-level"]
+"src/flext_core/_utilities/settings.py" = ["import-outside-top-level"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

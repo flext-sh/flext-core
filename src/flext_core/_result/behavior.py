@@ -22,11 +22,9 @@ from flext_core._constants import FlextConstantsErrors
 from flext_core._result import FlextResultBase
 
 if TYPE_CHECKING:
-    from typing import NoReturn, Self
-
-
-if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import TracebackType
+    from typing import NoReturn, Self
 
 
 class FlextResultBehavior[T](FlextResultBase[T]):
@@ -111,9 +109,42 @@ class FlextResultBehavior[T](FlextResultBase[T]):
             T | D: The success payload if successful, otherwise ``default``.
 
         """
+        return FlextResultBehavior.unwrap_or(self, default)
+
+    def unwrap(self) -> T:
+        """Extract the success payload, raising a causal exception on failure.
+
+        Returns:
+            T: The underlying success payload.
+
+        """
+        return self.value
+
+    def unwrap_or[DefaultT](self, default: DefaultT) -> T | DefaultT:
+        """Return payload on success, otherwise return the provided default fallback.
+
+        Args:
+            default: The fallback value to return if this result is a failure.
+
+        Returns:
+            T | DefaultT: The success payload or ``default``.
+
+        """
+        return self._payload if self.success else default
+
+    def unwrap_or_else[DefaultT](self, func: Callable[[], DefaultT]) -> T | DefaultT:
+        """Return payload on success, otherwise invoke ``func()`` for a fallback.
+
+        Args:
+            func: A zero-argument callable invoked lazily on failure to compute value.
+
+        Returns:
+            T | DefaultT: The success payload or the result of ``func()``.
+
+        """
         if self.success:
             return self._payload
-        return default
+        return func()
 
     def __bool__(self) -> bool:
         """Evaluate truthiness based on whether the operation succeeded.

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, overload
 
 from pydantic import TypeAdapter
 
-from flext_core import FlextSettings, c, e, m, p, r, t
+from flext_core import c, e, m, p, r, t
 from flext_core._models import FlextModelsPydantic
 from flext_core._utilities import FlextUtilitiesArgs, FlextUtilitiesTypingAdapterJson
 
@@ -54,17 +54,6 @@ class FlextUtilitiesModel:
             model.model_dump(mode="json", **opts_dict),
         )
         return dumped
-
-    @staticmethod
-    def settings_base() -> p.SettingsType:
-        """Return the canonical ``FlextSettings`` class (layer zero, static).
-
-        Returns:
-            The resulting ``p.SettingsType``.
-
-        """
-        settings_cls: p.SettingsType = FlextSettings
-        return settings_cls
 
     @overload
     @staticmethod
