@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Never, override
 
-from flext_core._result import FlextResultUnwrap
+from flext_core._result import FlextResultComposition
 
 if TYPE_CHECKING:
     from flext_core import p, t
 
 
-class FlextResult[T](FlextResultUnwrap[T]):
+class FlextResult[T](FlextResultComposition[T]):
     """Carry a typed success value or a failure with its original cause."""
 
     @override
