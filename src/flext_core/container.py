@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, cast, overload, override
 
 from typing_extensions import TypeForm
 
-from flext_core import FlextContext, FlextDispatcher, FlextSettings, c, e, m, p, r, t, u
+from flext_core import FlextContext, FlextDispatcher, c, e, m, p, r, t, u
 from flext_core._container import FlextContainerTestingOps
 
 if TYPE_CHECKING:
@@ -41,8 +41,6 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
     ``scope`` inherit the public registrations and bind their own core
     services to their own settings and context.
     """
-
-    _settings_type: ClassVar[p.SettingsType] = FlextSettings
 
     _context_type: ClassVar[p.ContextType] = FlextContext
 
@@ -357,7 +355,7 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
         self._config = (
             spec.settings
             if spec.settings is not None
-            else self._settings_type.fetch_global()
+            else u.settings_base().fetch_global()
         )
         self._context = (
             spec.context if spec.context is not None else self._context_type.create()
@@ -667,7 +665,7 @@ class FlextContainer(FlextContainerTestingOps, p.Container):
     def clear(self) -> None:
         """Clear every registration and re-register the core services."""
         self._registrations.clear()
-        self._config = self._settings_type.fetch_global()
+        self._config = u.settings_base().fetch_global()
         self.register_core_services()
 
     @override

@@ -235,18 +235,31 @@ class TestsFlextCoreLazyExports:
 
     @staticmethod
     @FlextInfraTestRunner.nodes.mark.slow
-    def test_model_facade_imports_no_runtime_it_does_not_own() -> None:
-        """Model declarations load no web, settings-source or event-loop runtime."""
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        "letter", ("d", "h", "m", "s", "x", "u")
+    )
+    def test_runtime_facades_defer_settings_and_stay_under_import_budget(
+        letter: str,
+    ) -> None:
+        """Opening a facade stays within the Core budget and defers settings."""
+        model_check = (
+            "assert m.StrictModel\n"
+            "assert not {'asyncio', 'dotenv', 'fastapi'} & sys.modules.keys()\n"
+            if letter == "m"
+            else ""
+        )
         script = (
             "import sys\n"
-            "from flext_core import m\n"
-            "print(bool(m.StrictModel))\n"
-            "foreign = {'asyncio', 'dotenv', 'fastapi', 'pydantic_settings'}\n"
-            "for name in sorted(foreign & sys.modules.keys()):\n"
-            "    print(name)\n"
+            f"from flext_core import {letter}\n"
+            f"{model_check}"
+            "core_modules = sum(name == 'flext_core' or "
+            "name.startswith('flext_core.') for name in sys.modules)\n"
+            "print(core_modules < 200, 'pydantic_settings' in sys.modules)\n"
         )
-
-        tm.that(TestsFlextCoreLazyExports._probe(Path.cwd(), "-c", script), eq="True\n")
+        tm.that(
+            TestsFlextCoreLazyExports._probe(Path.cwd(), "-c", script),
+            eq="True False\n",
+        )
 
     @staticmethod
     @FlextInfraTestRunner.nodes.mark.parametrize(

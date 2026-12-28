@@ -9,7 +9,6 @@ from __future__ import annotations
 from flext_core._models._context import (
     FlextModelsContextData,
     FlextModelsContextExport,
-    FlextModelsContextMetadata,
     FlextModelsContextScope,
     FlextModelsContextTokens,
 )
@@ -18,7 +17,6 @@ from flext_core._models._context import (
 class FlextModelsContext(
     FlextModelsContextData,
     FlextModelsContextExport,
-    FlextModelsContextMetadata,
     FlextModelsContextScope,
     FlextModelsContextTokens,
 ):

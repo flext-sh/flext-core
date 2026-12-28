@@ -14,7 +14,6 @@ from flext_core.lazy import install_lazy_exports
 if TYPE_CHECKING:
     from flext_core._models._context.data import FlextModelsContextData
     from flext_core._models._context.export import FlextModelsContextExport
-    from flext_core._models._context.metadata import FlextModelsContextMetadata
     from flext_core._models._context.scope import FlextModelsContextScope
     from flext_core._models._context.tokens import FlextModelsContextTokens
 
@@ -22,14 +21,12 @@ if TYPE_CHECKING:
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextModelsContextData": ".data",
     "FlextModelsContextExport": ".export",
-    "FlextModelsContextMetadata": ".metadata",
     "FlextModelsContextScope": ".scope",
     "FlextModelsContextTokens": ".tokens",
 }
 __all__ = (
     "FlextModelsContextData",
     "FlextModelsContextExport",
-    "FlextModelsContextMetadata",
     "FlextModelsContextScope",
     "FlextModelsContextTokens",
 )
