@@ -451,8 +451,8 @@ quote-style = "double"
 skip-magic-trailing-comma = false
 
 [tool.ruff.lint]
-extend-safe-fixes = ["relative-imports", "camelcase-imported-as-lowercase"]
-extend-select = ["missing-blank-line-after-last-section"]
+extend-safe-fixes = ["relative-imports", "camel-case-imported-as-lowercase"]
+extend-select = ["missing-blank-line-after-last-docstring-section"]
 ignore = [
   "TC",
   "missing-trailing-comma",
@@ -464,7 +464,7 @@ unfixable = [
   "multi-value-repeated-key-literal",
   "multi-value-repeated-key-variable",
   "non-pep695-type-alias",
-  "p-print",
+  "pprint",
   "print",
   "pytest-duplicate-parametrize-test-cases",
 ]
@@ -497,8 +497,8 @@ known-first-party = ["examples", "flext_core", "scripts", "tests"]
 split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
-"**/_protocols/**" = ["invalid-function-name", "too-many-public-methods"]
-"**/_protocols/pydantic.py" = ["too-many-arguments"]
+"**/_protocols/**" = ["non-lowercase-function-name", "too-many-public-methods"]
+"**/_protocols/pydantic.py" = ["too-many-parameters"]
 "scripts/**/*.py" = [
   "commented-out-code",
   "invalid-module-name",
