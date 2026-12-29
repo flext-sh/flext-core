@@ -210,7 +210,7 @@ class FlextModelsEntry:
 
         Readers are named after the schema syntax and return concrete types:
         ``text(key)``, ``texts(key)``, ``number(key)``, ``flag(key)``,
-        ``mapping(key)`` and ``entries(key)``.
+        ``mapping(key)``, ``payload(key)`` and ``entries(key)``.
         """
 
         model_config: ClassVar[t.ConfigDict] = FlextModelsPydantic.ConfigDict(

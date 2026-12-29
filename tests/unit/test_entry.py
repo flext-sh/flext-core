@@ -725,6 +725,37 @@ class TestsFlextCoreEntry:
         )
 
     @staticmethod
+    def test_json_syntax_refuses_non_text_object_key() -> None:
+        """A JSON object with a non-text key names kind, id and attribute."""
+        document = {
+            "kinds": {"widget": {"settings": {"syntax": "json"}}},
+            "widgets": [{"id": "alpha", "settings": {1: "x"}}],
+        }
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+            m.EntryCatalog.from_document(document)  # type: ignore[arg-type]
+        tm.that(
+            str(raised.value),
+            eq=(
+                "widget 'alpha': attribute 'settings' expects a JSON object "
+                "with text keys; got 1"
+            ),
+        )
+
+    @staticmethod
+    def test_json_syntax_refuses_non_json_value() -> None:
+        """A non-JSON value names kind, id and attribute."""
+        document = {
+            "kinds": {"widget": {"settings": {"syntax": "json"}}},
+            "widgets": [{"id": "alpha", "settings": b"bytes"}],
+        }
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+            m.EntryCatalog.from_document(document)  # type: ignore[arg-type]
+        tm.that(
+            str(raised.value),
+            eq="widget 'alpha': attribute 'settings' expects a JSON value; got bytes",
+        )
+
+    @staticmethod
     def test_unknown_document_shape_fails() -> None:
         """A non-mapping document or missing kinds fails loud."""
         with FlextInfraTestRunner.nodes.raises(TypeError) as not_mapping:
