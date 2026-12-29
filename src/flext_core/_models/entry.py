@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import ItemsView, KeysView, Mapping, ValuesView
-from typing import Literal, Self
+from typing import ClassVar, Literal, Self
 
 from pydantic import ValidationError
 
@@ -64,6 +64,10 @@ class FlextModelsEntry:
 
     class AttributeRule(FlextModelsBase.FrozenModel):
         """Declaration of one attribute of one kind (ADR-043 Decision 3)."""
+
+        model_config: ClassVar[t.ConfigDict] = FlextModelsPydantic.ConfigDict(
+            str_strip_whitespace=False,
+        )
 
         syntax: Literal["text", "number", "flag", "map", "entry"] = (
             FlextModelsPydantic.Field(
@@ -168,6 +172,10 @@ class FlextModelsEntry:
         ``text(key)``, ``texts(key)``, ``number(key)``, ``flag(key)``,
         ``mapping(key)`` and ``entries(key)``.
         """
+
+        model_config: ClassVar[t.ConfigDict] = FlextModelsPydantic.ConfigDict(
+            str_strip_whitespace=False,
+        )
 
         id: str = FlextModelsPydantic.Field(
             min_length=1,

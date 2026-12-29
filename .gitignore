@@ -118,7 +118,6 @@ config/build-constraints.txt
 **/.eggs/
 
 # Skill validation temporary reports
-baseline.json
 report.json
 fix-report.json
 *.rej
