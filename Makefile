@@ -306,12 +306,12 @@ printf '%s\n' "$${project_root}")
 ifneq ($(.SHELLSTATUS),0)
 $(error Cannot resolve the physical bootstrap scope for $(MAKEFILE_ROOT))
 endif
-# Setup, its _setup_provision rerun and upg provision the toolchain the native
-# workspace reader needs, so they elect the bootstrap scope without that reader.
+# Setup (rerun as _setup_provision under the acquired toolchain) and upg provision
+# the native workspace reader. Gitlink preparation precedes a usable lock too.
 # When attached to a workspace (BOOTSTRAP_ROOT != PROJECT_ROOT), all verbs use
 # the workspace root so they share the workspace's .venv. Standalone checkouts
 # use the native uv workspace reader for non-setup/upg/help verbs.
-override BOOTSTRAP_VERBS := setup _setup_locked _setup_provision upg _upg_locked
+override BOOTSTRAP_VERBS := setup _setup_locked _setup_provision upg _upg_locked _builtin_setup_submodules
 
 ifneq ($(strip $(VERB_CONTRACT) $(filter $(BOOTSTRAP_VERBS),$(MAKECMDGOALS))),)
 override REPOSITORY_ROOT := $(BOOTSTRAP_ROOT)

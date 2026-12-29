@@ -581,6 +581,18 @@ class TestsFlextCoreEntry:
         tm.that(alpha.has_attribute("url"), eq=False)
 
     @staticmethod
+    def test_entry_text_preserves_leading_and_trailing_whitespace() -> None:
+        """Entry values are data and are never stripped."""
+        catalog = m.EntryCatalog.from_document({
+            "kinds": {"credential": {"prefix": {}}},
+            "credentials": [{"id": "API_TOKEN", "prefix": "Bearer "}],
+        })
+        tm.that(
+            catalog.entry("credential", "API_TOKEN").text("prefix"),
+            eq="Bearer ",
+        )
+
+    @staticmethod
     def test_unknown_document_shape_fails() -> None:
         """A non-mapping document or missing kinds fails loud."""
         with FlextInfraTestRunner.nodes.raises(TypeError) as not_mapping:

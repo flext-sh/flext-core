@@ -173,7 +173,7 @@ url_api = "https://api.github.com/repos/kucherenko/jscpd/releases/assets/8969202
 provenance = "github-attestations"
 
 [[tools."github:microsoft/waza"]]
-version = "0.42.5"
+version = "0.42.8"
 backend = "github:microsoft/waza"
 specifiers = ["latest"]
 
@@ -181,56 +181,56 @@ specifiers = ["latest"]
 version_prefix = "v"
 
 [tools."github:microsoft/waza"."platforms.linux-x64"]
-checksum = "sha256:4679cef81e832848d4a7150cb789d293a9270f8d08135805b265ba0632a3d716"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.5/waza-linux-amd64"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/865784935"
+checksum = "sha256:73cb694a9142ff81e656924392caa59b7a05a0a5b717fc37809470fbbb690a33"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.8/waza-linux-amd64"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/901877621"
 provenance = "github-attestations"
 
 [tools."github:microsoft/waza"."platforms.linux-x64-musl"]
-checksum = "sha256:4679cef81e832848d4a7150cb789d293a9270f8d08135805b265ba0632a3d716"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.5/waza-linux-amd64"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/865784935"
+checksum = "sha256:73cb694a9142ff81e656924392caa59b7a05a0a5b717fc37809470fbbb690a33"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.8/waza-linux-amd64"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/901877621"
 provenance = "github-attestations"
 
 [tools."github:microsoft/waza"."platforms.macos-arm64"]
-checksum = "sha256:05e304ebcb5d345c4734f806ab0b6aac23103df334d410ca38140abd6703d401"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.5/waza-darwin-arm64"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/865784741"
+checksum = "sha256:9227b14bb6a3823bcef0b84f3ec8c9415dd815c36615ade3c132e1ecc7c0da57"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.8/waza-darwin-arm64"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/901877533"
 provenance = "github-attestations"
 
 [tools."github:microsoft/waza"."platforms.windows-x64"]
-checksum = "sha256:612c6894cf542447a414fb4585ee6c3565168d6cc96ea077954868ff5f08934a"
-url = "https://github.com/microsoft/waza/releases/download/v0.42.5/waza-windows-amd64.exe"
-url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/865785430"
+checksum = "sha256:95d374338737f3cf0e196a83ad74347522904d012c4d9ecc41cd0772a725f7f3"
+url = "https://github.com/microsoft/waza/releases/download/v0.42.8/waza-windows-amd64.exe"
+url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/901878012"
 provenance = "github-attestations"
 
 [[tools."github:qltysh/qlty"]]
-version = "0.681.0"
+version = "0.682.1"
 backend = "github:qltysh/qlty"
 specifiers = ["latest"]
 
 [tools."github:qltysh/qlty"."platforms.linux-x64"]
-checksum = "sha256:dbd80e214451c35273008220d2de7d4bc9f52422e19cb622895308d66b8f0f67"
-url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-x86_64-unknown-linux-gnu.tar.xz"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492762"
+checksum = "sha256:d4197573e10b85c9b470f06fa090cb20a23a90a420eecbc02a6860461ece72bd"
+url = "https://github.com/qltysh/qlty/releases/download/v0.682.1/qlty-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/902350965"
 provenance = "github-attestations"
 
 [tools."github:qltysh/qlty"."platforms.linux-x64-musl"]
-checksum = "sha256:1735c57274a298f0aaf7b0fe6be7d6692a7973e19ae1eb0994881ab188b659fb"
-url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-x86_64-unknown-linux-musl.tar.xz"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492768"
+checksum = "sha256:f4ba9045e6f2feba6a98dca3641e661b0604f2534a6f803309597f56d1ca9931"
+url = "https://github.com/qltysh/qlty/releases/download/v0.682.1/qlty-x86_64-unknown-linux-musl.tar.xz"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/902350970"
 provenance = "github-attestations"
 
 [tools."github:qltysh/qlty"."platforms.macos-arm64"]
-checksum = "sha256:11e47f15eaf1b4e0c569da61099457bb8e08d06a4cc52a2cf8f0b4381e861946"
-url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-aarch64-apple-darwin.tar.xz"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492627"
+checksum = "sha256:092aaf1b92d03258f503602cae4f455877903e3461ce81525242b7b11d3e170a"
+url = "https://github.com/qltysh/qlty/releases/download/v0.682.1/qlty-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/902350819"
 provenance = "github-attestations"
 
 [tools."github:qltysh/qlty"."platforms.windows-x64"]
-checksum = "sha256:2725123cd0110283443b842b6d550aae277052503f6b6d10fa6f03b992d46fcb"
-url = "https://github.com/qltysh/qlty/releases/download/v0.681.0/qlty-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/880492723"
+checksum = "sha256:f19b47ba641510b93c579e70c7a840bcd460676d8eba29051d33f5b57b550196"
+url = "https://github.com/qltysh/qlty/releases/download/v0.682.1/qlty-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/qltysh/qlty/releases/assets/902350920"
 provenance = "github-attestations"
 
 [[tools."github:rtk-ai/rtk"]]
@@ -341,30 +341,30 @@ url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-x
 url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257323062"
 
 [[tools.uv]]
-version = "0.13.17"
+version = "0.14.0"
 backend = "aqua:astral-sh/uv"
 specifiers = ["latest"]
 
 [tools.uv."platforms.linux-x64"]
-checksum = "sha256:aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/892583713"
+checksum = "sha256:5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258101"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-x64-musl"]
-checksum = "sha256:fc144c577172cbfa374cba6d7c5495007e9d176cc8eea57b028797e8cce817d5"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/892583730"
+checksum = "sha256:faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258131"
 provenance = "github-attestations"
 
 [tools.uv."platforms.macos-arm64"]
-checksum = "sha256:12d7e5283a4107716389940d8b7b9eff3e5e8152edf3cf51b26d3a7b6736b4ab"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/892583241"
+checksum = "sha256:9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257654"
 provenance = "github-attestations"
 
 [tools.uv."platforms.windows-x64"]
-checksum = "sha256:36f0b1614657755db8782842a627bc56f293a6275cfc5d14fa2d62b215646a55"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/892583674"
+checksum = "sha256:4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258082"
 provenance = "github-attestations"
