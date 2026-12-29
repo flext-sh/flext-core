@@ -593,6 +593,95 @@ class TestsFlextCoreEntry:
         )
 
     @staticmethod
+    def test_json_syntax_reads_structured_values() -> None:
+        """A json attribute keeps nested objects, lists and scalar types."""
+        document: t.JsonMapping = {
+            "kinds": {
+                "widget": {
+                    "settings": {
+                        "syntax": "json",
+                        "default": {
+                            "retries": 3,
+                            "nested": {"enabled": True},
+                            "labels": ["a", " b "],
+                            "empty": None,
+                        },
+                    },
+                }
+            },
+            "widgets": [
+                {
+                    "id": "alpha",
+                    "settings": {
+                        "retries": 2,
+                        "ratio": 1.5,
+                        "nested": {"enabled": False, "name": "x"},
+                        "labels": ["one", " two "],
+                        "empty": None,
+                    },
+                },
+                {"id": "beta"},
+            ],
+        }
+        catalog = m.EntryCatalog.from_document(document)
+        alpha = catalog.entry("widget", "alpha")
+        tm.that(
+            alpha.payload("settings"),
+            eq={
+                "retries": 2,
+                "ratio": 1.5,
+                "nested": {"enabled": False, "name": "x"},
+                "labels": ["one", " two "],
+                "empty": None,
+            },
+        )
+        tm.that(
+            catalog.entry("widget", "beta").payload("settings"),
+            eq={
+                "retries": 3,
+                "nested": {"enabled": True},
+                "labels": ["a", " b "],
+                "empty": None,
+            },
+        )
+
+    @staticmethod
+    def test_payload_reader_refuses_another_syntax() -> None:
+        """Reading a text attribute with payload() names the declared syntax."""
+        catalog = m.EntryCatalog.from_document(_widget_document())
+        alpha = catalog.entry("widget", "alpha")
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+            alpha.payload("name")
+        tm.that(
+            str(raised.value),
+            eq=(
+                "widget 'alpha': attribute 'name' is declared as text; "
+                "payload() expects json"
+            ),
+        )
+
+    @staticmethod
+    def test_json_syntax_refuses_non_text_many() -> None:
+        """A json attribute cannot declare many: JSON carries its own lists."""
+        document: t.JsonMapping = {
+            "kinds": {
+                "widget": {
+                    "settings": {"syntax": "json", "many": True},
+                }
+            },
+            "widgets": [{"id": "alpha"}],
+        }
+        with FlextInfraTestRunner.nodes.raises(ValueError) as raised:
+            m.EntryCatalog.from_document(document)
+        tm.that(
+            str(raised.value),
+            eq=(
+                "kind 'widget': attribute 'settings' uses 'many' with syntax "
+                "'json'; 'many' requires 'text'"
+            ),
+        )
+
+    @staticmethod
     def test_unknown_document_shape_fails() -> None:
         """A non-mapping document or missing kinds fails loud."""
         with FlextInfraTestRunner.nodes.raises(TypeError) as not_mapping:
