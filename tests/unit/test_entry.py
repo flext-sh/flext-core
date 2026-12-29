@@ -593,6 +593,49 @@ class TestsFlextCoreEntry:
         )
 
     @staticmethod
+    def test_catalog_dump_revalidates_with_readers_intact() -> None:
+        """A dumped catalog revalidates into a usable catalog (flext-yywyr).
+
+        ``Entry`` excludes its rules from the dump; the revalidated catalog
+        must reattach each entry's kind schema, or every reader fails.
+        """
+        catalog = m.EntryCatalog.from_document({
+            "kinds": {"credential": {"prefix": {}}},
+            "credentials": [{"id": "API_TOKEN", "prefix": "Bearer "}],
+        })
+        dumped = catalog.model_dump(mode="python")
+        rebuilt = m.EntryCatalog.model_validate(dumped)
+        tm.that(
+            rebuilt.entry("credential", "API_TOKEN").text("prefix"),
+            eq="Bearer ",
+        )
+        tm.that(rebuilt, eq=catalog)
+
+    @staticmethod
+    def test_nested_entries_revalidate_with_readers_intact() -> None:
+        """Nested entries of an ``entry`` attribute keep their kind rules."""
+        catalog = m.EntryCatalog.from_document({
+            "kinds": {
+                "widget": {"credentials": {"syntax": "entry", "kind": "credential"}},
+                "credential": {"prefix": {}},
+            },
+            "widgets": [
+                {
+                    "id": "alpha",
+                    "credentials": {"c1": {"prefix": "Bearer "}},
+                },
+            ],
+        })
+        dumped = catalog.model_dump(mode="python")
+        rebuilt = m.EntryCatalog.model_validate(dumped)
+        widget = rebuilt.entry("widget", "alpha")
+        tm.that(
+            widget.entries("credentials")[0].text("prefix"),
+            eq="Bearer ",
+        )
+        tm.that(rebuilt, eq=catalog)
+
+    @staticmethod
     def test_unknown_document_shape_fails() -> None:
         """A non-mapping document or missing kinds fails loud."""
         with FlextInfraTestRunner.nodes.raises(TypeError) as not_mapping:

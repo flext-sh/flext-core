@@ -39,6 +39,46 @@ _KIND_NAME = re.compile(r"^[a-z][a-z0-9-]*$")
 _ATTRIBUTE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
+def _reattach_rules(
+    entry: FlextModelsEntry.Entry,
+    kinds: Mapping[str, Mapping[str, FlextModelsEntry.AttributeRule]],
+) -> FlextModelsEntry.Entry:
+    """Return ``entry`` with its empty rules replaced from ``kinds``.
+
+    Nested entries live inside ``entry`` attributes of the ``entry`` syntax
+    and lose their rules to the same dump exclusion; the declared kind of
+    every nested entry names its schema in ``kinds``.
+
+    Returns:
+        The entry with its own and every nested entry's rules restored.
+
+    """
+    rules = dict(kinds.get(entry.kind, {}))
+    attributes: dict[str, t.EntryAttributeValue[FlextModelsEntry.Entry]] = {}
+    nested_changed = False
+    for key, value in entry.attributes.items():
+        if (
+            isinstance(value, tuple)
+            and value
+            and isinstance(value[0], FlextModelsEntry.Entry)
+        ):
+            rebuilt: tuple[FlextModelsEntry.Entry, ...] = tuple(
+                _reattach_rules(item, kinds)
+                for item in value
+                if isinstance(item, FlextModelsEntry.Entry)
+            )
+            nested_changed = nested_changed or rebuilt != value
+            attributes[key] = rebuilt
+        else:
+            attributes[key] = value
+    update: dict[str, object] = {}
+    if not entry.rules:
+        update["rules"] = rules
+    if nested_changed:
+        update["attributes"] = attributes
+    return entry.model_copy(update=update) if update else entry
+
+
 def _describe(value: object) -> str:
     """Describe one input value for a schema refusal message.
 
@@ -461,6 +501,36 @@ class FlextModelsEntry:
                 description="Validated entries grouped by kind.",
             )
         )
+
+        @FlextModelsPydantic.model_validator(mode="after")
+        def _rules_of_kind(self) -> Self:
+            """Reattach the kind schema to entries rebuilt from a dump.
+
+            ``Entry`` excludes its rules from the dump, so a catalog dump
+            revalidated through ``model_validate`` carries entries with no
+            rules and every reader would raise ``KeyError``. Rules belong to
+            the kind, so the declared schema of the entry's kind wins; nested
+            entries of ``syntax: entry`` attributes lose them the same way.
+
+            Returns:
+                The catalog whose entries carry their kind's declared rules.
+
+            """
+            if not self.entries_by_kind:
+                return self
+            entries: dict[str, tuple[FlextModelsEntry.Entry, ...]] = {}
+            changed = False
+            for kind, items in self.entries_by_kind.items():
+                rebuilt = tuple(_reattach_rules(item, self.kinds) for item in items)
+                if rebuilt != items:
+                    changed = True
+                entries[kind] = rebuilt
+            if not changed:
+                return self
+            return self.__class__(
+                kinds=dict(self.kinds),
+                entries_by_kind=entries,
+            )
 
         @classmethod
         def from_document(cls, document: Mapping[str, t.JsonValue]) -> Self:
