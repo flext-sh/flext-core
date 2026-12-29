@@ -22,63 +22,16 @@ class FlextConstantsBase:
     ZERO: ClassVar[int] = 0
     REGISTRY_KEY_SEPARATOR: ClassVar[str] = "::"
 
-    # Published for the module-scope consolidation consumers (fleet-wide,
-    # 2026-10-03): the regenerated cli/context surfaces reference this tuple
-    # through the constants namespace for isinstance and type-annotation use.
-    PRIMITIVES_TYPES: ClassVar[tuple[type[str], type[int], type[float], type[bool]]] = (
-        str,
-        int,
-        float,
-        bool,
-    )
-
-    # Runtime type-guard tuples: every consumer reaches them through the
-    # constants namespace (``c.*``); the typings family never redeclares them.
-    NUMERIC_TYPES: ClassVar[tuple[type[int], type[float]]] = (int, float)
-    # Bare ClassVar infers the value type, as Final did: an explicit
-    # tuple[type, ...] erases the generic members and isinstance(value,
-    # c.SEQUENCE_PAIR_TYPES) stops narrowing.
+    # Inferred tuple members preserve isinstance narrowing for consumers of c.
+    NUMERIC_TYPES: ClassVar = (int, float)
+    PRIMITIVES_TYPES: ClassVar = (str, *NUMERIC_TYPES, bool)
     SEQUENCE_PAIR_TYPES: ClassVar = (list, tuple)
-    STR_BYTES_TYPES: ClassVar[tuple[type[str], type[bytes]]] = (str, bytes)
-    STR_BINARY_TYPES: ClassVar[tuple[type[str], type[bytes], type[bytearray]]] = (
-        str,
-        bytes,
-        bytearray,
-    )
-    SCALAR_TYPES: ClassVar[
-        tuple[type[str], type[int], type[float], type[bool], type[datetime]]
-    ] = (str, int, float, bool, datetime)
-    # Runtime form of the native leaves of ``t.JsonPayload``; ``Path`` joins them
-    # as container content only.
-    PAYLOAD_LEAF_TYPES: ClassVar[
-        tuple[
-            type[str],
-            type[int],
-            type[float],
-            type[bool],
-            type[datetime],
-            type[date],
-            type[Decimal],
-        ]
-    ] = (*SCALAR_TYPES, date, Decimal)
-    CONTAINER_TYPES: ClassVar[
-        tuple[
-            type[str],
-            type[int],
-            type[float],
-            type[bool],
-            type[datetime],
-            type[date],
-            type[Decimal],
-            type[Path],
-        ]
-    ] = (*PAYLOAD_LEAF_TYPES, Path)
-    CONTAINER_AND_COLLECTION_TYPES: ClassVar = (
-        *CONTAINER_TYPES,
-        list,
-        dict,
-        tuple,
-    )
+    STR_BYTES_TYPES: ClassVar = (str, bytes)
+    STR_BINARY_TYPES: ClassVar = (*STR_BYTES_TYPES, bytearray)
+    SCALAR_TYPES: ClassVar = (*PRIMITIVES_TYPES, datetime)
+    PAYLOAD_LEAF_TYPES: ClassVar = (*SCALAR_TYPES, date, Decimal)
+    CONTAINER_TYPES: ClassVar = (*PAYLOAD_LEAF_TYPES, Path)
+    CONTAINER_AND_COLLECTION_TYPES: ClassVar = (*CONTAINER_TYPES, list, dict, tuple)
 
     PERCENTAGE_MULTIPLIER: ClassVar[int] = 100
     MILLISECONDS_MULTIPLIER: ClassVar[int] = 1000
@@ -109,7 +62,7 @@ class FlextConstantsBase:
 
     DEFAULT_BACKOFF_MULTIPLIER: ClassVar[float] = 2.0
     DEFAULT_SIZE: ClassVar[int] = 1000
-    MS_PER_SECOND: ClassVar[int] = 1000
+    MS_PER_SECOND: ClassVar[int] = MILLISECONDS_MULTIPLIER
     MAX_ITEMS: ClassVar[int] = 10000
     DEFAULT_EMPTY_STRING: ClassVar[str] = ""
     DEFAULT_METADATA_SCHEMA_VERSION: ClassVar[str] = "1.0.0"

@@ -17,7 +17,7 @@ from __future__ import annotations
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Annotated, ClassVar
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, t, tm, u
 
@@ -96,7 +96,7 @@ class TestsFlextCoreEnumUtilities:
         ),
     ]
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "scenario", PARSE, ids=lambda s: s.name
     )
     def test_parse_returns_expected_outcome(self, scenario: ParseScenario) -> None:

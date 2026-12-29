@@ -16,16 +16,12 @@ import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
-from zoneinfo import ZoneInfo
 
-import flext_core
-from flext_core import c, t
+from flext_core import c, m, p, t
+from flext_core._utilities import FlextUtilitiesSettings
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from datetime import tzinfo
-
-    from flext_core import p
 
 
 class FlextUtilitiesGenerators:
@@ -142,7 +138,7 @@ class FlextUtilitiesGenerators:
             The resulting ``str``.
 
         """
-        resolved_options = options or flext_core.m.GenerateOptions()
+        resolved_options = options or m.GenerateOptions()
         _prefix_resolved, actual_prefix = FlextUtilitiesGenerators._determine_prefix(
             kind,
             resolved_options.prefix,
@@ -241,28 +237,6 @@ class FlextUtilitiesGenerators:
         return datetime.now(UTC).replace(microsecond=0).isoformat()
 
     @staticmethod
-    def _resolve_timezone(name: str) -> tzinfo:
-        """Resolve an IANA timezone name to a tzinfo (``UTC`` maps to ``datetime.UTC``).
-
-        Returns:
-            The resulting ``tzinfo``.
-
-        """
-        return UTC if name.upper() == "UTC" else ZoneInfo(name)
-
-    @staticmethod
-    def configured_timezone() -> tzinfo:
-        """Resolve the configured timezone from ``FlextSettings.timezone``.
-
-        Returns:
-            The resulting ``tzinfo``.
-
-        """
-        return FlextUtilitiesGenerators._resolve_timezone(
-            flext_core.FlextSettings.fetch_global().timezone,
-        )
-
-    @staticmethod
     def now() -> datetime:
         """Return the current timezone-aware datetime.
 
@@ -273,7 +247,7 @@ class FlextUtilitiesGenerators:
                 (FlextSettings.timezone).
 
         """
-        return datetime.now(FlextUtilitiesGenerators.configured_timezone())
+        return datetime.now(FlextUtilitiesSettings.configured_timezone())
 
     @staticmethod
     def now_iso() -> str:
@@ -287,7 +261,7 @@ class FlextUtilitiesGenerators:
         """
         return (
             datetime
-            .now(FlextUtilitiesGenerators.configured_timezone())
+            .now(FlextUtilitiesSettings.configured_timezone())
             .replace(microsecond=0)
             .isoformat()
         )
@@ -302,7 +276,7 @@ class FlextUtilitiesGenerators:
         """
         return datetime.fromtimestamp(
             timestamp,
-            FlextUtilitiesGenerators.configured_timezone(),
+            FlextUtilitiesSettings.configured_timezone(),
         )
 
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 import enum
 import re
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, tm, u
 
@@ -26,11 +26,11 @@ class TestsFlextConstantsNew:
     @staticmethod
     def test_validation_error_catches_pydantic_v2_failures() -> None:
         """The constants facade catches the real Pydantic validation contract."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             u.int_adapter().validate_python("invalid")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("domain", "valid"),
         [
             ("namespace", True),
@@ -82,7 +82,7 @@ class TestsFlextConstantsNew:
 
     # -------------------------------------------------- StrEnum wire semantics
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "domain_enum",
         [
             c.Status,
@@ -112,7 +112,7 @@ class TestsFlextConstantsNew:
             tm.that(str(member), eq=member.value)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "domain_enum",
         [c.Status, c.ErrorDomain, c.LogLevel, c.Environment, c.SerializationFormat],
     )
@@ -139,7 +139,7 @@ class TestsFlextConstantsNew:
         tm.ok(truthy.isdisjoint(falsy))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "token",
         sorted(c.PARSER_BOOLEAN_TRUTHY | c.PARSER_BOOLEAN_FALSY),
     )
@@ -150,7 +150,7 @@ class TestsFlextConstantsNew:
 
     # -------------------------------------------------- identifier regex rules
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_app_id", "normalized"), c.Tests.FORMAT_APP_ID_CASES
     )
     def test_app_id_cases_match_core_identifier_regex(
@@ -165,7 +165,7 @@ class TestsFlextConstantsNew:
         tm.ok(bool(c.PATTERN_IDENTIFIER_LOWERCASE_RE.fullmatch(normalized)))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw", "expected"), c.Tests.SAFE_STRING_VALID_CASES
     )
     def test_safe_string_valid_cases_align_with_parser_tokens(
@@ -181,7 +181,7 @@ class TestsFlextConstantsNew:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw", "reason"), c.Tests.SAFE_STRING_INVALID_CASES
     )
     def test_safe_string_invalid_cases_do_not_match_identifier_regex(
@@ -197,7 +197,7 @@ class TestsFlextConstantsNew:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "version",
         [
             "0.12.0",
@@ -215,7 +215,7 @@ class TestsFlextConstantsNew:
         tm.ok(bool(c.PATTERN_SEMVER_RE.fullmatch(version)))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "version",
         ["1.2", "1.2.3rc", "1.2.3+", "1.2.3..rc0", "1.2.3-"],
     )
@@ -224,7 +224,7 @@ class TestsFlextConstantsNew:
         tm.fail(bool(c.PATTERN_SEMVER_RE.fullmatch(version)))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "distinguished_name",
         [
             "CN=John Doe",
@@ -239,7 +239,7 @@ class TestsFlextConstantsNew:
         tm.ok(bool(c.PATTERN_LDAP_DN_RE.fullmatch(distinguished_name)))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "distinguished_name",
         ["", "=value", "CN=", "CN=   ", "CN=value,", "1CN=value"],
     )

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_core
+from flext_core import c, m
 from flext_core._utilities._guards import (
     FlextUtilitiesGuardsTypeProtocolSpecs,
     FlextUtilitiesGuardsTypeProtocolString,
@@ -52,13 +52,12 @@ class FlextUtilitiesGuardsTypeProtocol(
                     value,
                     type_name,
                 )
-            elif type_name in flext_core.c.STRING_METHOD_MAP:
+            elif type_name in c.STRING_METHOD_MAP:
                 matched = not (
-                    type_name
-                    in {"string_non_empty", "dict_non_empty", "list_non_empty"}
+                    type_name in c.NON_EMPTY_SELECTORS
                     and isinstance(
                         value,
-                        (flext_core.m.BaseModel, flext_core.m.RootModel),
+                        (m.BaseModel, m.RootModel),
                     )
                 ) and FlextUtilitiesGuardsTypeProtocol._run_string_type_check(
                     type_name,

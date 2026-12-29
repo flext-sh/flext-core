@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import flext_core
+from flext_core import r
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -52,7 +52,7 @@ class FlextUtilitiesFiles:
         except OSError as exc:
             return cast(
                 "p.ResultView[int]",
-                flext_core.r.fail(f"atomic write stage failed: {exc}", exception=exc),
+                r.fail(f"atomic write stage failed: {exc}", exception=exc),
             )
         try:
             staged.replace(path)
@@ -60,9 +60,9 @@ class FlextUtilitiesFiles:
             staged.unlink(missing_ok=True)
             return cast(
                 "p.ResultView[int]",
-                flext_core.r.fail(f"atomic write rename failed: {exc}", exception=exc),
+                r.fail(f"atomic write rename failed: {exc}", exception=exc),
             )
-        return cast("p.ResultView[int]", flext_core.r[int].ok(len(payload)))
+        return cast("p.ResultView[int]", r[int].ok(len(payload)))
 
 
 __all__: list[str] = ["FlextUtilitiesFiles"]

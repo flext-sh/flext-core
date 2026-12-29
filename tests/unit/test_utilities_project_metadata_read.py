@@ -15,7 +15,7 @@ from pathlib import Path
 from textwrap import dedent
 from typing import cast
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, p, r, tm, u
 
@@ -59,7 +59,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
     """Tests for ``FlextUtilitiesProjectMetadataRead``."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("project_name", "expected_stem"),
         [
             (c.Tests.SAMPLE_PROJECT_NAME, c.Tests.SAMPLE_PROJECT_CLASS_STEM),
@@ -202,7 +202,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tm.ok(result.failure)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("body", "match_pattern"),
         [
             ('[project]\nversion="0.12.0"\n', "name"),

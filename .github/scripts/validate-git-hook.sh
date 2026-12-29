@@ -41,8 +41,22 @@ unset SKIP PRE_COMMIT_ALLOW_NO_CONFIG
 # shared cache lock is the hook itself, so hook termination reaches prek
 # directly instead of leaving an orphaned runner holding the lock forever.
 if [[ "${stage}" = pre-commit ]]; then
-  # A commit validates exactly what it commits; pre-push keeps the full tree.
-  exec "${PREK:?PREK must name the prek runner that make setup installed}" run --hook-stage "${stage}"
+  # An ordinary commit validates exactly what it commits; pre-push keeps the
+  # full tree. In a merge prek alone would select only the conflicted files, so
+  # a clean merge would skip every file-filtered row. Hand it the range from
+  # HEAD to a commit of the index instead: that range is exactly what the merge
+  # commit changes against its first parent, whatever brought it (the merged
+  # heads, a resolution or an edit made by hand). prek cannot be handed a
+  # removed path through --files, but it adds the removed paths of a range to
+  # every include_deleted row. The candidate commit is unreferenced; git gc
+  # collects it.
+  selection=()
+  if git rev-parse --quiet --verify MERGE_HEAD >/dev/null; then
+    staged_tree="$(git write-tree)"
+    candidate="$(git commit-tree "${staged_tree}" -p HEAD -m 'merge candidate')"
+    selection=(--from-ref HEAD --to-ref "${candidate}")
+  fi
+  exec "${PREK:?PREK must name the prek runner that make setup installed}" run --hook-stage "${stage}" ${selection[@]+"${selection[@]}"}
 else
   exec "${PREK:?PREK must name the prek runner that make setup installed}" run --all-files --hook-stage "${stage}"
 fi

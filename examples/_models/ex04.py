@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from flext_core import m, t
+from examples import t
+from flext_core import m
 
 
 class ExamplesFlextModelsEx04:

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextConfig, FlextCore, FlextSettings, config, m, settings, tm, u
 
@@ -134,7 +134,7 @@ class TestsFlextCoreConfigSettingsCanonical:
         tm.ok(config is FlextConfig.fetch_global())
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "contents", ["limit: invalid\n", "limit: -1\n"]
     )
     def test_invalid_config_reset_preserves_published_value_and_frozen_state(
@@ -160,13 +160,9 @@ class TestsFlextCoreConfigSettingsCanonical:
             snapshot = published.model_copy(deep=True)
             original = published.model_dump()
             rules.write_text(contents, encoding="utf-8")
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                m.ValidationError, match="limit"
-            ):
+            with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="limit"):
                 ValidatedConfig.reset_for_testing()
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                m.ValidationError, match="limit"
-            ):
+            with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="limit"):
                 ValidatedConfig()
             tm.ok(published is ValidatedConfig.fetch_global())
             tm.that(published.model_dump(), eq=original)
@@ -198,11 +194,11 @@ class TestsFlextCoreConfigSettingsCanonical:
             },
         ):
             RequiredConfig.reset_for_testing()
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="required_value"
             ):
                 RequiredConfig.model_validate({})
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 m.ValidationError, match="required_value"
             ):
                 RequiredConfig.fetch_global()

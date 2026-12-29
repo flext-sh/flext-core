@@ -19,8 +19,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-import flext_infra
 import pydantic
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, p, t, tm
 
@@ -58,7 +58,7 @@ class TestsFlextCoreTypingsAliases:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "is_primitive", "is_numeric", "is_scalar"),
         [
             ("text", True, False, True),
@@ -83,7 +83,7 @@ class TestsFlextCoreTypingsAliases:
         tm.that(isinstance(value, c.SCALAR_TYPES), eq=is_scalar)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "value",
         [
             "text",
@@ -118,11 +118,11 @@ class TestsFlextCoreTypingsAliases:
             value: t.Port[pydantic.JsonValue]
 
         tm.that(Holder(value="texto").value, eq="texto")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             Holder.model_validate({"value": object()})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "mode", ["validation", "serialization"]
     )
     def test_shared_skipped_alias_is_omitted_from_json_schema(

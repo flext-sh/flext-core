@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import examples
+from examples import r
 
 
 class ExamplesFlextMixins:
@@ -20,7 +20,7 @@ class ExamplesFlextMixins:
             RuntimeError: If the result success check fails.
 
         """
-        result = examples.r[str].ok("mixins-example")
+        result = r[str].ok("mixins-example")
         if not result.success:
             msg = "mixins example failed"
             raise RuntimeError(msg)

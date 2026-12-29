@@ -62,6 +62,16 @@ class TestsFlextProtocolsMixinsCorePublic:
             ...
 
     @runtime_checkable
+    class ConnectionSettings(FlextTestsProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        port: t.PortNumber
+
+    @runtime_checkable
+    class PortKey(ConnectionSettings, Protocol):
+        """Structural data contract projected from the owning model."""
+
+    @runtime_checkable
     class ConfigSections(FlextTestsProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 

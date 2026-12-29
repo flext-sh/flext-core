@@ -13,8 +13,8 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities
+from flext_core import c, lazy
+from flext_core._utilities import FlextUtilitiesProjectMetadata
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -55,9 +55,9 @@ class FlextUtilitiesFamilySurface:
 
         """
         return distribution_name.startswith(
-            flext_core.c.NAMESPACE_FAMILY_PREFIX,
+            c.NAMESPACE_FAMILY_PREFIX,
         ) or any(
-            requirement.startswith(flext_core.c.NAMESPACE_FAMILY_PREFIX)
+            requirement.startswith(c.NAMESPACE_FAMILY_PREFIX)
             for requirement in requirement_names
         )
 
@@ -103,14 +103,12 @@ class FlextUtilitiesFamilySurface:
         # Deferred: this module loads inside the package init chain; the
         # sibling is imported at call time to avoid a re-entrant cycle.
 
-        for dist in _utilities.FlextUtilitiesProjectMetadata.installed_distributions():
+        for dist in FlextUtilitiesProjectMetadata.installed_distributions():
             raw_name = dist.metadata["Name"] or ""
             name = raw_name.lower().replace("-", "_")
             if FlextUtilitiesFamilySurface._distribution_in_family_discovery(
                 name,
-                _utilities.FlextUtilitiesProjectMetadata.distribution_requirement_names(
-                    dist
-                ),
+                FlextUtilitiesProjectMetadata.distribution_requirement_names(dist),
             ):
                 candidates.append((
                     name,
@@ -149,22 +147,22 @@ class FlextUtilitiesFamilySurface:
             name,
             module_name,
         ) in FlextUtilitiesFamilySurface.family_discovery_candidates():
-            module = flext_core.lazy.load(module_name)
+            module = lazy.load(module_name)
             published = getattr(module, "__all__", None)
             raw_map = vars(module).get("_LAZY_IMPORTS")
             if published is None or raw_map is None:
                 continue
-            normalized = flext_core.lazy.normalize_map(module.__name__, raw_map)
+            normalized = lazy.normalize_map(module.__name__, raw_map)
             snapshot.append((
                 name,
                 frozenset(published),
                 MappingProxyType(dict(normalized)),
             ))
-        if len(snapshot) < flext_core.c.FAMILY_SURFACE_MIN_PUBLISHED:
+        if len(snapshot) < c.FAMILY_SURFACE_MIN_PUBLISHED:
             msg = (
                 "family-surface derivation found no distribution publishing "
                 "the lazy export contract under prefix "
-                f"{flext_core.c.NAMESPACE_FAMILY_PREFIX!r} or a "
+                f"{c.NAMESPACE_FAMILY_PREFIX!r} or a "
                 "requirement edge to it"
             )
             raise RuntimeError(msg)
@@ -185,9 +183,7 @@ class FlextUtilitiesFamilySurface:
             The resulting ``Mapping[str, tuple[str, ...]]``.
 
         """
-        declaration = tuple(
-            name[0].lower() for name in flext_core.c.NAMESPACE_LAYER_NAMES
-        )
+        declaration = tuple(name[0].lower() for name in c.NAMESPACE_LAYER_NAMES)
         owners = {
             name: tuple(alias for alias in declaration if alias in published)
             for name, published, _ in (FlextUtilitiesFamilySurface._surface_snapshot())
@@ -210,11 +206,11 @@ class FlextUtilitiesFamilySurface:
             ``(alias, module_path, family_suffix)`` for every one-letter alias.
 
         """
-        package = flext_core.lazy.load(package_name)
+        package = lazy.load(package_name)
         published = vars(package).get("_LAZY_IMPORTS")
         if published is None:
             return ()
-        lazy_imports = flext_core.lazy.normalize_map(package.__name__, published)
+        lazy_imports = lazy.normalize_map(package.__name__, published)
         return tuple(
             (
                 alias,

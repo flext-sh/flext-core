@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, h, m, p, r, s, tm, u
 
@@ -70,7 +70,7 @@ class TestsFlextCoreInvokeOperation:
         msg = "service built"
         raise RuntimeError(msg)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("built", [True, False])
+    @FlextInfraTestRunner.nodes.mark.parametrize("built", [True, False])
     def test_invocation_accepts_a_mapping_or_the_built_request(
         self, *, built: bool
     ) -> None:
@@ -120,7 +120,5 @@ class TestsFlextCoreInvokeOperation:
         """Invocation never converts an exception into a failure."""
         _, status = u.service_operations(self.CommandService)
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            RuntimeError, match="service built"
-        ):
+        with FlextInfraTestRunner.nodes.raises(RuntimeError, match="service built"):
             u.invoke_operation(status, self._unavailable, {})

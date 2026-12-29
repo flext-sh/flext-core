@@ -15,17 +15,15 @@ from collections.abc import Iterator
 from contextvars import copy_context
 from typing import override
 
-import flext_infra
 import structlog.contextvars
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContext, c, h, m, p, r, t, tm, u
 
-pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
-    "isolate_process_context"
-)
+pytestmark = FlextInfraTestRunner.nodes.mark.usefixtures("isolate_process_context")
 
 
-@flext_infra.FlextInfraTestRunner.nodes.fixture
+@FlextInfraTestRunner.nodes.fixture
 def isolate_process_context() -> Iterator[None]:
     """Keep process-global contextvars from leaking across responsibility groups."""
     FlextContext.clear_context()
@@ -452,9 +450,7 @@ class TestsFlextCoreContextIsolation:
                 raise ValueError(msg)
 
         try:
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                ValueError, match="nested failure"
-            ):
+            with FlextInfraTestRunner.nodes.raises(ValueError, match="nested failure"):
                 fail_nested_scope()
             tm.that(FlextContext.resolve_correlation_id(), eq="outer")
             tm.that(u.PARENT_CORRELATION_ID.get(), eq="ancestor")
@@ -487,9 +483,7 @@ class TestsFlextCoreContextIsolation:
                 raise ValueError(msg)
 
         with FlextContext.service_context("outer-service", "outer-version"):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                ValueError, match="timed failure"
-            ):
+            with FlextInfraTestRunner.nodes.raises(ValueError, match="timed failure"):
                 fail_timed_scope()
             tm.that(FlextContext.resolve_operation_name(), eq="outer-operation")
             tm.that(

@@ -62,9 +62,8 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-import flext_core
+from flext_core import FlextSettingsDirectories, r
 from flext_core._constants import FlextConstantsLogging, FlextConstantsSettings
-from flext_core._settings_directories import FlextSettingsDirectories
 
 if TYPE_CHECKING:
     from typing import Unpack
@@ -547,7 +546,7 @@ class FlextSettings(FlextSettingsDirectories):
             fixed fields without their values, with the previous state intact.
 
         """
-        return flext_core.r.create_from_callable(cls._reload_sources)
+        return r.create_from_callable(cls._reload_sources)
 
     @classmethod
     def _reload_sources(cls) -> Self:

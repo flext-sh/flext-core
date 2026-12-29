@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import examples
-from examples import h, m, p, t
+from examples import h, m, p, r, t
 
 
 @h.handler(command=m.Examples.CommandA, options=m.DecoratorConfig(priority=3))
@@ -33,5 +32,5 @@ def amount_handler(message: p.Routable) -> p.Result[t.JsonPayload]:
 
     """
     if not isinstance(message, m.Examples.CommandB):
-        return examples.r[t.JsonPayload].fail("Expected CommandB")
-    return examples.r[t.JsonPayload].ok(message.amount)
+        return r[t.JsonPayload].fail("Expected CommandB")
+    return r[t.JsonPayload].ok(message.amount)

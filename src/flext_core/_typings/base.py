@@ -32,6 +32,13 @@ class FlextTypingBase(FlextTypesPydantic):
 
     type Scalar = Primitives | FlextTypesPydantic.StrictBytes | datetime
 
+    type EntryAttributeValue[ChildT = object] = (
+        FlextTypesPydantic.JsonValue
+        | tuple[str, ...]
+        | Mapping[str, str]
+        | tuple[ChildT, ...]
+    )
+
     type ScalarMapping = Mapping[str, Scalar]
     type MutableStrMapping = MutableMapping[str, str]
     type OptionalStrMapping = Mapping[str, str | None]

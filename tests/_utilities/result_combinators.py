@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_core
+from tests import r
 
 if TYPE_CHECKING:
     from tests import p
@@ -45,7 +45,7 @@ class TestsFlextUtilitiesResultCombinators:
             The successful incremented result.
 
         """
-        return flext_core.r[int].ok(value + 1)
+        return r[int].ok(value + 1)
 
     @staticmethod
     def shout(error: str) -> str:

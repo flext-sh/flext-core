@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import e, m, tm
 
@@ -21,9 +21,7 @@ from tests import e, m, tm
 class TestsFlextCoreExceptionsPublicMetrics:
     """Public-contract behavior of exception occurrence metrics."""
 
-    pytestmark = flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures(
-        "_isolated_metrics"
-    )
+    pytestmark = FlextInfraTestRunner.nodes.mark.usefixtures("_isolated_metrics")
 
     @staticmethod
     def test_model_defaults_are_independent_and_copy_updated() -> None:
@@ -42,13 +40,13 @@ class TestsFlextCoreExceptionsPublicMetrics:
     @staticmethod
     def test_invalid_metrics_preserve_native_validation_error() -> None:
         """Invalid public input must escape as the original Pydantic error."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as caught:
             m.ExceptionMetricsState.model_validate({"exception_counts": {"bad": "x"}})
 
         tm.that(caught.value.errors()[0]["loc"], eq=("exception_counts", "bad"))
         tm.that(caught.value.errors()[0]["type"], eq="int_type")
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def _isolated_metrics() -> Iterator[None]:
         """Guarantee each test observes a clean, isolated metrics state."""
@@ -79,7 +77,7 @@ class TestsFlextCoreExceptionsPublicMetrics:
         tm.that(dict(snapshot.exception_counts), eq={})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("recorded", "expected_total", "expected_unique"),
         [
             ((e.ValidationError,), 1, 1),

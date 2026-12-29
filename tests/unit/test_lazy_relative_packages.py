@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import lazy, tm
 
@@ -20,7 +20,7 @@ class TestsFlextCoreLazyRelativePackages:
     """Resolve real standard-library modules through the public lazy mapping API."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("package", "relative", "absolute"),
         [
             ("xml.etree", "..dom", "xml.dom"),
@@ -60,5 +60,5 @@ class TestsFlextCoreLazyRelativePackages:
     @staticmethod
     def test_relative_path_cannot_escape_the_top_level_package() -> None:
         """An invalid parent traversal fails instead of manufacturing a module name."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ImportError):
+        with FlextInfraTestRunner.nodes.raises(ImportError):
             lazy.normalize_map("xml", {"module": "..dom"})

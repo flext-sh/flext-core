@@ -14,7 +14,7 @@ from __future__ import annotations
 import operator
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, t, tm, u
 
@@ -100,7 +100,7 @@ class TestsFlextCoreMapper:
 
     # ------------------------------------------------------------------ deep_eq
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("left", "right", "expected"),
         [
             ({"a": {"b": [1, 2]}}, {"a": {"b": [1, 2]}}, True),

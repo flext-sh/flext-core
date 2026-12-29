@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from hypothesis import given, settings, strategies as st
 
 from tests import p, r, tm
@@ -49,11 +49,11 @@ class TestsFlextCoreResultLaws:
     def test_unwrap_on_failure_raises_with_error_in_message() -> None:
         """Test unwrap on failure raises with error in message."""
         result: p.Result[int] = r[int].fail("boom")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
+        with FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
             result.unwrap()
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "default", "expected"),
         [(r[int].ok(7), 99, 7), (r[int].fail("nope"), 99, 99)],
     )
@@ -146,7 +146,7 @@ class TestsFlextCoreResultLaws:
         tm.that(lashed.value, eq=1)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "expected"),
         [(r[int].ok(4), "ok:4"), (r[int].fail("boom"), "err:boom")],
     )

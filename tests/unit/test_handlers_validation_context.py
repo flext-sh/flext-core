@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm, u
 
@@ -25,7 +25,7 @@ class TestsFlextCoreHandlersValidationContext(
 ):
     """Contract tests for the public handler validation/context behavior."""
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("handler_type", "handler_mode"),
         [
             (scenario.handler_type, scenario.handler_mode)
@@ -56,7 +56,7 @@ class TestsFlextCoreHandlersValidationContext(
         # Assert
         _ = u.Tests.assert_success(result, expected_value=True)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("type_name", "message"),
         u.TestsFlextFlextHandlers.VALIDATION_TYPES,
         ids=[item[0] for item in u.TestsFlextFlextHandlers.VALIDATION_TYPES],
@@ -95,7 +95,7 @@ class TestsFlextCoreHandlersValidationContext(
         error = u.Tests.assert_failure(result, c.ERR_MESSAGE_CANNOT_BE_NONE)
         tm.that(c.ERR_MESSAGE_CANNOT_BE_NONE in error, truth=True)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "falsy_message", ["", None], ids=["empty_string", "none"]
     )
     def test_validation_handler_rejects_falsy_message(
@@ -254,7 +254,7 @@ class TestsFlextCoreHandlersValidationContext(
         tm.that(handler.can_handle(str) is True, truth=True)
         tm.that(handler.can_handle(int) is True, truth=True)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "handler_type",
         [scenario.handler_type for scenario in u.TestsFlextFlextHandlers.HANDLER_TYPES],
         ids=[scenario.name for scenario in u.TestsFlextFlextHandlers.HANDLER_TYPES],

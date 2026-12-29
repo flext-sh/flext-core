@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm
 
@@ -183,14 +183,14 @@ class TestsFlextCoreQuery:
         tm.that(query.pagination.offset, eq=5)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "invalid_pagination",
         [{"page": 0, "size": -5}, {"size": c.MAX_PAGE_SIZE + 1}, {"page": -1}],
     )
     def test_query_rejects_invalid_pagination(
         invalid_pagination: Mapping[str, t.Scalar],
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Query.model_validate({"pagination": invalid_pagination})
 
     @staticmethod
@@ -228,7 +228,7 @@ class TestsFlextCoreQuery:
         tm.that(pagination.limit, eq=25)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("page", "size", "expected_offset"),
         [(1, 10, 0), (2, 10, 10), (3, 20, 40), (5, 50, 200)],
     )
@@ -244,7 +244,7 @@ class TestsFlextCoreQuery:
         tm.that(pagination.offset, eq=expected_offset)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "invalid_kwargs",
         [{"size": c.MAX_PAGE_SIZE + 1}, {"page": 0}, {"page": -3}, {"size": 0}],
     )
@@ -252,5 +252,5 @@ class TestsFlextCoreQuery:
         invalid_kwargs: t.IntMapping,
     ) -> None:
         # Act / Assert
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Pagination(**invalid_kwargs)

@@ -11,8 +11,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, p, t, tm
 from tests.unit._models._exception_params_support import (
@@ -22,7 +22,7 @@ from tests.unit._models._exception_params_support import (
 
 class TestsFlextCoreExceptionParamsOperations:
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "model_cls",
         TestsFlextModelsExceptionParamsSupport.ALL_PARAMS_MODELS,
         ids=TestsFlextModelsExceptionParamsSupport.ALL_PARAMS_IDS,
@@ -35,7 +35,7 @@ class TestsFlextCoreExceptionParamsOperations:
             tm.that(value, none=True)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "model_cls",
         TestsFlextModelsExceptionParamsSupport.ALL_PARAMS_MODELS,
         ids=TestsFlextModelsExceptionParamsSupport.ALL_PARAMS_IDS,
@@ -43,11 +43,11 @@ class TestsFlextCoreExceptionParamsOperations:
     def test_unknown_field_is_rejected(
         model_cls: t.ModelClass[t.BaseModelType],
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             model_cls.model_validate({"bogus_field": "nope"})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("expected", "actual"),
         [("str", "int"), (c.Action.LIST, "dict"), ("BaseModel", "NoneType")],
         ids=["str-int", "list-dict", "model-none"],
@@ -77,7 +77,7 @@ class TestsFlextCoreExceptionParamsOperations:
         tm.that(params.attribute_context, eq={"owner": c.ContextScope.SESSION})
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("host", "port", "expected_target"),
         [
             ("db.internal", 5432, "db.internal:5432"),
@@ -95,7 +95,7 @@ class TestsFlextCoreExceptionParamsOperations:
         tm.that(params.connection_target, eq=expected_target)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("model_cls", "payload"),
         [
             (m.ValidationErrorParams, {"field": 123}),
@@ -108,7 +108,7 @@ class TestsFlextCoreExceptionParamsOperations:
         model_cls: t.ModelClass[t.BaseModelType],
         payload: t.JsonMapping,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             model_cls.model_validate(payload)
 
     @staticmethod
@@ -118,7 +118,7 @@ class TestsFlextCoreExceptionParamsOperations:
         tm.rejects_assignment(params, "field", wrong_value, expected=c.ValidationError)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "params",
         [
             m.ConnectionErrorParams(host="db.internal", port=5432, timeout=5),

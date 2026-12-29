@@ -6,12 +6,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, override
+from collections.abc import Callable
+from typing import ClassVar, override
 
-from flext_core import m, t
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from flext_core import m
+from tests import t
 
 
 class TestsFlextModelsDomain:

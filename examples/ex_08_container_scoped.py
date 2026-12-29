@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import examples
-import flext_core
+from examples import m
 from examples.ex_08_container_registration import ExamplesFlextContainerRegistration
+from flext_core import FlextSettings
 
 if TYPE_CHECKING:
     from examples import p
@@ -43,7 +43,7 @@ class ExamplesFlextContainerScoped(ExamplesFlextContainerRegistration):
         scoped_resource_value = self.rand_str(8)
         scoped_full = container.scope(
             subproject=subproject_beta,
-            registration=examples.m.ServiceRegistrationSpec(
+            registration=m.ServiceRegistrationSpec(
                 settings=explicit_settings,
                 context=explicit_context,
                 services={scoped_service_name: scoped_service_value},
@@ -93,7 +93,7 @@ class ExamplesFlextContainerScoped(ExamplesFlextContainerRegistration):
         self.audit_check(
             "scoped.full.settings_timezone",
             scoped_full_settings.timezone
-            if isinstance(scoped_full_settings, flext_core.FlextSettings)
+            if isinstance(scoped_full_settings, FlextSettings)
             else "",
         )
         self.audit_check(

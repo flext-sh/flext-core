@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from hypothesis import given, settings, strategies as st
 
 from tests import FlextContainer, d, p, r, tm
@@ -81,8 +81,8 @@ class TestsFlextCoreDecoratorsCombined:
         tm.that(business_operation.__name__, eq="business_operation")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("succeeds", [True, False])
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize("succeeds", [True, False])
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "decorator",
         [d.railway(), d.combined(railway_enabled=True)],
     )
@@ -109,7 +109,7 @@ class TestsFlextCoreDecoratorsCombined:
             tm.fail(outcome)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "decorator",
         [d.railway(), d.combined(railway_enabled=True)],
     )

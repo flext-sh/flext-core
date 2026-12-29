@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm
 
@@ -64,7 +64,7 @@ class TestsFlextCoreBase:
     def test_base_model_exposes_declared_fields(self) -> None:
         tm.that(set(self.Sample.model_fields), eq={"name", c.Aggregation.COUNT})
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "payload",
         [
             {c.Aggregation.COUNT: 1},
@@ -76,10 +76,10 @@ class TestsFlextCoreBase:
         self,
         payload: t.JsonMapping,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.Sample.model_validate(payload)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "base",
         [
             m.BaseModel,
@@ -103,7 +103,7 @@ class TestsFlextCoreBase:
 
             amount: int
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
             Rejecting.model_validate({"amount": rejected})
 
         tm.that(str(raised.value), has="amount", lacks=rejected)
@@ -113,7 +113,7 @@ class TestsFlextCoreBase:
         """A root model hides the rejected value like every other base."""
         rejected = "rejected-credential"
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
             m.RootModel[int].model_validate(rejected)
 
         tm.that(str(raised.value), has="int_parsing", lacks=rejected)
@@ -124,7 +124,7 @@ class TestsFlextCoreBase:
 
         tm.that(left, eq=right)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("amount", "label"), [(6, "usd"), (5, "eur")]
     )
     def test_value_objects_differ_when_any_field_differs(
@@ -157,12 +157,12 @@ class TestsFlextCoreBase:
 
         tm.rejects_assignment(value, "amount", 3, expected=m.ValidationError)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "amount", [c.ParserBooleanToken.ONE, 1.5]
     )
     def test_value_object_strictly_validates_field_types(
         self,
         amount: str | float,
     ) -> None:
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self.SampleValue.model_validate({"amount": amount, "label": "strict"})

@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, p, r, t, tm
 
@@ -31,7 +31,7 @@ class TestsFlextCoreResultCallablesFold:
         tm.that(result | "unused", eq=payload)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "value", [True, False, 0, 1, "", "value"]
     )
     def test_ok_carries_value_as_success(*, value: bool | int | str) -> None:

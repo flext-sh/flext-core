@@ -10,7 +10,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 from typing_extensions import TypeForm
 
 from tests import c, m, t, tm, u
@@ -56,7 +56,7 @@ class TestsFlextUtilitiesPydantic:
         optional: str | None = m.Field(default=None)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("invalid_data", "expected_errors"),
         [
             (
@@ -79,7 +79,7 @@ class TestsFlextUtilitiesPydantic:
         tm.that(label, eq="native")
         tm.that(attempts, eq=3)
         tm.ok(optional is None)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
             TestsFlextUtilitiesPydantic._FieldDefaultsContract.model_validate(
                 invalid_data,
             )
@@ -99,7 +99,7 @@ class TestsFlextUtilitiesPydantic:
         utility_label: str = model.utility_label
         tm.that(model_label == "model", truth=True)
         tm.that(utility_label == "utility", truth=True)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._RequiredFieldContract.model_validate({})
 
     @staticmethod
@@ -122,7 +122,7 @@ class TestsFlextUtilitiesPydantic:
             == first,
             truth=True,
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._FieldFactoryContract.model_validate({})
 
     class _AnnotatedFactoryContract(m.BaseModel):
@@ -171,14 +171,14 @@ class TestsFlextUtilitiesPydantic:
         ]
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "missing_name", ["model_values", "utility_values"]
     )
     def test_required_collections_reject_missing_values(missing_name: str) -> None:
         """Required fields reject omission and retain the supplied values."""
         partial: t.JsonDict = {"model_values": {}, "utility_values": {}}
         del partial[missing_name]
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             TestsFlextUtilitiesPydantic._RequiredCollectionContract.model_validate(
                 partial,
             )
@@ -261,7 +261,7 @@ class TestsFlextUtilitiesPydantic:
             return self._reader is input
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("raw_name", "expected_name"),
         [
             ("  ada lovelace ", "Ada Lovelace"),
@@ -341,7 +341,7 @@ class TestsFlextUtilitiesPydantic:
             return doubled
 
         tm.that(double_positive(4), eq=8)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             double_positive(-1)
 
     @staticmethod
@@ -357,7 +357,7 @@ class TestsFlextUtilitiesPydantic:
 
         checksum: int = positive_checksum(value="  value  ")
         tm.that(checksum == sum(ord(character) for character in "value"), truth=True)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             positive_checksum(value="  ")
 
     @staticmethod
@@ -423,5 +423,5 @@ class TestsFlextUtilitiesPydantic:
                 TestsFlextUtilitiesPydantic._DocumentMember.BRAVO,
             ),
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             contract.model_validate({"members": ["alpha"]}, strict=True)

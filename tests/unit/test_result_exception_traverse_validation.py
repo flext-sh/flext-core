@@ -14,7 +14,7 @@ from collections import UserDict
 from typing import Never, override
 from zoneinfo import ZoneInfo
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import TestsFlextUtilities, c, d, e, h, m, p, r, t, tm, u
 
@@ -25,7 +25,7 @@ class TestsFlextCoreResultExceptionTraverseValidation(
     """Tests for ``FlextCoreResultExceptionTraverseValidation``."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "raised",
         [ValueError("item error"), TypeError("bad type"), KeyError("missing")],
     )
@@ -198,7 +198,7 @@ class TestsFlextCoreResultExceptionTraverseValidation(
             _ = reject()
             return r[int].ok(0)
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError) as raised:
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError) as raised:
             _ = reject()
         error = raised.value
         validated: p.Result[m.Tests.DispatchRequest] = e.fail_validation(error=error)
@@ -258,14 +258,12 @@ class TestsFlextCoreResultExceptionTraverseValidation(
             tm.that(result.error, has=rule, lacks=rejected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "service", [{"rejected-credential"}]
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("service", [{"rejected-credential"}])
     def test_refused_registration_omits_the_rejected_service(
         clean_container: p.Container, service: p.RegisterableService
     ) -> None:
         """The container names the registration it refused, not the value."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(e.ValidationError) as failed:
+        with FlextInfraTestRunner.nodes.raises(e.ValidationError) as failed:
             _ = clean_container.bind("refused-service", service)
         tm.that(str(failed.value), has="refused-service", lacks="rejected-credential")
 
@@ -283,9 +281,7 @@ class TestsFlextCoreResultExceptionTraverseValidation(
             return m.Tests.DispatchRequest.model_validate({"tenant": [rejected]})
 
         for operation in (retried, timed):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                e.FlextTimeoutError
-            ) as raised:
+            with FlextInfraTestRunner.nodes.raises(e.FlextTimeoutError) as raised:
                 _ = operation()
             tm.that(str(raised.value.metadata), has="tenant", lacks=rejected)
 
@@ -392,7 +388,7 @@ class TestsFlextCoreResultExceptionTraverseValidation(
         tm.ok(result.exception is exc)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("value", "expected"),
         [(True, True), (False, False), (42, 42)],
     )

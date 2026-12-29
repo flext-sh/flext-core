@@ -9,8 +9,7 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, cast
 
-import examples
-from examples import c, m
+from examples import c, m, r
 from examples._shared import ExamplesFlextSharedBase
 
 if TYPE_CHECKING:
@@ -104,9 +103,7 @@ class ExamplesFlextShared(ExamplesFlextSharedBase):
         try:
             return cast(
                 "int | str",
-                result_obj.flat_map(lambda n: examples.r[int].ok(n + delta)).unwrap_or(
-                    -1
-                ),
+                result_obj.flat_map(lambda n: r[int].ok(n + delta)).unwrap_or(-1),
             )
         except (AttributeError, RuntimeError, TypeError, ValueError) as exc:
             return f"{type(exc).__name__}:{exc}"

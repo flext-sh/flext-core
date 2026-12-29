@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import p, r, tm
 
@@ -46,7 +46,7 @@ class TestsFlextCoreResultChainHelpers:
         """Reading ``.value`` on a failure is a contract violation that raises."""
         result: p.Result[int] = r[int].fail("boom")
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
+        with FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
             _ = result.value
 
     @staticmethod
@@ -54,7 +54,7 @@ class TestsFlextCoreResultChainHelpers:
         """``unwrap`` on a failure raises rather than inventing a value."""
         result: p.Result[int] = r[int].fail("boom")
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             RuntimeError, match="Cannot unwrap failed result"
         ):
             result.unwrap()
@@ -110,7 +110,7 @@ class TestsFlextCoreResultChainHelpers:
         tm.that(result.unwrap(), eq=8)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("source", "expected"),
         [(r[int].ok(5), 5), (r[int].fail("boom"), 99)],
     )
@@ -122,7 +122,7 @@ class TestsFlextCoreResultChainHelpers:
         tm.that(source.unwrap_or(99), eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("source", "expected"),
         [(r[int].ok(5), 5), (r[int].fail("boom"), 7)],
     )
@@ -183,7 +183,7 @@ class TestsFlextCoreResultRecoveryAndObservation:
         tm.that(result.value, eq=5)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("source", "expected"),
         [(r[int].ok(5), "ok:5"), (r[int].fail("boom"), "err:boom")],
     )
@@ -223,7 +223,7 @@ class TestsFlextCoreResultRecoveryAndObservation:
         tm.that(seen_ok, eq=[])
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("source", "expected"),
         [(r[int].ok(5), 6), (r[int].fail("boom"), 0)],
     )

@@ -14,7 +14,7 @@ from __future__ import annotations
 from importlib.metadata import PackageMetadata, PathDistribution
 from pathlib import Path
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import FlextVersion, c, tm
 
@@ -67,7 +67,7 @@ class TestsFlextCoreVersion:
         tm.ok(FlextVersion.__version__.startswith(release))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "version",
         [
             "1.2.3",
@@ -94,7 +94,7 @@ class TestsFlextCoreVersion:
         tm.that(VersionContract.__version_info__, eq=(1, 2, 3))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "version", ["1.2", "1.2.3.4", "1.2.3garbage"]
     )
     def test_subclass_rejects_non_semantic_release_metadata(
@@ -105,7 +105,7 @@ class TestsFlextCoreVersion:
         distribution_path = _write_version_metadata(tmp_path, version)
         package_metadata = PathDistribution(distribution_path).metadata
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="three-part semantic version"
         ):
             type(

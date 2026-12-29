@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar, Self, override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import c, h, lazy, m, p, r, s, t, tm, u
 
@@ -468,7 +468,7 @@ class TestsFlextCoreServiceOperations:
         tm.ok(operations[0].handler is self.CommandService.dispatch)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("service_type", "defect"),
         [
             (MetadataScalarRequestService, "Protocol"),
@@ -488,7 +488,7 @@ class TestsFlextCoreServiceOperations:
         defect: str,
     ) -> None:
         """Invalid schema associations fail lazily without annotation inference."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError, match=defect):
+        with FlextInfraTestRunner.nodes.raises(TypeError, match=defect):
             u.service_operations(service_type)
 
     def test_operations_are_frozen_models(self) -> None:
@@ -496,7 +496,7 @@ class TestsFlextCoreServiceOperations:
         operation = u.service_operations(self.CommandService)[0]
         field_name = next(iter(m.ServiceOperation.model_fields))
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             setattr(operation, field_name, operation.summary)
 
     def test_quoted_protocol_alias_uses_explicit_model_metadata(self) -> None:
@@ -579,7 +579,7 @@ class TestsFlextCoreServiceOperations:
     # --- Failures --------------------------------------------------------
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("service_type", c.ContextScope.OPERATION, "defect"),
         [
             (AsyncService, "fetch", c.ERR_SERVICE_OPERATION_ASYNC),
@@ -599,7 +599,7 @@ class TestsFlextCoreServiceOperations:
         defect: str,
     ) -> None:
         """Each malformed shape names the operation, module and fix."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(service_type)
 
         message = str(raised.value)
@@ -609,7 +609,7 @@ class TestsFlextCoreServiceOperations:
 
     def test_sibling_name_collision_raises(self) -> None:
         """Two sibling classes declaring one operation name fail discovery."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(self.CollidingService)
 
         owners = f"{self.ReadSide.__qualname__}, {self.WriteSide.__qualname__}"
@@ -639,7 +639,7 @@ class TestsFlextCoreServiceOperations:
 
     def test_non_service_class_raises_typed_error(self) -> None:
         """A class outside the service hierarchy fails with a typed TypeError."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(self.PlainWorker)
 
         tm.that(
@@ -653,7 +653,7 @@ class TestsFlextCoreServiceOperations:
 
     def test_service_without_operations_raises(self) -> None:
         """A service whose only public method is the kernel's has no operation."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError) as raised:
+        with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             u.service_operations(self.EmptyService)
 
         tm.that(
@@ -665,7 +665,7 @@ class TestsFlextCoreServiceOperations:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("module", "service", "names"),
         [
             ("service", "ListingService", ["fetch_items", "inherited", "status"]),
@@ -727,7 +727,7 @@ class TestsFlextCoreServiceOperations:
             tm.that(operations[2].summary, eq="Report readiness.")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("module", "service", "defect"),
         [
             ("undocumented_service", "UndocumentedService", "docstring"),
@@ -758,8 +758,6 @@ class TestsFlextCoreServiceOperations:
         }[defect]
         with (
             tm.scope(python_paths=[str(tmp_path)]),
-            flext_infra.FlextInfraTestRunner.nodes.raises(
-                TypeError, match=re.escape(message)
-            ),
+            FlextInfraTestRunner.nodes.raises(TypeError, match=re.escape(message)),
         ):
             u.service_operations(getattr(lazy.load(module_path), service))

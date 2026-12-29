@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import time
 
-import flext_core
-from flext_core import t
+from flext_core import c, t
 from flext_core._decorators import FlextDecoratorsBase
 
 
@@ -34,7 +33,7 @@ class FlextDecoratorsLoggingPayloads(FlextDecoratorsBase):
             "func_module": func_module,
         }
         if correlation_id:
-            payload[flext_core.c.ContextKey.CORRELATION_ID] = correlation_id
+            payload[c.ContextKey.CORRELATION_ID] = correlation_id
         return payload
 
     @staticmethod
@@ -56,11 +55,11 @@ class FlextDecoratorsLoggingPayloads(FlextDecoratorsBase):
             "success": True,
         }
         if correlation_id is not None:
-            payload[flext_core.c.ContextKey.CORRELATION_ID] = correlation_id
+            payload[c.ContextKey.CORRELATION_ID] = correlation_id
         if track_perf:
             duration = time.perf_counter() - start_time
-            payload["duration_ms"] = duration * flext_core.c.MS_PER_SECOND
-            payload[flext_core.c.MetadataKey.DURATION_SECONDS] = duration
+            payload["duration_ms"] = duration * c.MS_PER_SECOND
+            payload[c.MetadataKey.DURATION_SECONDS] = duration
         return payload
 
 

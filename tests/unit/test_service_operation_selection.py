@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import h, m, p, r, s, tm, u
 
@@ -74,7 +74,7 @@ class TestsFlextServiceOperationSelection:
 
     def test_unknown_name_fails(self) -> None:
         """A name the service does not declare is never ignored."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError, match="absent"):
+        with FlextInfraTestRunner.nodes.raises(TypeError, match="absent"):
             u.service_operations(self.Ledger, names=("status", "absent"))
 
     def test_scope_comes_from_the_declaration_or_the_kind(self) -> None:

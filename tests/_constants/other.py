@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import FlextConstants
+from tests import FlextConstants
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

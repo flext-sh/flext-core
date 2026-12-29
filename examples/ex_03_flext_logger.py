@@ -11,8 +11,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from typing import override
 
-import examples
-from examples import ExamplesFlextShared, m, p, u
+from examples import ExamplesFlextShared, c, m, p, t, u
 from flext_core import FlextContainer, FlextSettings
 
 
@@ -95,12 +94,10 @@ class ExamplesFlextLogger(ExamplesFlextShared):
             "bind_global_context.ok",
             self._ok(u.bind_global_context(application="examples.ex_03")),
         )
-        self.audit_check(
-            "global.info.ok", self._ok(logger.info(examples.c.ContextScope.GLOBAL))
-        )
+        self.audit_check("global.info.ok", self._ok(logger.info(c.ContextScope.GLOBAL)))
         self.audit_check(
             "unbind_global_context.ok",
-            self._ok(u.unbind_global_context(examples.c.ContextScope.APPLICATION)),
+            self._ok(u.unbind_global_context(c.ContextScope.APPLICATION)),
         )
         self.audit_check("clear_global_context.ok", self._ok(u.clear_global_context()))
 
@@ -178,21 +175,15 @@ class ExamplesFlextLogger(ExamplesFlextShared):
         logger = u.fetch_logger("examples.ex_03.scoped")
         self.audit_check(
             "bind_context.application.ok",
-            self._ok(
-                u.bind_context(examples.c.ContextScope.APPLICATION, application="app")
-            ),
+            self._ok(u.bind_context(c.ContextScope.APPLICATION, application="app")),
         )
         self.audit_check(
             "bind_context.request.ok",
-            self._ok(
-                u.bind_context(examples.c.ContextScope.REQUEST, request_id="req-1")
-            ),
+            self._ok(u.bind_context(c.ContextScope.REQUEST, request_id="req-1")),
         )
         self.audit_check(
             "bind_context.operation.ok",
-            self._ok(
-                u.bind_context(examples.c.ContextScope.OPERATION, operation="demo")
-            ),
+            self._ok(u.bind_context(c.ContextScope.OPERATION, operation="demo")),
         )
         self.audit_check(
             "bind_context.tenant.ok",
@@ -201,15 +192,15 @@ class ExamplesFlextLogger(ExamplesFlextShared):
         self.audit_check("scoped_context.info.ok", self._ok(logger.info("scoped")))
         self.audit_check(
             "clear_scope.application.ok",
-            self._ok(u.clear_scope(examples.c.ContextScope.APPLICATION)),
+            self._ok(u.clear_scope(c.ContextScope.APPLICATION)),
         )
         self.audit_check(
             "clear_scope.request.ok",
-            self._ok(u.clear_scope(examples.c.ContextScope.REQUEST)),
+            self._ok(u.clear_scope(c.ContextScope.REQUEST)),
         )
         self.audit_check(
             "clear_scope.operation.ok",
-            self._ok(u.clear_scope(examples.c.ContextScope.OPERATION)),
+            self._ok(u.clear_scope(c.ContextScope.OPERATION)),
         )
 
     def _exercise_runtime_policy(self) -> None:
@@ -276,10 +267,7 @@ class ExamplesFlextLogger(ExamplesFlextShared):
         )
         logger.info("presentation", operation="logging-example")
         payload = (
-            m
-            .RootModel[examples.t.JsonDict]
-            .model_validate_json(structured.getvalue())
-            .root
+            m.RootModel[t.JsonDict].model_validate_json(structured.getvalue()).root
         )
         self.audit_check("console.compact", "func_name=" not in console.getvalue())
         self.audit_check("console.no_ansi", "\x1b[" not in console.getvalue())

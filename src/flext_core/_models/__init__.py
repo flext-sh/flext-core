@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from flext_core._models.cqrs import FlextModelsCqrs
     from flext_core._models.domain_event import FlextModelsDomainEvent
     from flext_core._models.entity import FlextModelsEntity
+    from flext_core._models.entry import FlextModelsEntry
     from flext_core._models.errors import FlextModelsErrors
     from flext_core._models.exception_params import FlextModelsExceptionParams
     from flext_core._models.flext_context import FlextModelsContextState
@@ -48,6 +49,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextModelsCqrs": ".cqrs",
     "FlextModelsDomainEvent": ".domain_event",
     "FlextModelsEntity": ".entity",
+    "FlextModelsEntry": ".entry",
     "FlextModelsErrors": ".errors",
     "FlextModelsExceptionParams": ".exception_params",
     "FlextModelsHandler": ".handler",
@@ -72,6 +74,7 @@ __all__ = (
     "FlextModelsCqrs",
     "FlextModelsDomainEvent",
     "FlextModelsEntity",
+    "FlextModelsEntry",
     "FlextModelsErrors",
     "FlextModelsExceptionParams",
     "FlextModelsHandler",

@@ -10,8 +10,7 @@ from collections.abc import Sequence
 from functools import partial
 from typing import TYPE_CHECKING, override
 
-import flext_core
-from flext_core import c, m, p, s, u
+from flext_core import FlextContainer, FlextDispatcher, c, e, h, m, p, r, s, u
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -48,9 +47,9 @@ class FlextRegistry(s[bool], m.RegistryOptions):
             The registry sharing one runtime for registration and dispatch.
 
         """
-        elected = dispatcher if dispatcher is not None else flext_core.FlextDispatcher()
+        elected = dispatcher if dispatcher is not None else FlextDispatcher()
         registry = cls(
-            registry_runtime=flext_core.FlextContainer.build_service_runtime(
+            registry_runtime=FlextContainer.build_service_runtime(
                 m.RuntimeBootstrapOptions(dispatcher=elected),
             ),
         )
@@ -60,7 +59,7 @@ class FlextRegistry(s[bool], m.RegistryOptions):
                     m.HandlerRegistration(
                         handler=handler, message_type=metadata.command
                     )
-                    for _, handler, metadata in flext_core.h.Discovery.scan_module(
+                    for _, handler, metadata in h.Discovery.scan_module(
                         discovery_module
                     )
                 )
@@ -84,7 +83,7 @@ class FlextRegistry(s[bool], m.RegistryOptions):
             Result[bool]: The result of the validation.
 
         """
-        return flext_core.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     def register(self, name: str, service: p.RegisterableService) -> p.Result[bool]:
         """Bind a collaborator unchanged, rejecting conflicting registrations.
@@ -100,19 +99,19 @@ class FlextRegistry(s[bool], m.RegistryOptions):
         if self.container.has(name):
             existing = self.container.resolve(name)
             if existing.failure:
-                return flext_core.r[bool].from_failure(existing)
+                return r[bool].from_failure(existing)
             previous = existing.value
             if u.registry_same_value(previous, service):
-                return flext_core.r[bool].ok(value=True)
-            return flext_core.r[bool].fail_op(
+                return r[bool].ok(value=True)
+            return r[bool].fail_op(
                 "register service in registry",
                 c.ERR_CONTAINER_NAME_DUPLICATE.format(name=name),
             )
         try:
             self.container.bind(name, service)
-        except flext_core.e.ValidationError as exc:
-            return flext_core.e.fail_operation("register service in registry", exc)
-        return flext_core.r[bool].ok(value=True)
+        except e.ValidationError as exc:
+            return e.fail_operation("register service in registry", exc)
+        return r[bool].ok(value=True)
 
     def register_handler(
         self,
@@ -132,12 +131,10 @@ class FlextRegistry(s[bool], m.RegistryOptions):
             m.HandlerRegistration(handler=handler),
         ))
         if outcome.failure:
-            return flext_core.r[p.RegistrationDetails].from_failure(outcome)
+            return r[p.RegistrationDetails].from_failure(outcome)
         report = outcome.value
         binding = (report.registered or report.skipped)[0]
-        return flext_core.r[p.RegistrationDetails].ok(
-            u.registry_registration_details(binding)
-        )
+        return r[p.RegistrationDetails].ok(u.registry_registration_details(binding))
 
     def register_handlers(
         self,
@@ -184,9 +181,9 @@ class FlextRegistry(s[bool], m.RegistryOptions):
     ) -> p.Result[p.RegistrySummary]:
         outcome = self.dispatcher.register_handlers(bindings)
         if outcome.failure:
-            return flext_core.r[p.RegistrySummary].from_failure(outcome)
+            return r[p.RegistrySummary].from_failure(outcome)
         report = outcome.value
-        return flext_core.r[p.RegistrySummary].ok(
+        return r[p.RegistrySummary].ok(
             m.RegistrySummary.model_validate({
                 "registered": [
                     u.registry_registration_details(binding)
@@ -222,7 +219,7 @@ class FlextRegistry(s[bool], m.RegistryOptions):
         """
         key = u.registry_plugin_key(category, name)
         if key.failure:
-            return flext_core.r[bool].from_failure(key)
+            return r[bool].from_failure(key)
         if validate is not None:
             validated = u.guard_result(
                 partial(validate, plugin),
@@ -233,9 +230,7 @@ class FlextRegistry(s[bool], m.RegistryOptions):
                 return (
                     validated
                     if validated.failure
-                    else flext_core.r[bool].fail_op(
-                        "validate plugin registration", name
-                    )
+                    else r[bool].fail_op("validate plugin registration", name)
                 )
         with self._lock:
             if scope == c.RegistrationScope.INSTANCE:
@@ -247,13 +242,13 @@ class FlextRegistry(s[bool], m.RegistryOptions):
             if key.value in storage:
                 previous = storage[key.value]
                 if u.registry_same_value(previous, plugin):
-                    return flext_core.r[bool].ok(value=True)
-                return flext_core.r[bool].fail_op(
+                    return r[bool].ok(value=True)
+                return r[bool].fail_op(
                     "register class plugin",
                     c.ERR_CONTAINER_NAME_DUPLICATE.format(name=key.value),
                 )
             storage[key.value] = plugin
-        return flext_core.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     def fetch_plugin(
         self,
@@ -276,17 +271,15 @@ class FlextRegistry(s[bool], m.RegistryOptions):
         """
         key = u.registry_plugin_key(category, name)
         if key.failure:
-            return flext_core.r[p.RegisterableService].from_failure(key)
+            return r[p.RegisterableService].from_failure(key)
         with self._lock:
             if scope == c.RegistrationScope.INSTANCE:
                 if key.value not in self._registered_keys:
-                    return flext_core.e.fail_not_found(category, name)
+                    return e.fail_not_found(category, name)
                 return self.container.resolve(key.value)
             if key.value not in self._class_plugin_storage:
-                return flext_core.e.fail_not_found(category, name)
-            return flext_core.r[p.RegisterableService].ok(
-                self._class_plugin_storage[key.value]
-            )
+                return e.fail_not_found(category, name)
+            return r[p.RegisterableService].ok(self._class_plugin_storage[key.value])
 
     def list_plugins(
         self,
@@ -307,7 +300,7 @@ class FlextRegistry(s[bool], m.RegistryOptions):
         """
         key_prefix = u.registry_plugin_key(category)
         if key_prefix.failure:
-            return flext_core.r[Sequence[str]].from_failure(key_prefix)
+            return r[Sequence[str]].from_failure(key_prefix)
         prefix = key_prefix.value
         with self._lock:
             keys = (
@@ -315,7 +308,7 @@ class FlextRegistry(s[bool], m.RegistryOptions):
                 if scope == c.RegistrationScope.INSTANCE
                 else self._class_plugin_storage.keys()
             )
-            return flext_core.r[Sequence[str]].ok(
+            return r[Sequence[str]].ok(
                 tuple(
                     sorted(
                         key.removeprefix(prefix)
@@ -345,20 +338,20 @@ class FlextRegistry(s[bool], m.RegistryOptions):
         """
         key = u.registry_plugin_key(category, name)
         if key.failure:
-            return flext_core.r[bool].from_failure(key)
+            return r[bool].from_failure(key)
         with self._lock:
             if scope == c.RegistrationScope.INSTANCE:
                 if key.value not in self._registered_keys:
-                    return flext_core.e.fail_not_found(category, name)
+                    return e.fail_not_found(category, name)
                 outcome = self.container.drop(key.value)
                 if outcome.failure:
                     return outcome
                 self._registered_keys.remove(key.value)
                 return outcome
             if key.value not in self._class_plugin_storage:
-                return flext_core.e.fail_not_found(category, name)
+                return e.fail_not_found(category, name)
             del self._class_plugin_storage[key.value]
-        return flext_core.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
 
 __all__: list[str] = ["FlextRegistry"]

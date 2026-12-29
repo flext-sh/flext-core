@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import m, t, tm, u
 
@@ -61,7 +61,7 @@ class TestsFlextCoreModels:
         tm.that(left, eq=right)
         tm.that({left: "found"}[right], eq="found")
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("x", "y"), [(2, "a"), (1, "b"), (9, "z")]
     )
     def test_value_objects_with_different_fields_are_unequal(
@@ -92,7 +92,7 @@ class TestsFlextCoreModels:
 
     def test_value_object_rejects_wrong_field_type(self) -> None:
         """Test value object rejects wrong field type."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
             self._SampleValue.model_validate({"x": "not-an-int", "y": "a"})
 
     # ----- Entity: value equality, explicit identity ---------------------------
@@ -116,7 +116,7 @@ class TestsFlextCoreModels:
         """Test a mutable entity is not hashable."""
         entity = self._SampleEntity(name="a")
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
+        with FlextInfraTestRunner.nodes.raises(TypeError):
             hash(entity)
 
     def test_entity_not_equal_to_non_entity_object(self) -> None:
@@ -180,7 +180,7 @@ class TestsFlextCoreModels:
     # ----- Pagination value object -------------------------------------------
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("page", "size"), [(1, 10), (3, 25), (5, 100)]
     )
     def test_pagination_exposes_page_and_size(page: int, size: int) -> None:

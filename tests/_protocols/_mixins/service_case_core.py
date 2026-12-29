@@ -45,6 +45,12 @@ class TestsFlextProtocolsMixinsServiceCaseCore:
         settings_overrides: t.JsonMapping | None
         initial_context: p.Context | None
 
+        def execute(
+            self,
+        ) -> p.Result[TestsFlextProtocolsMixinsServiceCaseCore.ServiceUserData]:
+            """Structural member projected from the owning model."""
+            ...
+
     @runtime_checkable
     class ServiceTestCase(FlextTestsProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""

@@ -13,15 +13,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal
 
-from flext_core import _typings
+from flext_core._typings import FlextTypingBase
 
 
 class FlextTypingConfig:
     """Type aliases for declarative config loading and env override."""
 
     type DocumentationLanguage = Literal["en", "pt-BR"]
-    type ConfigValue = _typings.FlextTypingBase.JsonValue
-    type ConfigMapping = Mapping[str, _typings.FlextTypingBase.JsonValue]
+    type ConfigValue = FlextTypingBase.JsonValue
+    type ConfigMapping = Mapping[str, FlextTypingBase.JsonValue]
     type ConfigOverrideMapping = Mapping[str, str]
 
 

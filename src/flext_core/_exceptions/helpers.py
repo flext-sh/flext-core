@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_core
-from flext_core import _utilities, p, t
+from flext_core import c, m, p, t
+from flext_core._utilities import FlextUtilitiesPydantic
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -43,9 +43,7 @@ class FlextExceptionsHelpers:
                 if value is not None:
                     entries.append((
                         key,
-                        _utilities.FlextUtilitiesPydantic.normalize_to_json_value(
-                            value
-                        ),
+                        FlextUtilitiesPydantic.normalize_to_json_value(value),
                     ))
         return tuple(entries)
 
@@ -59,10 +57,10 @@ class FlextExceptionsHelpers:
             The resulting ``m.Metadata | None``.
 
         """
-        if value is None or isinstance(value, flext_core.m.Metadata):
+        if value is None or isinstance(value, m.Metadata):
             return value
-        return flext_core.m.Metadata.model_validate({
-            flext_core.c.FIELD_ATTRIBUTES: (
+        return m.Metadata.model_validate({
+            c.FIELD_ATTRIBUTES: (
                 value.model_dump(mode="json")
                 if isinstance(value, p.HasModelDump)
                 else value

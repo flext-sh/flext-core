@@ -10,12 +10,11 @@ import time
 from functools import wraps
 from typing import TYPE_CHECKING, Annotated
 
-import flext_core
-from flext_core import _typings
+from flext_core import c, e, u
 from flext_core._decorators._logging import FlextDecoratorsLoggingPayloads
 from flext_core._models import FlextModelsPydantic
 from flext_core._protocols import FlextProtocolsLogging
-from flext_core._typings import FlextTypesPydantic
+from flext_core._typings import FlextTypesPydantic, FlextTypingBase
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -111,8 +110,8 @@ class FlextDecoratorsLogging(FlextDecoratorsLoggingPayloads):
                     ensure_correlation=ensure_correlation,
                 )
                 cls._context_type.apply_operation_name(op_name)
-                binding_result = flext_core.u.bind_context(
-                    flext_core.c.ContextScope.OPERATION,
+                binding_result = u.bind_context(
+                    c.ContextScope.OPERATION,
                     operation=op_name,
                 )
                 if binding_result.failure:
@@ -132,9 +131,7 @@ class FlextDecoratorsLogging(FlextDecoratorsLoggingPayloads):
                         ),
                     )
                 finally:
-                    flext_core.u.clear_scope(
-                        flext_core.c.ContextScope.OPERATION
-                    ).unwrap()
+                    u.clear_scope(c.ContextScope.OPERATION).unwrap()
 
             return wrapper
 
@@ -150,7 +147,7 @@ class FlextDecoratorsLogging(FlextDecoratorsLoggingPayloads):
         """
         if ensure_correlation:
             return cls._context_type.ensure_correlation_id()
-        current_id = flext_core.u.CORRELATION_ID.get()
+        current_id = u.CORRELATION_ID.get()
         return current_id if isinstance(current_id, str) else None
 
     @classmethod
@@ -181,18 +178,18 @@ class FlextDecoratorsLogging(FlextDecoratorsLoggingPayloads):
             tracked_duration = (
                 time.perf_counter() - spec.start_time if spec.track_perf else 0.0
             )
-            exc_kw: _typings.FlextTypingBase.MutableJsonMapping = {
+            exc_kw: FlextTypingBase.MutableJsonMapping = {
                 "function": spec.func_name,
                 "success": False,
-                "error": flext_core.e.error_text(exc),
+                "error": e.error_text(exc),
                 "error_type": exc.__class__.__name__,
-                flext_core.c.ContextScope.OPERATION: spec.op_name,
+                c.ContextScope.OPERATION: spec.op_name,
             }
             if spec.correlation_id is not None:
-                exc_kw[flext_core.c.ContextKey.CORRELATION_ID] = spec.correlation_id
+                exc_kw[c.ContextKey.CORRELATION_ID] = spec.correlation_id
             if spec.track_perf:
-                exc_kw["duration_ms"] = tracked_duration * flext_core.c.MS_PER_SECOND
-                exc_kw[flext_core.c.MetadataKey.DURATION_SECONDS] = tracked_duration
+                exc_kw["duration_ms"] = tracked_duration * c.MS_PER_SECOND
+                exc_kw[c.MetadataKey.DURATION_SECONDS] = tracked_duration
             spec.logger.exception(spec.op_name, exception=exc, **exc_kw)
             raise
         else:

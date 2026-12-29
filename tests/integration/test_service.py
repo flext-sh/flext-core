@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import TestsFlextFlextServiceLifecycleCases, c, tm, u
 
@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 _FETCH_CALL_COUNT = 2
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.integration
-@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_container")
+@FlextInfraTestRunner.nodes.mark.integration
+@FlextInfraTestRunner.nodes.mark.usefixtures("clean_container")
 class TestsFlextCoreService(TestsFlextFlextServiceLifecycleCases):
     """Behavioral contract of the user/notification/lifecycle services.
 
@@ -53,7 +53,7 @@ class TestsFlextCoreService(TestsFlextFlextServiceLifecycleCases):
     # ------------------------------------------------------------------ #
     # UserQueryService.fetch_user — value derivation contract
     # ------------------------------------------------------------------ #
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         c.ContextKey.USER_ID, ["test_user_123", "abc", "user-42"]
     )
     def test_fetch_user_derives_default_entity(self, user_id: str) -> None:

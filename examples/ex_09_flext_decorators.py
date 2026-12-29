@@ -9,8 +9,7 @@ from __future__ import annotations
 from functools import wraps
 from typing import TYPE_CHECKING
 
-import examples
-from examples import p
+from examples import p, r, u
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,7 +25,7 @@ def _log_result[**P, T](fn: Callable[P, T]) -> Callable[P, T]:
 
     @wraps(fn)
     def _wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
-        _ = examples.u.fetch_logger(fn.__name__).info(f"calling {fn.__name__}")
+        _ = u.fetch_logger(fn.__name__).info(f"calling {fn.__name__}")
         return fn(*args, **kwargs)
 
     return _wrapper
@@ -40,7 +39,7 @@ def run() -> p.Result[str]:
         A deterministic decorators-like response.
 
     """
-    return examples.r[str].ok("decorator-example")
+    return r[str].ok("decorator-example")
 
 
 class Ex09FlextDecorators:

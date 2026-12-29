@@ -10,9 +10,12 @@ from collections.abc import Mapping
 from enum import StrEnum
 from typing import TYPE_CHECKING, cast
 
-import flext_core
-from flext_core import _utilities, p, r, t
-from flext_core._utilities import FlextUtilitiesParserCoerce
+from flext_core import c, m, p, r, t
+from flext_core._utilities import (
+    FlextUtilitiesGuardsTypeModel,
+    FlextUtilitiesModel,
+    FlextUtilitiesParserCoerce,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,8 +40,8 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
             opts = options
         else:
             opts = cast(
-                "flext_core.m.ParseOptions[T]",
-                flext_core.m.ParseOptions.model_validate(kwargs),
+                "m.ParseOptions[T]",
+                m.ParseOptions.model_validate(kwargs),
             )
         return opts, f"{opts.field_name}: " if opts.field_name else ""
 
@@ -59,7 +62,7 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
         if value is None:
             return FlextUtilitiesParserTargets._parse_with_default(
                 opts,
-                flext_core.c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
+                c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
             ).unwrap()
         if isinstance(value, target):
             return value
@@ -68,7 +71,7 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
         def _on_failure(error: str) -> p.Result[T]:
             return FlextUtilitiesParserTargets._parse_with_default(
                 opts,
-                flext_core.c.ERR_PARSER_CANNOT_PARSE_TO_TARGET.format(
+                c.ERR_PARSER_CANNOT_PARSE_TO_TARGET.format(
                     field_prefix=fp,
                     source_type=value.__class__.__name__,
                     target_name=target_name,
@@ -79,7 +82,7 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
         def _on_success(parsed: T) -> p.Result[T]:
             return r[T].ok(parsed)
 
-        parsed_direct: p.Result[T] = _utilities.FlextUtilitiesModel.validate_value(
+        parsed_direct: p.Result[T] = FlextUtilitiesModel.validate_value(
             target,
             value,
         ).fold(
@@ -109,32 +112,26 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
         """
         opts, fp = FlextUtilitiesParserTargets._resolve_opts(options, kwargs)
         if not issubclass(target, StrEnum):
-            raise TypeError(
-                flext_core.c.ERR_PARSER_TARGET_NOT_STRENUM.format(field_prefix=fp)
-            )
+            raise TypeError(c.ERR_PARSER_TARGET_NOT_STRENUM.format(field_prefix=fp))
         target_name = target.__name__
         if value is None:
             if opts.default is not None:
                 return opts.default
             if opts.default_factory is not None:
                 return opts.default_factory()
-            raise ValueError(
-                flext_core.c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp)
-            )
+            raise ValueError(c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp))
         value_str = str(value)
         options_text = [member.value for member in target]
         if not opts.case_insensitive:
-            validation_result: p.Result[T] = (
-                _utilities.FlextUtilitiesModel.validate_value(
-                    target,
-                    value_str,
-                )
+            validation_result: p.Result[T] = FlextUtilitiesModel.validate_value(
+                target,
+                value_str,
             )
             if validation_result.success:
                 validated_enum: T = validation_result.value
                 return validated_enum
             raise ValueError(
-                flext_core.c.ERR_PARSER_CANNOT_PARSE_ENUM.format(
+                c.ERR_PARSER_CANNOT_PARSE_ENUM.format(
                     field_prefix=fp,
                     value=value_str,
                     target_name=target_name,
@@ -146,13 +143,13 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
             if member_val is None:
                 continue
             if member_val.lower() == value_str.lower():
-                validated_member: T = _utilities.FlextUtilitiesModel.validate_value(
+                validated_member: T = FlextUtilitiesModel.validate_value(
                     target,
                     member_val,
                 ).unwrap()
                 return validated_member
         raise ValueError(
-            flext_core.c.ERR_PARSER_CANNOT_PARSE_ENUM.format(
+            c.ERR_PARSER_CANNOT_PARSE_ENUM.format(
                 field_prefix=fp,
                 value=value_str,
                 target_name=target_name,
@@ -180,27 +177,25 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
 
         """
         opts, fp = FlextUtilitiesParserTargets._resolve_opts(options, kwargs)
-        if not _utilities.FlextUtilitiesGuardsTypeModel.model_type(target):
-            raise TypeError(
-                flext_core.c.ERR_PARSER_TARGET_NOT_BASEMODEL.format(field_prefix=fp)
-            )
+        if not FlextUtilitiesGuardsTypeModel.model_type(target):
+            raise TypeError(c.ERR_PARSER_TARGET_NOT_BASEMODEL.format(field_prefix=fp))
         if value is None:
             return FlextUtilitiesParserTargets._parse_with_default(
                 opts,
-                flext_core.c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
+                c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
             ).unwrap()
         if not isinstance(value, Mapping) and not isinstance(
             value,
-            flext_core.m.BaseModel,
+            m.BaseModel,
         ):
             raise TypeError(
-                flext_core.c.ERR_PARSER_CANNOT_PARSE_SCALAR_TO_MODEL.format(
+                c.ERR_PARSER_CANNOT_PARSE_SCALAR_TO_MODEL.format(
                     field_prefix=fp,
                     value=value,
                     target_name=target.__name__,
                 ),
             )
-        validation_result: p.Result[T] = _utilities.FlextUtilitiesModel.validate_value(
+        validation_result: p.Result[T] = FlextUtilitiesModel.validate_value(
             target,
             value,
             strict=opts.strict,
@@ -224,11 +219,11 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
         if value is None:
             return FlextUtilitiesParserTargets._parse_with_default(
                 opts,
-                flext_core.c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
+                c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
             ).unwrap()
         if target is str:
             coerced_value = value if isinstance(value, str) else str(value)
-            validated_str: T = _utilities.FlextUtilitiesModel.validate_value(
+            validated_str: T = FlextUtilitiesModel.validate_value(
                 target,
                 coerced_value,
             ).unwrap()
@@ -255,19 +250,15 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
             except (TypeError, ValueError):
                 coerced_val = None
             return (
-                _utilities.FlextUtilitiesModel.validate_value(
-                    target, coerced_val
-                ).unwrap()
+                FlextUtilitiesModel.validate_value(target, coerced_val).unwrap()
                 if coerced_val is not None
                 else None
             )
         if target in {int, float, str, bool}:
-            validated_primitive: T | None = (
-                _utilities.FlextUtilitiesModel.validate_value(
-                    target,
-                    value,
-                ).map_or(None)
-            )
+            validated_primitive: T | None = FlextUtilitiesModel.validate_value(
+                target,
+                value,
+            ).map_or(None)
             return validated_primitive
         return None
 

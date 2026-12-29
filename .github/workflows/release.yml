@@ -24,8 +24,10 @@ name: Release
   push:
     branches:
       - 0.12.0-dev
+
     tags:
       - "v*"
+
   workflow_dispatch:
     inputs:
       tag:
@@ -166,7 +168,8 @@ jobs:
     needs: identity
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && needs.identity.outputs.proven != 'true')
+      (github.event_name == 'push' && needs.identity.outputs.proven != 'true' &&
+       (github.ref_type == 'branch' || needs.identity.outputs.release_commit == 'true'))
     # The called CI lists runs (tree proof) and prunes its own caches.
     permissions:
       actions: write
@@ -251,7 +254,6 @@ jobs:
             __pycache__
             .pytest_cache
             .ruff_cache
-            .mypy_cache
             .benchmarks
             .hypothesis
             ~/.cache/uv/*
@@ -371,7 +373,6 @@ jobs:
             __pycache__
             .pytest_cache
             .ruff_cache
-            .mypy_cache
             .benchmarks
             .hypothesis
             ~/.cache/uv/*

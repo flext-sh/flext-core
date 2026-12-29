@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import examples
+from examples import r
 
 if TYPE_CHECKING:
     from examples import p
@@ -21,7 +21,7 @@ def run() -> p.Result[str]:
         A successful handler-like response.
 
     """
-    return examples.r[str].ok("handler-example")
+    return r[str].ok("handler-example")
 
 
 class ExamplesFlextHandlers:

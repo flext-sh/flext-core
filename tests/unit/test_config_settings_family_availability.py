@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from zoneinfo import ZoneInfo
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests import config, lazy, settings, tm
 
@@ -30,9 +30,7 @@ class TestsConfigSettingsFamilyAvailability:
     """Prove the layer-0 SSOT reaches every public family without reverse imports."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "module_name", _FAMILY_SURFACES
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("module_name", _FAMILY_SURFACES)
     def test_family_module_loads_alongside_config_settings(
         module_name: str,
     ) -> None:
