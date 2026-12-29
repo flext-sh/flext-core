@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import ItemsView, KeysView, Mapping, ValuesView
-from typing import ClassVar, Literal, Self
+from typing import ClassVar, Literal, Self, cast
 
 from pydantic import ValidationError
 
@@ -109,7 +109,7 @@ class FlextModelsEntry:
             str_strip_whitespace=False,
         )
 
-        syntax: Literal["text", "number", "flag", "map", "entry"] = (
+        syntax: Literal["text", "number", "flag", "map", "json", "entry"] = (
             FlextModelsPydantic.Field(
                 default="text",
                 description="Type of the attribute value.",
@@ -210,7 +210,7 @@ class FlextModelsEntry:
 
         Readers are named after the schema syntax and return concrete types:
         ``text(key)``, ``texts(key)``, ``number(key)``, ``flag(key)``,
-        ``mapping(key)`` and ``entries(key)``.
+        ``mapping(key)``, ``payload(key)`` and ``entries(key)``.
         """
 
         model_config: ClassVar[t.ConfigDict] = FlextModelsPydantic.ConfigDict(
@@ -302,7 +302,13 @@ class FlextModelsEntry:
             """
             rule = self._rule(key)
             declared = f"{rule.syntax} with many" if rule.many else rule.syntax
-            reader = "texts" if syntax == "text" and many else syntax
+            reader = (
+                "texts"
+                if syntax == "text" and many
+                else "payload"
+                if syntax == "json"
+                else syntax
+            )
             if rule.syntax != syntax or (syntax == "text" and rule.many != many):
                 msg = (
                     f"{self.kind} '{self.id}': attribute {key!r} is declared as "
@@ -408,13 +414,36 @@ class FlextModelsEntry:
             """
             self._expect(key, "map")
             stored = self._stored(key)
-            if not isinstance(stored, Mapping) or not all(
-                isinstance(item_key, str) and isinstance(item_value, str)
-                for item_key, item_value in stored.items()
-            ):
+            if not isinstance(stored, Mapping):
                 msg = f"{self.kind} '{self.id}': attribute {key!r} is not a map"
                 raise TypeError(msg)
-            return dict(stored)
+            normalized: dict[str, str] = {}
+            for item_key, item_value in stored.items():
+                if not isinstance(item_key, str) or not isinstance(item_value, str):
+                    msg = f"{self.kind} '{self.id}': attribute {key!r} is not a map"
+                    raise TypeError(msg)
+                normalized[item_key] = item_value
+            return normalized
+
+        def payload(self, key: str) -> t.JsonValue:
+            """Read one JSON attribute.
+
+            Args:
+                key: Attribute name.
+
+            Returns:
+                The stored JSON value.
+
+            Raises:
+                TypeError: If the attribute is not declared as json.
+
+            """
+            self._expect(key, "json")
+            stored = self._stored(key)
+            if isinstance(stored, tuple):
+                msg = f"{self.kind} '{self.id}': attribute {key!r} is not a JSON value"
+                raise TypeError(msg)
+            return cast("t.JsonValue", stored)
 
         def entries(self, key: str) -> tuple[p.Entry, ...]:
             """Read one nested-entries attribute.
@@ -1371,7 +1400,41 @@ class FlextModelsEntry:
                 return value
             if rule.syntax == "map":
                 return cls._normalize_map(value, where)
+            if rule.syntax == "json":
+                return cls._normalize_json(value, where)
             msg = f"{where} expects a mapping of entries; got {_describe(value)}"
+            raise TypeError(msg)
+
+        @classmethod
+        def _normalize_json(cls, value: t.JsonValue, where: str) -> t.JsonValue:
+            """Normalize one JSON attribute value.
+
+            Args:
+                value: Raw value.
+                where: Message prefix naming kind, id and attribute.
+
+            Returns:
+                The normalized JSON value.
+
+            Raises:
+                TypeError: If the value is not JSON-compatible.
+
+            """
+            if value is None or isinstance(value, (str, bool, int, float)):
+                return value
+            if isinstance(value, Mapping):
+                normalized: dict[str, t.JsonValue] = {}
+                for key, item in value.items():
+                    if not isinstance(key, str):
+                        msg = (
+                            f"{where} expects a JSON object with text keys; got {key!r}"
+                        )
+                        raise TypeError(msg)
+                    normalized[key] = cls._normalize_json(item, where)
+                return normalized
+            if isinstance(value, (list, tuple)):
+                return [cls._normalize_json(item, where) for item in value]
+            msg = f"{where} expects a JSON value; got {_describe(value)}"
             raise TypeError(msg)
 
         @classmethod

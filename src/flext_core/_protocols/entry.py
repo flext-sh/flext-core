@@ -25,7 +25,7 @@ class FlextProtocolsEntry:
         """Structural data contract projected from the owning model."""
 
         @property
-        def syntax(self) -> Literal["text", "number", "flag", "map", "entry"]:
+        def syntax(self) -> Literal["text", "number", "flag", "map", "json", "entry"]:
             """Type of the attribute value."""
             ...
 
@@ -140,6 +140,10 @@ class FlextProtocolsEntry:
 
         def mapping(self, key: str) -> Mapping[str, str]:
             """Read one map attribute."""
+            ...
+
+        def payload(self, key: str) -> t.JsonValue:
+            """Read one JSON attribute."""
             ...
 
         def entries(self, key: str) -> tuple[FlextProtocolsEntry.Entry, ...]:
