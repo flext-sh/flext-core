@@ -49,6 +49,10 @@ if settings.debug is not False:
 
 Read `log_level` directly; `debug` and `trace` are independent typed flags on the model.
 
+Use `c.DEBUG_MODE_DESCRIPTION`, `c.TRACE_MODE_DESCRIPTION`, and `c.LOG_LEVEL_DESCRIPTION`
+to reuse the Core field labels in command options. The constants are available
+before the settings model loads.
+
 ```python
 from flext_core import FlextSettings
 

@@ -141,11 +141,15 @@ class FlextSettings(FlextSettingsDirectories):
             FlextConstantsSettings.ENV_FILE_ENV_VAR, namespace
         )
 
-    debug: Annotated[bool, Field(description="Enable debug mode")] = False
-    trace: Annotated[
-        bool, Field(description="Enable detailed stacks and high-volume diagnostics")
+    debug: Annotated[
+        bool, Field(description=FlextConstantsSettings.DEBUG_MODE_DESCRIPTION)
     ] = False
-    log_level: str = Field(default="INFO", description="Log level")
+    trace: Annotated[
+        bool, Field(description=FlextConstantsSettings.TRACE_MODE_DESCRIPTION)
+    ] = False
+    log_level: str = Field(
+        default="INFO", description=FlextConstantsSettings.LOG_LEVEL_DESCRIPTION
+    )
     logging_profile: FlextConstantsLogging.LoggingProfile = Field(
         default=FlextConstantsLogging.LoggingProfile.CONSOLE,
         description="Diagnostic output presentation",
