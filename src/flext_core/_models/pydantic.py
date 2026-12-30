@@ -49,7 +49,7 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 from typing_extensions import TypeForm
 
-from flext_core import FlextTypingNativeExport, _models, c, t
+from flext_core import FlextTypingNativeExport, c, t
 
 
 class FlextModelsPydantic:
@@ -231,10 +231,10 @@ class FlextModelsPydantic:
 
     ENFORCED_CONFIG: ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
         hide_input_in_errors=True,
-        extra=FlextConstantsSettings.EXTRA_CONFIG_FORBID,
-        defer_build=FlextConstantsSettings.MODEL_DEFER_BUILD,
-        use_enum_values=FlextConstantsSettings.MODEL_USE_ENUM_VALUES,
-        validate_default=FlextConstantsSettings.MODEL_VALIDATE_DEFAULT,
+        extra=c.EXTRA_CONFIG_FORBID,
+        defer_build=c.MODEL_DEFER_BUILD,
+        use_enum_values=c.MODEL_USE_ENUM_VALUES,
+        validate_default=c.MODEL_VALIDATE_DEFAULT,
     )
     """The policy every enforced model and every empty collection validates with."""
 
