@@ -11,6 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 
 from flext_infra import FlextInfraTestRunner
@@ -189,3 +190,28 @@ class TestsFlextCoreModels:
 
         tm.that(pagination.page, eq=page)
         tm.that(pagination.size, eq=size)
+
+    # ----- Canonical configuration imports ----------------------------------
+
+    @staticmethod
+    @FlextInfraTestRunner.nodes.mark.slow
+    def test_models_module_imports_in_a_fresh_process() -> None:
+        """O módulo de modelos carrega em processo novo sem pydantic_settings.
+
+        A configuração canônica resolve os nomes de constantes pelo dono
+        (``_constants``); um nome ausente quebra o import de todo consumidor
+        que instala o core (NameError na classe de corpo de módulo).
+        """
+        script = (
+            "import sys\n"
+            "import flext_core._models.pydantic as module\n"
+            "assert module.FlextModelsPydantic.ENFORCED_CONFIG['extra']\n"
+            "print('pydantic_settings' in sys.modules)\n"
+        )
+        executed = u.Cli.run(
+            [sys.executable, "-c", script],
+            m.Cli.RunRequest(check=False, live=False),
+        )
+        observed = tm.ok(executed)
+        tm.that(observed.outcome.raw_return_code, eq=0, msg=observed.stderr)
+        tm.that(observed.stdout, eq="False\n")

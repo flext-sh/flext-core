@@ -49,7 +49,8 @@ from pydantic.fields import FieldInfo
 from pydantic_core import PydanticOmit, core_schema
 from typing_extensions import TypeForm
 
-from flext_core import FlextTypingNativeExport, _models, c, t
+from flext_core import FlextTypingNativeExport, c, t
+from flext_core._constants import FlextConstantsSettings
 
 
 class FlextModelsPydantic:
