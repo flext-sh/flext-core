@@ -345,40 +345,6 @@ class FlextProtocolsLogging:
             ...
 
     @runtime_checkable
-    class Entry(FlextProtocolsPydantic.Base, Protocol):
-        """Entry protocol (read-only)."""
-
-        @property
-        def attributes(self) -> Mapping[str, Sequence[str]]:
-            """Entry attributes as immutable mapping."""
-            ...
-
-        @property
-        def dn(self) -> str:
-            """Distinguished name."""
-            ...
-
-        def add_attribute(self, name: str, values: Sequence[str]) -> Self:
-            """Add attribute values, returning self for chaining."""
-            ...
-
-        def remove_attribute(self, name: str) -> Self:
-            """Remove attribute, returning self for chaining."""
-            ...
-
-        def update_attribute(self, name: str, values: Sequence[str]) -> Self:
-            """Update attribute values, returning self for chaining."""
-            ...
-
-        def to_dict(self) -> Mapping[str, t.Scalar]:
-            """Convert to dictionary representation."""
-            ...
-
-        def to_ldif(self) -> str:
-            """Convert to LDIF format."""
-            ...
-
-    @runtime_checkable
     class TextStream(Protocol):
         """Protocol for text-based output streams (stdout, stderr, file handles)."""
 

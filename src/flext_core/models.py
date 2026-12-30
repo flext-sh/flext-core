@@ -25,6 +25,7 @@ from flext_core._models import (
     FlextModelsCqrs,
     FlextModelsDomainEvent,
     FlextModelsEntity,
+    FlextModelsEntry,
     FlextModelsErrors,
     FlextModelsExceptionParams,
     FlextModelsHandler,
@@ -62,6 +63,7 @@ class FlextModels(
     FlextModelsRegistry,
     FlextModelsService,
     FlextModelsSettings,
+    FlextModelsEntry,
 ):
     """Facade that groups DDD building blocks for CQRS-ready domains.
 

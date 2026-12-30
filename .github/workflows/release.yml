@@ -24,8 +24,10 @@ name: Release
   push:
     branches:
       - 0.12.0-dev
+
     tags:
       - "v*"
+
   workflow_dispatch:
     inputs:
       tag:
