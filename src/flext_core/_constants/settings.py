@@ -23,6 +23,12 @@ class FlextConstantsSettings:
     ENV_FILE_ENV_VAR: ClassVar[str] = "FLEXT_ENV_FILE"
     """Bootstrap env var that overrides the .env path."""
 
+    DEBUG_MODE_DESCRIPTION: ClassVar[str] = "Enable debug mode"
+    TRACE_MODE_DESCRIPTION: ClassVar[str] = (
+        "Enable detailed stacks and high-volume diagnostics"
+    )
+    LOG_LEVEL_DESCRIPTION: ClassVar[str] = "Log level"
+
     EXTRA_CONFIG_FORBID: ClassVar[Literal["forbid"]] = "forbid"
     EXTRA_CONFIG_IGNORE: ClassVar[Literal["ignore"]] = "ignore"
     SERIALIZATION_ISO8601: ClassVar[Literal["iso8601"]] = "iso8601"
