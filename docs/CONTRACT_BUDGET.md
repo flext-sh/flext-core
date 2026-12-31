@@ -23,7 +23,7 @@
 and the operator ruling of the same date on that cutover.
 The budget and baseline below are historical inventory, not a second execution
 queue or evidence that a migration has passed. Current execution and acceptance
-belong to the active Bead and branch-matched workspace law.
+belong to the work record and branch-matched workspace law.
 
 **Owner**: this session **Scope**: flext-core/src ONLY (tests/examples/docs follow after
 src is green) **Gate order**: per-module ruff = 0 → pyrefly = 0 → next module. pytest
