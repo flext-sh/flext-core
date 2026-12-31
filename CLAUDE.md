@@ -5,20 +5,20 @@
 1. Truth: never claim done/green/resolved without command, exit code, decisive output.
 2. Root cause: no bypass, fallback, shim, suppression, stub, hardcode, or old+new
    coexistence.
-3. Beads first: claim/update bead before file write, shell, or multi-step work; update
-   after every repo-state change.
+3. Beads is optional: never required, never blocking; a missing `bd` is at most a
+   warning.
 4. Research first: inspect code, docs, canonical sources before acting; never invent
    APIs, flags, facts, or behavior.
 5. Owner first: use the project's declared facades/primitives; do not reimplement them
    locally.
 6. Gate discipline: if a gate blocks, stop and escalate with the exact command/edit;
    never route around it.
-7. Landing: native gates, commit, fast-forward push, bead evidence.
+7. Landing: native gates, commit, fast-forward push.
 8. Push rejection: FF push rejected on divergence → stop; no autonomous
    rebase/force-push; escalate with git error + local vs remote SHAs.
 9. Escalation: impossible rule → exact error. Rule conflict → present both with numbers.
    Unclear → one targeted question. Never guess.
-10. Precedence: NEWEST > OLDEST. USER REQUEST > BEADS > ADRs > SKILLs > DOCS > default.
+10. Precedence: NEWEST > OLDEST. USER REQUEST > ADRs > SKILLs > DOCS > default.
     Adjust lower/older to higher/newer. Doubt → ASK USER FIRST.
 
 <!-- /INVIOLABLE-LAW-PRELUDE -->
@@ -28,7 +28,6 @@
 Canonical governance lives in this repo's `AGENTS.md`. **Do not duplicate rules here** —
 keep only project-specific notes below.
 
-- **Task tracking:** `bd` (beads). Run `bd prime`.
 - **Validation:** prefer `make` targets (`make lints` / `make check` / `make tests`).
 - **Tools:** `ast-grep` (`sg`) for structural search; never `rm` / `sed -i` (use the
   Edit tool or `trash-put`).
