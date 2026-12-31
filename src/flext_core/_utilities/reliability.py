@@ -22,13 +22,9 @@ from flext_core import c, m, p, r
 from flext_core._utilities import FlextUtilitiesArgs
 
 if TYPE_CHECKING:
-    from flext_core import t
-
-
-if TYPE_CHECKING:
     from collections.abc import Callable
 
-type _HandledExceptions = tuple[type[Exception], ...]
+    from flext_core import t
 
 
 class FlextUtilitiesReliability:
@@ -36,8 +32,8 @@ class FlextUtilitiesReliability:
 
     @staticmethod
     def _resolve_handled(
-        catch: type[Exception] | _HandledExceptions | None,
-    ) -> _HandledExceptions:
+        catch: type[Exception] | t.HandledExceptions | None,
+    ) -> t.HandledExceptions:
         """Resolve the handled-exception tuple from the ``catch`` specification.
 
         Returns:
@@ -53,7 +49,7 @@ class FlextUtilitiesReliability:
     @staticmethod
     def try_[TResult](
         operation: Callable[[], TResult],
-        catch: type[Exception] | _HandledExceptions | None = None,
+        catch: type[Exception] | t.HandledExceptions | None = None,
         *,
         op_name: str = "execute guarded operation",
     ) -> p.Result[TResult]:
@@ -78,7 +74,7 @@ class FlextUtilitiesReliability:
     def guard_result[TResult](
         operation: Callable[[], p.Result[TResult]],
         *,
-        catch: type[Exception] | _HandledExceptions | None = None,
+        catch: type[Exception] | t.HandledExceptions | None = None,
         op_name: str = "execute guarded operation",
     ) -> p.Result[TResult]:
         """Boundary-guard a Result-returning operation.
