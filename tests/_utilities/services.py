@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, override
 
-from flext_tests import r
-
 from flext_core import s
-from tests import c, m, p, t
+from tests import c, m, p, r, t
 from tests._utilities import TestsFlextUtilitiesRailwayServices
 
 

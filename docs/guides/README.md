@@ -12,6 +12,7 @@ sourced from code and docstrings.
 - [Anti patterns best practices](anti-patterns-best-practices.md)
 - [Codemod rules](codemod-rules.md)
 - [Configuration](configuration.md)
+- [Declarative entries](declarative-entries.md)
 - [Dependency injection advanced](dependency-injection-advanced.md)
 - [Development](development.md)
 - [Domain driven design](domain-driven-design.md)

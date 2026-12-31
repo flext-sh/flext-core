@@ -16,8 +16,6 @@ from flext_infra import FlextInfraTestRunner
 
 from tests import c, t, tm, u
 
-type _ConvValue = str | float | int | bool | None
-
 
 class TestsFlextCoreUtilities:
     """Public-contract tests for the shared utilities facade."""
@@ -80,7 +78,7 @@ class TestsFlextCoreUtilities:
         ],
     )
     def test_to_bool_follows_truthiness(
-        value: _ConvValue,
+        value: t.Tests.ConvValue,
         *,
         expected: bool,
     ) -> None:
@@ -93,7 +91,7 @@ class TestsFlextCoreUtilities:
         [("5", 5), (3.9, 3), ("x", 0), ("", 0), (None, 0)],
     )
     def test_to_int_parses_or_defaults_to_zero(
-        value: _ConvValue,
+        value: t.Tests.ConvValue,
         expected: int,
     ) -> None:
         """Test to int parses or defaults to zero."""
@@ -105,7 +103,7 @@ class TestsFlextCoreUtilities:
         [("1.5", 1.5), ("2", 2.0), ("x", 0.0)],
     )
     def test_to_float_parses_or_defaults_to_zero(
-        value: _ConvValue,
+        value: t.Tests.ConvValue,
         expected: float,
     ) -> None:
         """Test to float parses or defaults to zero."""
@@ -127,7 +125,7 @@ class TestsFlextCoreUtilities:
         ("value", "expected"), [(5, "5"), (None, "")]
     )
     def test_to_str_stringifies_with_empty_default(
-        value: _ConvValue,
+        value: t.Tests.ConvValue,
         expected: str,
     ) -> None:
         """Test to str stringifies with empty default."""
