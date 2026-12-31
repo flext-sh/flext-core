@@ -288,6 +288,7 @@ base.mk
 __pyrefly_virtual__/
 .beads/
 .beads-credential-key
+.beads.gate.lock
 .dolt/
 .gc/
 .benchmarks/
