@@ -11,7 +11,7 @@ from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from datetime import datetime
 from pathlib import Path
 from types import GenericAlias, UnionType
-from typing import ForwardRef, TypeAliasType
+from typing import ForwardRef, TypeAliasType, TypeVar
 
 import typing_extensions
 
@@ -132,6 +132,8 @@ class FlextTypingBase(FlextTypesPydantic):
     (``TypeForm(Mapping[str, int])``), without importing typing_extensions
     outside the facades. A PEP 695 ``type`` alias is not callable; the owner's
     special form is."""
+    ResultViewT_co = TypeVar("ResultViewT_co", covariant=True)
+    type HandledExceptions = tuple[type[Exception], ...]
 
 
 __all__: list[str] = ["FlextTypingBase"]
