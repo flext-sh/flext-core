@@ -89,7 +89,7 @@ class FlextUtilitiesPydantic(
         raise TypeError(message)
 
     @staticmethod
-    def _json_data[OutputT: t.JsonValue](
+    def json_data[OutputT: t.JsonValue](
         value: p.GuardInput | p.ModelInput,
         adapter: t.ValueAdapter[OutputT],
     ) -> OutputT:
@@ -112,7 +112,7 @@ class FlextUtilitiesPydantic(
             A validated JSON scalar, object or array.
 
         """
-        return FlextUtilitiesPydantic._json_data(
+        return FlextUtilitiesPydantic.json_data(
             value, FlextUtilitiesTypingAdapterJson.json_value_adapter()
         )
 
@@ -126,7 +126,7 @@ class FlextUtilitiesPydantic(
             The validated JSON mapping.
 
         """
-        return FlextUtilitiesPydantic._json_data(
+        return FlextUtilitiesPydantic.json_data(
             value, FlextUtilitiesTypingAdapterJson.json_dict_adapter()
         )
 

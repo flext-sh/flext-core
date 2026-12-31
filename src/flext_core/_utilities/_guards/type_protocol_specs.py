@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 class FlextUtilitiesGuardsTypeProtocolSpecs:
     @classmethod
     @cache
-    def _get_protocol_specs(
+    def get_protocol_specs(
         cls,
     ) -> Mapping[str, Callable[[p.ProtocolGuardInput], bool]]:
         return MappingProxyType({
@@ -45,14 +45,14 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
             ),
             "handler": lambda v: isinstance(v, p.Handler),
             "logger": lambda v: isinstance(v, p.Logger),
-            "result": cls._result_like,
+            "result": cls.result_like,
             "service": lambda v: isinstance(v, p.Service),
             "middleware": lambda v: isinstance(v, p.Middleware),
         })
 
     @classmethod
     @cache
-    def _get_protocol_type_map(cls) -> Mapping[type, str]:
+    def get_protocol_type_map(cls) -> Mapping[type, str]:
         return MappingProxyType({
             p.Settings: c.Directory.CONFIG.value,
             p.Context: c.FIELD_CONTEXT,
@@ -72,7 +72,7 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
         return isinstance(value, p.Context)
 
     @staticmethod
-    def _result_like(value: p.ProtocolGuardInput) -> bool:
+    def result_like(value: p.ProtocolGuardInput) -> bool:
         return isinstance(value, p.Result)
 
     @staticmethod
@@ -91,12 +91,12 @@ class FlextUtilitiesGuardsTypeProtocolSpecs:
         return isinstance(value, p.ResultView)
 
     @classmethod
-    def _check_protocol(cls, value: p.ProtocolGuardInput, name: str) -> bool:
+    def check_protocol(cls, value: p.ProtocolGuardInput, name: str) -> bool:
         if name == c.FIELD_CONTEXT:
             return cls.context(value)
         matched = False
         try:
-            matched = cls._get_protocol_specs()[name](value)
+            matched = cls.get_protocol_specs()[name](value)
         except c.EXC_ATTR_RUNTIME_TYPE:
             matched = False
         return matched

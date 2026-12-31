@@ -29,7 +29,7 @@ class FlextUtilitiesLoggingEntrypoints(
     """Create the bound loggers and emit through the caller's own logger."""
 
     @classmethod
-    def _direct_logger(cls) -> p.Logger:
+    def direct_logger(cls) -> p.Logger:
         """Let native structlog resolve the real caller on each direct emission.
 
         Returns:
@@ -43,7 +43,7 @@ class FlextUtilitiesLoggingEntrypoints(
         return cls.create_module_logger(native.name)
 
     @staticmethod
-    def _event_message(
+    def event_message(
         message: str | p.FailureLike, context: dict[str, p.LogValue]
     ) -> str:
         """Return the event message, moving a failure's causal data to context.
@@ -80,10 +80,10 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        message = cls._event_message(message, context)
+        message = cls.event_message(message, context)
         if context.get("exc_info") is None and sys.exc_info()[0] is not None:
             context["exc_info"] = True
-        return cls._direct_logger().log(
+        return cls.direct_logger().log(
             level if level is not None else c.LogLevel.INFO,
             message,
             *args,
@@ -118,8 +118,8 @@ class FlextUtilitiesLoggingEntrypoints(
             The native logging result.
 
         """
-        message = cls._event_message(message, context)
-        return cls._direct_logger().trace(message, *args, **context)
+        message = cls.event_message(message, context)
+        return cls.direct_logger().trace(message, *args, **context)
 
     @classmethod
     def warning(

@@ -17,7 +17,7 @@ class FlextUtilitiesMapperAccess:
     """Compose mapper access through its internal part hierarchy."""
 
     @staticmethod
-    def _normalize_accessible_value(
+    def normalize_accessible_value(
         value: t.JsonPayload | p.BaseModel | p.HasModelDump | p.ValidatorSpec | None,
     ) -> t.JsonPayload | t.JsonValue:
         """Normalize protocol-accessible values.
@@ -38,10 +38,10 @@ class FlextUtilitiesMapperAccess:
             return FlextUtilitiesPydantic.normalize_to_container(
                 m.ConfigMap.model_validate(model_dump_attr()),
             )
-        return FlextUtilitiesMapperAccess._normalize_payload_value(value)
+        return FlextUtilitiesMapperAccess.normalize_payload_value(value)
 
     @staticmethod
-    def _normalize_payload_value(
+    def normalize_payload_value(
         value: t.JsonPayload | p.BaseModel | p.HasModelDump | p.ValidatorSpec | None,
     ) -> t.JsonPayload | t.JsonValue:
         """Normalize the payload shapes that never expose ``model_dump``.
@@ -54,10 +54,10 @@ class FlextUtilitiesMapperAccess:
             return str(value)
         if isinstance(value, c.CONTAINER_TYPES):
             return value
-        return FlextUtilitiesMapperAccess._container_or_string(value)
+        return FlextUtilitiesMapperAccess.container_or_string(value)
 
     @staticmethod
-    def _container_or_string(
+    def container_or_string(
         value: t.JsonPayload | p.BaseModel | p.HasModelDump | p.ValidatorSpec,
     ) -> t.JsonPayload | t.JsonValue:
         """Return container values as-is and everything else stringified.
@@ -82,7 +82,7 @@ class FlextUtilitiesMapperAccess:
         return str(value)
 
     @staticmethod
-    def _resolve_raw_value(
+    def resolve_raw_value(
         raw: t.JsonPayload | None,
         key_part: str,
     ) -> p.Result[t.JsonPayload]:
@@ -102,7 +102,7 @@ class FlextUtilitiesMapperAccess:
         )
 
     @staticmethod
-    def _extract_get_value(
+    def extract_get_value(
         current: t.JsonPayload
         | t.JsonMapping
         | m.ConfigMap
@@ -128,7 +128,7 @@ class FlextUtilitiesMapperAccess:
             mapping_obj = current
         if mapping_obj is not None:
             result = (
-                FlextUtilitiesMapperAccess._resolve_raw_value(
+                FlextUtilitiesMapperAccess.resolve_raw_value(
                     mapping_obj[key_part],
                     key_part,
                 )
@@ -140,7 +140,7 @@ class FlextUtilitiesMapperAccess:
                 )
             )
         elif hasattr(current, key_part):
-            result = FlextUtilitiesMapperAccess._resolve_raw_value(
+            result = FlextUtilitiesMapperAccess.resolve_raw_value(
                 getattr(current, key_part),
                 key_part,
             )
@@ -149,7 +149,7 @@ class FlextUtilitiesMapperAccess:
         return result
 
     @staticmethod
-    def _extract_handle_array_index(
+    def extract_handle_array_index(
         current: t.JsonPayload
         | t.JsonMapping
         | Sequence[t.JsonValue | t.JsonPayload]
@@ -174,14 +174,14 @@ class FlextUtilitiesMapperAccess:
                 "extract array index",
                 c.ERR_MAPPER_NOT_A_SEQUENCE,
             )
-        index_result = FlextUtilitiesMapperAccess._normalize_array_index(
+        index_result = FlextUtilitiesMapperAccess.normalize_array_index(
             array_match,
             len(sequence),
         )
         return index_result.map(lambda index: sequence[index])
 
     @staticmethod
-    def _normalize_array_index(array_match: str, sequence_size: int) -> p.Result[int]:
+    def normalize_array_index(array_match: str, sequence_size: int) -> p.Result[int]:
         try:
             idx = int(array_match)
         except ValueError:
@@ -198,7 +198,7 @@ class FlextUtilitiesMapperAccess:
         )
 
     @staticmethod
-    def _get_raw(
+    def get_raw(
         data: p.AccessibleData | p.ConfigModelInput,
         key: str,
     ) -> t.JsonPayload | t.JsonValue:
@@ -210,13 +210,13 @@ class FlextUtilitiesMapperAccess:
         """
         match data:
             case dict() | Mapping() if key in data:
-                return FlextUtilitiesMapperAccess._normalize_accessible_value(data[key])
+                return FlextUtilitiesMapperAccess.normalize_accessible_value(data[key])
             case m.ConfigMap() | m.Dict() if key in data.root:
-                return FlextUtilitiesMapperAccess._normalize_accessible_value(
+                return FlextUtilitiesMapperAccess.normalize_accessible_value(
                     data.root[key],
                 )
             case _ if hasattr(data, key):
-                return FlextUtilitiesMapperAccess._normalize_accessible_value(
+                return FlextUtilitiesMapperAccess.normalize_accessible_value(
                     getattr(data, key),
                 )
             case _:

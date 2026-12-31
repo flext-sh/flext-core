@@ -30,7 +30,7 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
     """Own the native handler graph and its fail-loud delivery boundary."""
 
     @classmethod
-    def _handler_factory(cls, options: p.StructlogOptions) -> p.OutputLoggerFactory:
+    def handler_factory(cls, options: p.StructlogOptions) -> p.OutputLoggerFactory:
         """Own one native handler graph per composition.
 
         Returns:
@@ -95,7 +95,7 @@ class FlextUtilitiesLoggingHandlers(FlextUtilitiesLoggingProcessors):
         ]
         if console_renderer:
             processors.append(
-                partial(cls._console_event, runtime_settings=runtime_settings)
+                partial(cls.console_event, runtime_settings=runtime_settings)
             )
         processors.append(
             structlog.dev.ConsoleRenderer(colors=False)

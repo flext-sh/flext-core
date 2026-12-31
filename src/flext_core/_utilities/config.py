@@ -389,7 +389,7 @@ class FlextUtilitiesConfig:
     )
 
     @staticmethod
-    def _expand_one(match: t.RegexMatch, env: Mapping[str, str]) -> str:
+    def expand_one(match: t.RegexMatch, env: Mapping[str, str]) -> str:
         """Resolve one ``${VAR}`` / ``${VAR:-default}`` match against ``env``.
 
         Returns:
@@ -403,7 +403,7 @@ class FlextUtilitiesConfig:
         return default if default is not None else ""
 
     @staticmethod
-    def _expand_str(value: str, env: Mapping[str, str]) -> str:
+    def expand_str(value: str, env: Mapping[str, str]) -> str:
         """Expand innermost ``${...}`` repeatedly so nested defaults resolve.
 
         Returns:
@@ -413,7 +413,7 @@ class FlextUtilitiesConfig:
         current = value
 
         def _expand_match(match: t.RegexMatch) -> str:
-            return FlextUtilitiesConfig._expand_one(match, env)
+            return FlextUtilitiesConfig.expand_one(match, env)
 
         for _ in range(c.CONFIG_EXPAND_MAX_PASSES):
             expanded = FlextUtilitiesConfig._EXPAND_PATTERN.sub(_expand_match, current)
@@ -522,7 +522,7 @@ class FlextUtilitiesConfig:
 
         """
         if isinstance(value, str):
-            return FlextUtilitiesConfig._expand_str(value, env)
+            return FlextUtilitiesConfig.expand_str(value, env)
         if isinstance(value, Mapping):
             return {
                 key: FlextUtilitiesConfig.config_env_override(item, env)

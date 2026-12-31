@@ -32,7 +32,7 @@ class FlextUtilitiesParserCoerce:
     }
 
     @staticmethod
-    def _parse_normalize_str(
+    def parse_normalize_str(
         value: t.JsonPayload,
         *,
         case: str = c.ParserCase.LOWER.value,
@@ -48,7 +48,7 @@ class FlextUtilitiesParserCoerce:
         return op(value_str) if op else value_str
 
     @staticmethod
-    def _coerce_to_bool(value: t.JsonPayload) -> p.Result[bool]:
+    def coerce_to_bool(value: t.JsonPayload) -> p.Result[bool]:
         """Coerce value to bool. Returns None if not coercible.
 
         Returns:
@@ -56,7 +56,7 @@ class FlextUtilitiesParserCoerce:
 
         """
         if isinstance(value, str):
-            normalized_val = FlextUtilitiesParserCoerce._parse_normalize_str(
+            normalized_val = FlextUtilitiesParserCoerce.parse_normalize_str(
                 value,
                 case="lower",
             )
@@ -68,7 +68,7 @@ class FlextUtilitiesParserCoerce:
         return r[bool].ok(bool(value))
 
     @staticmethod
-    def _coerce_to_float(value: t.JsonPayload) -> p.Result[float]:
+    def coerce_to_float(value: t.JsonPayload) -> p.Result[float]:
         """Coerce value to float. Returns None if not coercible.
 
         Returns:
@@ -86,7 +86,7 @@ class FlextUtilitiesParserCoerce:
         )
 
     @staticmethod
-    def _coerce_to_int(value: t.JsonPayload) -> p.Result[int]:
+    def coerce_to_int(value: t.JsonPayload) -> p.Result[int]:
         """Coerce value to int. Returns None if not coercible.
 
         Returns:
@@ -104,7 +104,7 @@ class FlextUtilitiesParserCoerce:
         )
 
     @staticmethod
-    def _parse_with_default[T](
+    def parse_with_default[T](
         options: p.ParseOptions[T],
         error_msg: str,
     ) -> p.Result[T]:
@@ -140,7 +140,7 @@ class FlextUtilitiesParserCoerce:
         else:
             str_value = str(value)
         if case:
-            return FlextUtilitiesParserCoerce._parse_normalize_str(str_value, case=case)
+            return FlextUtilitiesParserCoerce.parse_normalize_str(str_value, case=case)
         return str_value
 
 

@@ -12,47 +12,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from pathlib import Path
-from textwrap import dedent
-from typing import cast
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import c, m, p, r, tm, u
-
-
-def write_pyproject(tmp_path: Path, body: str) -> Path:
-    """Write a pyproject document under the test root.
-
-    Returns:
-        The test root path.
-
-    """
-    (tmp_path / c.PYPROJECT_FILENAME).write_text(
-        dedent(body).lstrip(), encoding="utf-8"
-    )
-    return tmp_path
-
-
-def _read(root: Path) -> p.ResultView[p.ProjectMetadata]:
-    """Read project metadata through the canonical owner chain.
-
-    Returns:
-        The resulting ``p.ResultView[p.ProjectMetadata]``.
-
-    """
-    resolved = root.resolve()
-    try:
-        document = u.read_project_document_cached(resolved)
-        meta = u.build_project_metadata(resolved, document)
-    except (OSError, ValueError) as exc:
-        return cast(
-            "p.ResultView[p.ProjectMetadata]",
-            r[p.ProjectMetadata].fail(
-                f"cannot read project metadata from {resolved}: {exc}",
-                exception=exc,
-            ),
-        )
-    return cast("p.ResultView[p.ProjectMetadata]", r[p.ProjectMetadata].ok(meta))
+from tests import c, m, tm, u
+from tests._utilities.utilities_project_metadata_read import (
+    TestsFlextUtilitiesUtilitiesProjectMetadataRead,
+)
 
 
 class TestsFlextUtilitiesProjectMetadataRead:
@@ -83,7 +49,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tmp_path: Path,
     ) -> None:
         """Test read project metadata parses minimal pyproject."""
-        root = write_pyproject(
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
             tmp_path,
             f"""
             [project]
@@ -92,7 +58,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
             description = "LDIF"
             """,
         )
-        meta = _read(root).value
+        meta = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root).value
         tm.that(meta, is_=m.ProjectMetadata)
         tm.that(meta.project.name, eq=c.Tests.SAMPLE_PROJECT_NAME)
         tm.that(meta.class_stem, eq=c.Tests.SAMPLE_PROJECT_CLASS_STEM)
@@ -102,7 +68,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tmp_path: Path,
     ) -> None:
         """Test read project metadata extracts author names from project table."""
-        root = write_pyproject(
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
             tmp_path,
             f"""
             [project]
@@ -114,7 +80,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
             ]
             """,
         )
-        meta = _read(root).value
+        meta = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root).value
         tm.that(
             tuple(author.name for author in meta.project.authors),
             eq=(c.Tests.SAMPLE_AUTHOR_ALICE, c.Tests.SAMPLE_AUTHOR_BOB),
@@ -125,7 +91,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tmp_path: Path,
     ) -> None:
         """Test read project metadata derives package name and stem from name."""
-        root = write_pyproject(
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
             tmp_path,
             f"""
             [project]
@@ -133,7 +99,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
             version = "{c.Tests.SAMPLE_PROJECT_VERSION}"
             """,
         )
-        meta = _read(root).value
+        meta = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root).value
         tm.that(meta.package_name, eq=c.Tests.SAMPLE_PROJECT_NAME.replace("-", "_"))
         tm.that(meta.class_stem, eq=c.Tests.SAMPLE_PROJECT_CLASS_STEM)
 
@@ -142,7 +108,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tmp_path: Path,
     ) -> None:
         """Test read project metadata extracts optional url and requires python."""
-        root = write_pyproject(
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
             tmp_path,
             f"""
             [project]
@@ -152,7 +118,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
             urls = {{Homepage = "https://example.com"}}
             """,
         )
-        meta = _read(root).value
+        meta = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root).value
         tm.that(meta.project.requires_python, eq=">=3.13")
         tm.that(meta.project.urls.homepage, eq="https://example.com")
 
@@ -161,7 +127,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tmp_path: Path,
     ) -> None:
         """Test read project metadata defaults optional fields when absent."""
-        root = write_pyproject(
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
             tmp_path,
             f"""
             [project]
@@ -169,7 +135,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
             version = "{c.Tests.SAMPLE_PROJECT_VERSION}"
             """,
         )
-        meta = _read(root).value
+        meta = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root).value
         tm.that(meta.project.requires_python, eq="")
         tm.that(meta.project.urls.homepage, eq="")
         tm.that(meta.project.authors, eq=())
@@ -177,7 +143,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
     @staticmethod
     def test_project_metadata_is_immutable(tmp_path: Path) -> None:
         """Test project metadata is immutable."""
-        root = write_pyproject(
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
             tmp_path,
             f"""
             [project]
@@ -185,7 +151,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
             version = "{c.Tests.SAMPLE_PROJECT_VERSION}"
             """,
         )
-        meta = _read(root).value
+        meta = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root).value
         tm.rejects_assignment(
             meta,
             "package_name",
@@ -198,7 +164,7 @@ class TestsFlextUtilitiesProjectMetadataRead:
         tmp_path: Path,
     ) -> None:
         """Test read project metadata fails on missing pyproject."""
-        result = _read(tmp_path)
+        result = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(tmp_path)
         tm.ok(result.failure)
 
     @staticmethod
@@ -216,7 +182,9 @@ class TestsFlextUtilitiesProjectMetadataRead:
         match_pattern: str,
     ) -> None:
         """Test read project metadata fails on incomplete pyproject."""
-        root = write_pyproject(tmp_path, body)
-        result = _read(root)
+        root = TestsFlextUtilitiesUtilitiesProjectMetadataRead.write_pyproject(
+            tmp_path, body
+        )
+        result = TestsFlextUtilitiesUtilitiesProjectMetadataRead.read(root)
         tm.ok(result.failure)
         tm.ok(match_pattern in (result.error or ""))

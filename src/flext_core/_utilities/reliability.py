@@ -35,7 +35,7 @@ class FlextUtilitiesReliability:
     """Reliability patterns for resilient, dispatcher-safe operations."""
 
     @staticmethod
-    def _resolve_handled(
+    def resolve_handled(
         catch: type[Exception] | _HandledExceptions | None,
     ) -> _HandledExceptions:
         """Resolve the handled-exception tuple from the ``catch`` specification.
@@ -68,7 +68,7 @@ class FlextUtilitiesReliability:
             The resulting ``p.Result[TResult]``.
 
         """
-        handled = FlextUtilitiesReliability._resolve_handled(catch)
+        handled = FlextUtilitiesReliability.resolve_handled(catch)
         try:
             return r[TResult].ok(operation())
         except handled as exc:
@@ -96,7 +96,7 @@ class FlextUtilitiesReliability:
             The resulting ``p.Result[TResult]``.
 
         """
-        handled = FlextUtilitiesReliability._resolve_handled(catch)
+        handled = FlextUtilitiesReliability.resolve_handled(catch)
         try:
             return operation()
         except handled as exc:

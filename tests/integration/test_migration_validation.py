@@ -12,7 +12,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, override
+from typing import override
 
 from flext_infra import FlextInfraTestRunner
 
@@ -28,27 +28,9 @@ from tests import (
     tm,
     u,
 )
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
+from tests._utilities.migration_validation import TestsFlextUtilitiesMigrationValidation
 
 _OBSERVED_VALUE = 5
-
-
-def capture_output[T](
-    emit: Callable[[], T], capture: p.Tests.OutputCapture, *, contains: str
-) -> T:
-    """Check native captured output without assuming a configured logging sink.
-
-    Returns:
-        The resulting ``T``.
-
-    """
-    result = emit()
-    captured = capture.readouterr()
-    tm.that(captured.out + captured.err, has=contains)
-    return result
 
 
 class TestsFlextCoreMigrationValidation:
@@ -248,7 +230,7 @@ class TestsFlextCoreMigrationValidation:
         """The logging DSL produces observable output for the given message."""
         logger = u.fetch_logger(__name__)
 
-        _ = capture_output(
+        _ = TestsFlextUtilitiesMigrationValidation.capture_output(
             lambda: logger.info("migration probe message"),
             capfd,
             contains="migration probe message",

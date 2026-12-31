@@ -16,16 +16,7 @@ from collections.abc import MutableSequence
 from flext_infra import FlextInfraTestRunner
 
 from tests import p, r, tm, u
-
-
-def _floor_divide(dividend: int, divisor: int) -> int:
-    """Divide two integers, raising ``ZeroDivisionError`` when the divisor is zero.
-
-    Returns:
-        The resulting ``int``.
-
-    """
-    return dividend // divisor
+from tests._utilities.result_transforms import TestsFlextUtilitiesResultTransforms
 
 
 class TestsFlextResultTransforms:
@@ -34,7 +25,9 @@ class TestsFlextResultTransforms:
     @staticmethod
     def test_safe_wraps_successful_call_as_success() -> None:
         """Safe returns a success carrying the wrapped function's return value."""
-        result: p.Result[int] = r.safe(_floor_divide)(10, 2)
+        result: p.Result[int] = r.safe(
+            TestsFlextUtilitiesResultTransforms.floor_divide
+        )(10, 2)
 
         _ = u.Tests.assert_success(result)
         tm.that(result.value, eq=5)
@@ -42,7 +35,9 @@ class TestsFlextResultTransforms:
     @staticmethod
     def test_safe_captures_raised_exception_as_failure() -> None:
         """Safe converts a raised exception into a failure preserving its message."""
-        result: p.Result[int] = r.safe(_floor_divide)(10, 0)
+        result: p.Result[int] = r.safe(
+            TestsFlextUtilitiesResultTransforms.floor_divide
+        )(10, 0)
 
         tm.fail(result)
         tm.that(result.error, eq="integer division or modulo by zero")

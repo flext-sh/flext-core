@@ -11,13 +11,12 @@ from typing import TYPE_CHECKING
 from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContainer, c, e, m, tm
+from tests._utilities.service_registration_spec import (
+    TestsFlextUtilitiesServiceRegistrationSpec,
+)
 
 if TYPE_CHECKING:
     from tests import p
-
-
-def _factory() -> str:
-    return "factory-value"
 
 
 class TestsFlextServiceRegistrationSpecOwner:
@@ -45,8 +44,12 @@ class TestsFlextServiceRegistrationSpecOwner:
         container = FlextContainer(
             registration=m.ServiceRegistrationSpec(
                 services={"service": "value"},
-                factories={"factory": _factory},
-                resources={"resource": _factory},
+                factories={
+                    "factory": TestsFlextUtilitiesServiceRegistrationSpec.factory
+                },
+                resources={
+                    "resource": TestsFlextUtilitiesServiceRegistrationSpec.factory
+                },
             ),
         )
 
@@ -59,7 +62,9 @@ class TestsFlextServiceRegistrationSpecOwner:
     @staticmethod
     def test_spec_rejects_a_prebuilt_record_as_a_factory() -> None:
         """A spec declares raw values only; a registration record is not one."""
-        record = m.FactoryRegistration(name="factory", factory=_factory)
+        record = m.FactoryRegistration(
+            name="factory", factory=TestsFlextUtilitiesServiceRegistrationSpec.factory
+        )
 
         with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             _ = m.ServiceRegistrationSpec.model_validate({

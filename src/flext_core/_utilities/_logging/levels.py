@@ -23,7 +23,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
     """Own log severity validation, threshold admission and level resolution."""
 
     @classmethod
-    def _log_threshold(cls) -> int:
+    def log_threshold(cls) -> int:
         """Return the elected minimum severity applied before enrichment.
 
         Raises:
@@ -58,7 +58,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
         return value
 
     @staticmethod
-    def _resolve_effective_log_level(
+    def resolve_effective_log_level(
         *,
         debug: bool,
         log_level: t.LogLevel,
@@ -92,7 +92,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
         _ = logger, method_name
         level = logging.getLevelNamesMapping()[str(event_dict["level"]).upper()]
         admitted_level = (
-            FlextUtilitiesLoggingLevels._log_threshold()
+            FlextUtilitiesLoggingLevels.log_threshold()
             if threshold is None
             else threshold
         )
@@ -130,7 +130,7 @@ class FlextUtilitiesLoggingLevels(FlextUtilitiesLoggingState):
             if value is not None
         }
         selected = current.clone(**overrides)
-        level = cls._resolve_effective_log_level(
+        level = cls.resolve_effective_log_level(
             log_level=c.LogLevel(
                 logging.getLevelName(cls.level_number(selected.log_level))
             ),

@@ -17,27 +17,7 @@ from pathlib import Path
 from flext_infra import FlextInfraTestRunner
 
 from tests import FlextVersion, c, tm
-
-
-def _write_version_metadata(tmp_path: Path, version: str) -> Path:
-    """Write the ``flext-version-contract`` dist-info METADATA for ``version``.
-
-    Returns:
-        The created dist-info directory path.
-
-    """
-    distribution_path = tmp_path / "flext_version_contract.dist-info"
-    distribution_path.mkdir()
-    (distribution_path / "METADATA").write_text(
-        "\n".join((
-            "Metadata-Version: 2.4",
-            "Name: flext-version-contract",
-            f"Version: {version}",
-            "",
-        )),
-        encoding="utf-8",
-    )
-    return distribution_path
+from tests._utilities.version import TestsFlextUtilitiesVersion
 
 
 class TestsFlextCoreVersion:
@@ -84,7 +64,9 @@ class TestsFlextCoreVersion:
         tmp_path: Path,
     ) -> None:
         """Every supported qualifier preserves the integer release triple."""
-        distribution_path = _write_version_metadata(tmp_path, version)
+        distribution_path = TestsFlextUtilitiesVersion.write_version_metadata(
+            tmp_path, version
+        )
         package_metadata = PathDistribution(distribution_path).metadata
 
         class VersionContract(FlextVersion):
@@ -102,7 +84,9 @@ class TestsFlextCoreVersion:
         tmp_path: Path,
     ) -> None:
         """Metadata without major, minor, and patch components fails loudly."""
-        distribution_path = _write_version_metadata(tmp_path, version)
+        distribution_path = TestsFlextUtilitiesVersion.write_version_metadata(
+            tmp_path, version
+        )
         package_metadata = PathDistribution(distribution_path).metadata
 
         with FlextInfraTestRunner.nodes.raises(
