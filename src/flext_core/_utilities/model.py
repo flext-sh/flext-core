@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, overload
 
 from pydantic import TypeAdapter
 
-from flext_core import c, e, m, p, r, t
+from flext_core import c, m, p, r, t
+from flext_core._exceptions import FlextExceptionsFactories
 from flext_core._models import FlextModelsPydantic
 from flext_core._utilities import FlextUtilitiesArgs, FlextUtilitiesTypingAdapterJson
 
@@ -100,14 +101,14 @@ class FlextUtilitiesModel:
             )
             if from_json:
                 if not isinstance(data, c.STR_BINARY_TYPES):
-                    return e.fail_validation(
+                    return FlextExceptionsFactories.fail_validation(
                         "json_input",
                         error="JSON validation requires str or bytes input",
                     )
                 return r[TValue].ok(adapter.validate_json(data, strict=strict))
             return r[TValue].ok(adapter.validate_python(data, strict=strict))
         except c.EXC_ATTR_RUNTIME_VALIDATION as exc:
-            return e.fail_validation(error=exc)
+            return FlextExceptionsFactories.fail_validation(error=exc)
 
 
 __all__: list[str] = ["FlextUtilitiesModel"]

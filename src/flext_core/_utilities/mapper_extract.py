@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from flext_core import c, e, m, p, r, t
+from flext_core import c, m, p, r, t
+from flext_core._exceptions import FlextExceptionsTemplate
 from flext_core._utilities import (
     FlextUtilitiesGuardsTypeCore,
     FlextUtilitiesMapperAccess,
@@ -163,7 +164,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         for i, part in enumerate(parts):
             if current is None:
                 return FlextUtilitiesMapperExtract._extract_fail_or_default(
-                    e.render_template(
+                    FlextExceptionsTemplate.render_template(
                         c.ERR_TEMPLATE_PATH_IS_NONE,
                         path=separator.join(parts[:i]),
                     ),
@@ -220,10 +221,10 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 separator=separator,
             )
         except (AttributeError, TypeError, ValueError, KeyError, IndexError) as exc:
-            text = e.error_text(exc)
+            text = FlextExceptionsTemplate.error_text(exc)
             return r[t.JsonPayload].fail_op(
                 "extract path",
-                e.render_template(
+                FlextExceptionsTemplate.render_template(
                     c.ERR_TEMPLATE_EXTRACT_FAILED,
                     operation="extract",
                     error=text,

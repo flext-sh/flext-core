@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from flext_core import c, e, m, p, r, t
+from flext_core import c, m, p, r, t
+from flext_core._exceptions import FlextExceptionsTemplate
 from flext_core._models import FlextModelsContainers
 from flext_core._utilities import FlextUtilitiesGuardsTypeCore, FlextUtilitiesPydantic
 
@@ -95,7 +96,9 @@ class FlextUtilitiesMapperAccess:
         if raw is None:
             return r[t.JsonPayload].fail_op(
                 "resolve extracted value",
-                e.render_template(c.ERR_TEMPLATE_PATH_IS_NONE, path=key_part),
+                FlextExceptionsTemplate.render_template(
+                    c.ERR_TEMPLATE_PATH_IS_NONE, path=key_part
+                ),
             )
         return r[t.JsonPayload].ok(
             raw if FlextUtilitiesGuardsTypeCore.container_value(raw) else str(raw),
@@ -118,7 +121,9 @@ class FlextUtilitiesMapperAccess:
         """
         not_found_result: p.Result[t.JsonPayload] = r[t.JsonPayload].fail_op(
             "extract key",
-            e.render_template(c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part),
+            FlextExceptionsTemplate.render_template(
+                c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part
+            ),
         )
         result: p.Result[t.JsonPayload]
         mapping_obj: Mapping[str, t.JsonValue | t.JsonPayload] | None = None
@@ -135,7 +140,9 @@ class FlextUtilitiesMapperAccess:
                 if key_part in mapping_obj
                 else r[t.JsonPayload].fail_op(
                     "extract mapping key",
-                    e.render_template(c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part)
+                    FlextExceptionsTemplate.render_template(
+                        c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part
+                    )
                     + " in Mapping",
                 )
             )
@@ -187,14 +194,18 @@ class FlextUtilitiesMapperAccess:
         except ValueError:
             return r[int].fail_op(
                 "extract array index",
-                e.render_template(c.ERR_TEMPLATE_INVALID_INDEX, index=array_match),
+                FlextExceptionsTemplate.render_template(
+                    c.ERR_TEMPLATE_INVALID_INDEX, index=array_match
+                ),
             )
         resolved_idx = sequence_size + idx if idx < 0 else idx
         if 0 <= resolved_idx < sequence_size:
             return r[int].ok(resolved_idx)
         return r[int].fail_op(
             "extract array index",
-            e.render_template(c.ERR_TEMPLATE_INDEX_OUT_OF_RANGE, index=idx),
+            FlextExceptionsTemplate.render_template(
+                c.ERR_TEMPLATE_INDEX_OUT_OF_RANGE, index=idx
+            ),
         )
 
     @staticmethod

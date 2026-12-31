@@ -24,7 +24,8 @@ from yaml import CSafeLoader, ScalarNode
 from yaml.constructor import ConstructorError, SafeConstructor
 from yaml.resolver import BaseResolver
 
-from flext_core import c, e, r, t
+from flext_core import c, r, t
+from flext_core._exceptions import FlextExceptionsTemplate
 from flext_core._utilities import (
     FlextUtilitiesGuardsTypeCore,
     FlextUtilitiesReliability,
@@ -316,7 +317,7 @@ class FlextUtilitiesConfig:
             except yaml.YAMLError as exc:
                 return result.fail(f"YAML parse error: {exc}", exception=exc)
             except ValidationError as exc:
-                reason = e.error_text(exc)
+                reason = FlextExceptionsTemplate.error_text(exc)
                 return result.fail(
                     f"YAML value is not JSON-compatible: {reason}", exception=exc
                 )
@@ -346,7 +347,7 @@ class FlextUtilitiesConfig:
                     exception=exc,
                 )
             except ValidationError as exc:
-                reason = e.error_text(exc)
+                reason = FlextExceptionsTemplate.error_text(exc)
                 return r[t.JsonMapping].fail(
                     f"YAML value is not JSON-compatible: {path}: {reason}",
                     exception=exc,
