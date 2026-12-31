@@ -13,9 +13,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import Callable, Mapping, MutableSequence
+from typing import TYPE_CHECKING
 
 from flext_tests import FlextTestsTypes
+
+if TYPE_CHECKING:
+    from tests import e, p
 
 
 class TestsFlextTypes(FlextTestsTypes):
@@ -56,6 +60,10 @@ class TestsFlextTypes(FlextTestsTypes):
 
         type CentralizedUnion = str | int | float | None
         "Centralized multi-arm alias used by enforcement regression fixtures."
+        type V1Payload = str | p.Tests.User | p.Tests.EmailResponse
+        type FailureFactory = Callable[[], p.Result[bool]]
+        type ErrorFactory = Callable[[], e.BaseError]
+        type ConvValue = str | float | int | bool | None
 
 
 t = TestsFlextTypes
