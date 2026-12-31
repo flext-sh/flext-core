@@ -21,7 +21,9 @@ from flext_core._models._project_metadata import (
 class FlextModelsProjectMetadataFields:
     """Leaf field contracts shared by the aggregate model layers."""
 
-    class ProjectAuthor(FlextModelsPyprojectIngressContract):
+    class ProjectAuthor(
+        FlextModelsPyprojectIngressContract.FlextModelsPyprojectIngressContract
+    ):
         """One PEP 621 project author."""
 
         name: Annotated[str, Field(default="", description="Author display name")] = ""
@@ -29,7 +31,9 @@ class FlextModelsProjectMetadataFields:
             ""
         )
 
-    class ProjectUrls(FlextModelsPyprojectIngressContract):
+    class ProjectUrls(
+        FlextModelsPyprojectIngressContract.FlextModelsPyprojectIngressContract
+    ):
         """Canonical project URL fields from the PEP 621 URL table."""
 
         homepage: Annotated[
@@ -57,7 +61,9 @@ class FlextModelsProjectMetadataFields:
             ),
         ] = ""
 
-    class ProjectToolFlextProject(FlextModelsProjectMetadataContract):
+    class ProjectToolFlextProject(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """``[tool.flext.project]`` contract."""
 
         class_stem_override: Annotated[
@@ -91,7 +97,9 @@ class FlextModelsProjectMetadataFields:
             ),
         ] = None
 
-    class ProjectToolFlextReadmeSection(FlextModelsProjectMetadataContract):
+    class ProjectToolFlextReadmeSection(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """One ordered project README section declaration."""
 
         id: Annotated[
@@ -173,7 +181,9 @@ class FlextModelsProjectMetadataFields:
                 raise ValueError(msg)
             return self
 
-    class ProjectToolFlextDocs(FlextModelsProjectMetadataContract):
+    class ProjectToolFlextDocs(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """``[tool.flext.docs]`` contract."""
 
         documentation_language: Annotated[
@@ -205,7 +215,9 @@ class FlextModelsProjectMetadataFields:
                 raise ValueError(msg)
             return self
 
-    class ProjectToolFlextWorkspace(FlextModelsProjectMetadataContract):
+    class ProjectToolFlextWorkspace(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """``[tool.flext.workspace]`` contract."""
 
         attached: Annotated[
@@ -213,7 +225,9 @@ class FlextModelsProjectMetadataFields:
             Field(default=False, description="Attach project to its parent workspace"),
         ] = False
 
-    class ProjectToolFlextNamespace(FlextModelsProjectMetadataContract):
+    class ProjectToolFlextNamespace(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """``[tool.flext.namespace]`` contract."""
 
         enabled: Annotated[

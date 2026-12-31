@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, TypeVar, overload, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, overload, runtime_checkable
 
 from flext_core import t
 
@@ -19,9 +19,6 @@ if TYPE_CHECKING:
     from types import TracebackType
 
     from flext_core._protocols import FlextProtocolsBase
-
-
-_ResultViewT_co = TypeVar("_ResultViewT_co", covariant=True)
 
 
 class FlextProtocolsResult:
@@ -38,7 +35,7 @@ class FlextProtocolsResult:
     ]
 
     @runtime_checkable
-    class ResultView(Protocol[_ResultViewT_co]):
+    class ResultView(Protocol[t.ResultViewT_co]):
         """Covariant read-only result state observed by assertions and reporting."""
 
         @property
@@ -54,7 +51,7 @@ class FlextProtocolsResult:
         @property
         def failure(self) -> bool: ...
         @property
-        def value(self) -> _ResultViewT_co: ...
+        def value(self) -> t.ResultViewT_co: ...
 
     @runtime_checkable
     class FailureLike(Protocol):
