@@ -11,12 +11,15 @@ from typing import ClassVar
 from flext_core._models import FlextModelsPydantic
 
 
-class FlextModelsProjectMetadataContract(FlextModelsPydantic.BaseModel):
-    """Frozen declaration base for owned project metadata."""
+class FlextModelsProjectMetadataContract:
+    """Project metadata model parts."""
 
-    model_config: ClassVar[FlextModelsPydantic.ConfigDict] = (
-        FlextModelsPydantic.ConfigDict(frozen=True, extra="forbid")
-    )
+    class FlextModelsProjectMetadataContract(FlextModelsPydantic.BaseModel):
+        """Frozen declaration base for owned project metadata."""
+
+        model_config: ClassVar[FlextModelsPydantic.ConfigDict] = (
+            FlextModelsPydantic.ConfigDict(frozen=True, extra="forbid")
+        )
 
 
 __all__: list[str] = ["FlextModelsProjectMetadataContract"]

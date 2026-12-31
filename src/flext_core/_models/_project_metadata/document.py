@@ -21,7 +21,9 @@ from flext_core._models._project_metadata import (
 class FlextModelsProjectMetadataDocument(FlextModelsProjectMetadataAggregates):
     """Validated TOML document sub-tables and canonical domain aggregate."""
 
-    class PyprojectTool(FlextModelsPyprojectIngressContract):
+    class PyprojectTool(
+        FlextModelsPyprojectIngressContract.FlextModelsPyprojectIngressContract
+    ):
         """Owned subset of the top-level ``[tool]`` table."""
 
         flext: Annotated[
@@ -32,7 +34,9 @@ class FlextModelsProjectMetadataDocument(FlextModelsProjectMetadataAggregates):
             ),
         ] = Field(default_factory=FlextModelsProjectMetadataAggregates.ProjectToolFlext)
 
-    class ProjectMetadata(FlextModelsProjectMetadataContract):
+    class ProjectMetadata(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """Canonical project metadata retaining exact validated source objects."""
 
         root: Annotated[Path, Field(description="Project root")]
