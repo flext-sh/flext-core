@@ -21,7 +21,9 @@ from flext_core._models._project_metadata import (
 class FlextModelsProjectMetadataAggregates(FlextModelsProjectMetadataFields):
     """Validated PEP 621 and FLEXT aggregate declarations."""
 
-    class Project(FlextModelsPyprojectIngressContract):
+    class Project(
+        FlextModelsPyprojectIngressContract.FlextModelsPyprojectIngressContract
+    ):
         """Complete owned PEP 621 project metadata used by FLEXT."""
 
         name: Annotated[str, Field(min_length=1)]
@@ -58,7 +60,9 @@ class FlextModelsProjectMetadataAggregates(FlextModelsProjectMetadataFields):
             Field(default=(), description="Project search keywords"),
         ] = ()
 
-    class ProjectToolFlext(FlextModelsProjectMetadataContract):
+    class ProjectToolFlext(
+        FlextModelsProjectMetadataContract.FlextModelsProjectMetadataContract
+    ):
         """Complete ``[tool.flext]`` contract."""
 
         project: Annotated[
