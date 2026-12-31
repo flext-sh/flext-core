@@ -241,17 +241,21 @@ class TestsFlextCoreLazyExports:
     def test_runtime_facades_defer_settings_and_stay_under_import_budget(
         letter: str,
     ) -> None:
-        """Opening a facade stays within the Core budget and defers settings."""
-        model_check = (
-            "assert m.StrictModel\n"
-            "assert not {'asyncio', 'dotenv', 'fastapi'} & sys.modules.keys()\n"
-            if letter == "m"
-            else ""
-        )
+        """Opening a facade stays in budget and defers settings and logging."""
+        letter_check = {
+            "m": (
+                "assert m.StrictModel\n"
+                "assert not {'asyncio', 'dotenv', 'fastapi'} & sys.modules.keys()\n"
+            ),
+            "u": (
+                "assert not {'asyncio', 'rich', 'ssl', 'structlog'} "
+                "& sys.modules.keys()\n"
+            ),
+        }.get(letter, "")
         script = (
             "import sys\n"
             f"from flext_core import {letter}\n"
-            f"{model_check}"
+            f"{letter_check}"
             "core_modules = sum(name == 'flext_core' or "
             "name.startswith('flext_core.') for name in sys.modules)\n"
             "print(core_modules < 200, 'pydantic_settings' in sys.modules)\n"
