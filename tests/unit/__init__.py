@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
+    from tests.unit._result_scenarios import TestsFlextResultScenarios
     from tests.unit.test_config_toml_sections import TestsFlextCoreConfigTomlSections
     from tests.unit.test_lazy_no_prediscovery import TestsFlextCoreLazyNoPrediscovery
     from tests.unit.test_payload_native_leaves import TestsFlextCorePayloadNativeLeaves
@@ -32,6 +33,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "TestsFlextCorePayloadNativeLeaves": ".test_payload_native_leaves",
     "TestsFlextCoreServiceOperationListing": ".test_service_operation_listing",
     "TestsFlextCoreUtilitiesModelsFamily": ".test_utilities_models_family",
+    "TestsFlextResultScenarios": "._result_scenarios",
     "TestsFlextServiceOperationSelection": ".test_service_operation_selection",
 }
 __all__ = (
@@ -40,6 +42,7 @@ __all__ = (
     "TestsFlextCorePayloadNativeLeaves",
     "TestsFlextCoreServiceOperationListing",
     "TestsFlextCoreUtilitiesModelsFamily",
+    "TestsFlextResultScenarios",
     "TestsFlextServiceOperationSelection",
 )
 
