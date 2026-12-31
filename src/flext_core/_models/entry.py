@@ -23,6 +23,7 @@ from flext_core import p, t
 from flext_core._models import FlextModelsBase, FlextModelsPydantic
 
 _KINDS_KEY = "kinds"
+_ENTRIES_BY_KIND_KEY = "entries_by_kind"
 _RESERVED_KEYS = frozenset({"id", "kind", "enabled"})
 _SCHEMA_KEYS = frozenset({
     "syntax",
@@ -567,7 +568,9 @@ class FlextModelsEntry:
 
             Args:
                 document: One domain mapping: ``kinds`` plus one collection per
-                    kind, named by the plural of the kind.
+                    kind, named by the plural of the kind; the model-dump
+                    shape (``kinds`` plus ``entries_by_kind``) is accepted
+                    too, so a dumped catalog documents back unchanged.
 
             Returns:
                 The validated catalog.
@@ -586,6 +589,8 @@ class FlextModelsEntry:
                 raise ValueError(msg)
             kinds = cls._parse_kinds(raw_kinds)
             cls._check_kind_references(kinds)
+            if _ENTRIES_BY_KIND_KEY in document:
+                document = cls._document_from_dump(document, kinds)
             entries = cls._parse_entries(document, kinds)
             return cls(kinds=kinds, entries_by_kind=entries)
 
@@ -979,6 +984,196 @@ class FlextModelsEntry:
                         f"attribute {sibling!r}; 'disjoint' requires 'map' or 'entry'"
                     )
                     raise ValueError(msg)
+
+        @classmethod
+        def _document_from_dump(
+            cls,
+            document: Mapping[str, t.JsonValue],
+            kinds: Mapping[str, Mapping[str, FlextModelsEntry.AttributeRule]],
+        ) -> dict[str, t.JsonValue]:
+            """Return the declarative document of one model-dump shape document.
+
+            A dumped catalog carries ``kinds`` and ``entries_by_kind``, where
+            every entry keeps the ``attributes`` wrapper and nested entries
+            arrive as a list of mappings keyed by ``id``. The dump shape is
+            inverted into the declarative document: one collection per kind,
+            named by its plural, with flat entries and mapping-shaped nested
+            entries, so the same parser validates both shapes.
+
+            Args:
+                document: The dump shape document.
+                kinds: Parsed rules of every declared kind.
+
+            Returns:
+                The equivalent declarative document.
+
+            Raises:
+                TypeError: If ``entries_by_kind`` or one entry has the wrong shape.
+                ValueError: If ``entries_by_kind`` names an unknown kind or
+                    repeats a kind already declared as a collection.
+
+            """
+            raw_dump = document.get(_ENTRIES_BY_KIND_KEY)
+            if not isinstance(raw_dump, Mapping):
+                msg = "entry document 'entries_by_kind' must be a mapping"
+                raise TypeError(msg)
+            converted: dict[str, t.JsonValue] = {
+                key: value
+                for key, value in document.items()
+                if key != _ENTRIES_BY_KIND_KEY
+            }
+            for kind, raw_items in raw_dump.items():
+                rules = kinds.get(kind)
+                if rules is None:
+                    msg = f"unknown kind {kind!r}"
+                    raise ValueError(msg)
+                collection = f"{kind}s"
+                if collection in converted:
+                    msg = f"entry document declares kind {kind!r} twice"
+                    raise ValueError(msg)
+                converted[collection] = cls._collection_from_dump(
+                    kind, raw_items, rules, kinds
+                )
+            return converted
+
+        @classmethod
+        def _collection_from_dump(
+            cls,
+            kind: str,
+            raw_items: t.JsonValue,
+            rules: Mapping[str, FlextModelsEntry.AttributeRule],
+            kinds: Mapping[str, Mapping[str, FlextModelsEntry.AttributeRule]],
+        ) -> list[dict[str, t.JsonValue]]:
+            """Return the flat declarative entries of one dumped collection.
+
+            Args:
+                kind: Kind of the collection.
+                raw_items: Dumped entries of the kind.
+                rules: Parsed rules of the kind.
+                kinds: Parsed rules of every declared kind.
+
+            Returns:
+                The flat entries in dump order.
+
+            Raises:
+                TypeError: If the collection or one entry has the wrong shape.
+
+            """
+            if not isinstance(raw_items, (list, tuple)):
+                msg = (
+                    f"kind '{kind}': entries must be a list; got {_describe(raw_items)}"
+                )
+                raise TypeError(msg)
+            return [
+                cls._entry_from_dump(kind, raw_entry, rules, kinds)
+                for raw_entry in raw_items
+            ]
+
+        @classmethod
+        def _entry_from_dump(
+            cls,
+            kind: str,
+            raw_entry: t.JsonValue,
+            rules: Mapping[str, FlextModelsEntry.AttributeRule],
+            kinds: Mapping[str, Mapping[str, FlextModelsEntry.AttributeRule]],
+        ) -> dict[str, t.JsonValue]:
+            """Return the flat declarative form of one dumped entry.
+
+            Args:
+                kind: Declared kind of the entry.
+                raw_entry: The dumped entry mapping.
+                rules: Parsed rules of the kind.
+                kinds: Parsed rules of every declared kind.
+
+            Returns:
+                The flat entry mapping the declarative parser accepts.
+
+            Raises:
+                TypeError: If the entry, its ``attributes`` mapping or a
+                    nested-entries value has the wrong shape.
+
+            """
+            if not isinstance(raw_entry, Mapping):
+                msg = f"kind '{kind}': entry must be a mapping; got {_describe(raw_entry)}"
+                raise TypeError(msg)
+            raw_attributes = raw_entry.get("attributes")
+            if not isinstance(raw_attributes, Mapping):
+                msg = (
+                    f"kind '{kind}': entry {raw_entry.get('id')!r} has invalid "
+                    f"attributes; got {_describe(raw_attributes)}"
+                )
+                raise TypeError(msg)
+            flat: dict[str, t.JsonValue] = {
+                key: value
+                for key, value in raw_entry.items()
+                if key != "attributes"
+            }
+            for name, raw_value in raw_attributes.items():
+                if not isinstance(name, str):
+                    msg = f"kind '{kind}': invalid attribute name {name!r}"
+                    raise TypeError(msg)
+                rule = rules.get(name)
+                if (
+                    rule is not None
+                    and rule.syntax == "entry"
+                    and isinstance(raw_value, (list, tuple))
+                ):
+                    flat[name] = cls._children_from_dump(kind, name, raw_value, kinds)
+                else:
+                    flat[name] = raw_value
+            return flat
+
+        @classmethod
+        def _children_from_dump(
+            cls,
+            kind: str,
+            name: str,
+            raw_items: t.JsonValue,
+            kinds: Mapping[str, Mapping[str, FlextModelsEntry.AttributeRule]],
+        ) -> dict[str, t.JsonValue]:
+            """Return the mapping-shaped nested entries of one dumped attribute.
+
+            Args:
+                kind: Kind declaring the nested-entries attribute.
+                name: Attribute name.
+                raw_items: The dumped list of nested entries.
+                kinds: Parsed rules of every declared kind.
+
+            Returns:
+                The nested mapping keyed by each child's id.
+
+            Raises:
+                TypeError: If a nested entry is not a mapping.
+                ValueError: If a nested entry has no valid 'id'.
+
+            """
+            children: dict[str, t.JsonValue] = {}
+            for index, raw_child in enumerate(raw_items):
+                if not isinstance(raw_child, Mapping):
+                    msg = (
+                        f"kind '{kind}': attribute {name!r} nested entry at "
+                        f"position {index} must be a mapping; "
+                        f"got {_describe(raw_child)}"
+                    )
+                    raise TypeError(msg)
+                child_id = raw_child.get("id")
+                if not isinstance(child_id, str) or not child_id:
+                    msg = (
+                        f"kind '{kind}': attribute {name!r} nested entry at "
+                        f"position {index} has no valid 'id'"
+                    )
+                    raise ValueError(msg)
+                child_rules = kinds.get(
+                    child_id and str(raw_child.get("kind") or kind),
+                    {},
+                )
+                children[child_id] = cls._entry_from_dump(
+                    child_rules and str(raw_child.get("kind") or kind) or kind,
+                    raw_child,
+                    child_rules,
+                    kinds,
+                )
+            return children
 
         @classmethod
         def _parse_entries(
