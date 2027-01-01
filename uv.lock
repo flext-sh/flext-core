@@ -395,7 +395,7 @@ wheels = [
 [[package]]
 name = "flext-cli"
 version = "0.12.1"
-source = { git = "https://github.com/flext-sh/flext-cli.git?rev=0.12.0-dev#4fb71c6c4bd0f5fc4b6cad5437e8f893937f8d74" }
+source = { git = "https://github.com/flext-sh/flext-cli.git?rev=0.12.0-dev#511781905b9b9629c8391d225959038accc2fef5" }
 dependencies = [
     { name = "click" },
     { name = "defusedxml" },
@@ -572,7 +572,7 @@ dev = [
 [[package]]
 name = "flext-infra"
 version = "0.12.21"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#21d05372215600d432f7f64e4fe73403b6523927" }
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#219052ddc961b91712e8c142824d39338a75b43f" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-cli" },
@@ -595,7 +595,7 @@ dependencies = [
 [[package]]
 name = "flext-tests"
 version = "0.12.0"
-source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#3d1fe2fab8e8a039d7b621eba865f5173fad4d9a" }
+source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#19539ac30e1901dc7c17ba2d76311824f6d080b1" }
 dependencies = [
     { name = "docker" },
     { name = "flext-cli" },
@@ -1685,7 +1685,7 @@ wheels = [
 [[package]]
 name = "rope"
 version = "1.16.0+dc.15"
-source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=dc-use#d5d3826a3d81365d0b846c82564ea54d50561ed2" }
+source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=dc-use#6f44be8d43e6f9c05d4a658e652de508bca57133" }
 dependencies = [
     { name = "pytoolconfig", extra = ["global"] },
 ]
@@ -1978,11 +1978,11 @@ wheels = [
 
 [[package]]
 name = "types-networkx"
-version = "3.7.0.20261220"
+version = "3.7.0.20261221"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/49/16/45f768cdd02191c0dea9330862329eae3fb8fd5a712b672fca95045fcd90/types_networkx-3.7.0.20261220.tar.gz", hash = "sha256:74fedb1e95eb574dc0e9e1ab6bebfb448009138772a9b95e3430bd771e3eab40", size = 79390, upload-time = "2026-12-20T07:16:59.087Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/57/427c57e9d1ce88e7d6afe71c7cc2911050a2cbd6faec6208b361e0e507fd/types_networkx-3.7.0.20261221.tar.gz", hash = "sha256:6ad83dd72b1878070882fc8267038da1b71982e98164d2a431cf04c210ae3d7a", size = 79808, upload-time = "2026-12-21T08:00:05.092Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0e/7a/8098ba98b540b532f507ca83601f94490a3ec5fce939591c380342347978/types_networkx-3.7.0.20261220-py3-none-any.whl", hash = "sha256:103e03c5a61fc771ce1380c0bae55b497e9d9d7eaff0a0d7877169c91abbff75", size = 169576, upload-time = "2026-12-20T07:16:58.051Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/a9/a6afb8988248a460e0b79f63b4a1c17e1e21ffa1d767adc622b15d6c3633/types_networkx-3.7.0.20261221-py3-none-any.whl", hash = "sha256:e664759bbb90522db8ed71d8f82a86f8ef38e363c360e66446243bd3438ff834", size = 169942, upload-time = "2026-12-21T08:00:03.786Z" },
 ]
 
 [[package]]
