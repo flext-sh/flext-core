@@ -248,8 +248,8 @@ class TestsFlextCoreLazyExports:
                 "assert not {'asyncio', 'dotenv', 'fastapi'} & sys.modules.keys()\n"
             ),
             "u": (
-                "assert not {'asyncio', 'rich', 'ssl', 'structlog'} "
-                "& sys.modules.keys()\n"
+                "assert not {'asyncio', 'flext_core.exceptions', 'flext_core.models', "
+                "'rich', 'ssl', 'structlog'} & sys.modules.keys()\n"
             ),
         }.get(letter, "")
         script = (

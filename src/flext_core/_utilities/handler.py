@@ -17,7 +17,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, r, t
+from flext_core import c, p, r, t
+from flext_core._models import FlextModelsContainers, FlextModelsHandler
 from flext_core._utilities import FlextUtilitiesPydantic
 
 if TYPE_CHECKING:
@@ -39,8 +40,8 @@ class FlextUtilitiesHandler:
             The resulting ``p.HandlerRuntimeState``.
 
         """
-        return m.HandlerRuntimeState(
-            execution_context=m.ExecutionContext(
+        return FlextModelsHandler.HandlerRuntimeState(
+            execution_context=FlextModelsHandler.ExecutionContext(
                 handler_name=handler_name,
                 handler_mode=handler_mode,
             ),
@@ -95,7 +96,7 @@ class FlextUtilitiesHandler:
         if not isinstance(ctx, Mapping):
             pushed_context = ctx.model_copy()
         else:
-            validated = r.from_validation(ctx, m.ExecutionContext)
+            validated = r.from_validation(ctx, FlextModelsHandler.ExecutionContext)
             if validated.failure:
                 return r[p.HandlerRuntimeState].fail_op(
                     "push handler context",
@@ -125,13 +126,15 @@ class FlextUtilitiesHandler:
 
         """
         if not state.context_stack:
-            empty_context: p.RootDict[t.JsonPayload] = m.ConfigMap(root={})
+            empty_context: p.RootDict[t.JsonPayload] = FlextModelsContainers.ConfigMap(
+                root={}
+            )
             return r.ok((state, empty_context))
         popped = state.context_stack[-1]
         next_state = state.model_copy(
             update={"context_stack": state.context_stack[:-1]},
         )
-        popped_context: p.RootDict[t.JsonPayload] = m.ConfigMap(
+        popped_context: p.RootDict[t.JsonPayload] = FlextModelsContainers.ConfigMap(
             root={
                 "handler_name": popped.handler_name,
                 c.FIELD_HANDLER_MODE: popped.handler_mode.value,

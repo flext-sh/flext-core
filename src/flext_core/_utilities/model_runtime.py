@@ -9,7 +9,8 @@ from __future__ import annotations
 from inspect import getattr_static
 from types import MethodType
 
-from flext_core import c, m, p, r
+from flext_core import c, p, r
+from flext_core._models import FlextModelsHandler
 from flext_core._utilities import FlextUtilitiesModelOptions, FlextUtilitiesSettings
 
 
@@ -106,7 +107,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
         metadata = getattr_static(target, c.HANDLER_ATTR, None)
         if metadata is None:
             return None
-        if not isinstance(metadata, m.DecoratorConfig):
+        if not isinstance(metadata, FlextModelsHandler.DecoratorConfig):
             raise TypeError(c.ERR_HANDLER_METADATA_INVALID.format(name=name))
         if metadata.timeout is not None or metadata.middleware:
             raise ValueError(c.ERR_HANDLER_POLICY_UNSUPPORTED)
@@ -124,7 +125,7 @@ class FlextUtilitiesModelRuntime(FlextUtilitiesModelOptions):
 
         """
         handler = binding.handler
-        return m.RegistrationDetails(
+        return FlextModelsHandler.RegistrationDetails(
             registration_id=cls.registry_registration_name(binding),
             handler_mode=(
                 handler.mode

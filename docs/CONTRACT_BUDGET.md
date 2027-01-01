@@ -200,7 +200,6 @@ Remove / collapse:
 - `context_*.py` move data-holder logic into `FlextModelsContext*`, leave `u.*` only as
   composition/reflect helpers
 - `reliability.py` audit vs. actual callers
-- `logging_context.py` redundant with `m.Context` — trim
 
 ## Budget: c.\* (FlextConstants)
 

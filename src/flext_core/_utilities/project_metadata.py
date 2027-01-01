@@ -17,7 +17,8 @@ from functools import cache
 from importlib.metadata import DistributionFinder
 from typing import TYPE_CHECKING, ClassVar
 
-from flext_core import c, m, p
+from flext_core import c, p
+from flext_core._models import FlextModelsProjectMetadata
 from flext_core._utilities import FlextUtilitiesPackageVersion
 
 if TYPE_CHECKING:
@@ -60,7 +61,7 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
         """
         pyproject = root / c.PYPROJECT_FILENAME
         with pyproject.open("rb") as stream:
-            return m.PyprojectDocument.model_validate(
+            return FlextModelsProjectMetadata.PyprojectDocument.model_validate(
                 tomllib.load(stream),
             )
 
@@ -91,11 +92,11 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
             class_stem = flext.project.class_stem_override or cls.derive_class_stem(
                 package_name,
             )
-            resolved_project = m.Project(
+            resolved_project = FlextModelsProjectMetadata.Project(
                 name=package_name,
                 version=c.PROJECT_VERSION_PLACEHOLDER,
             )
-            return m.ProjectMetadata(
+            return FlextModelsProjectMetadata.ProjectMetadata(
                 root=root,
                 package_name=package_name,
                 class_stem=class_stem,
@@ -103,7 +104,7 @@ class FlextUtilitiesProjectMetadata(FlextUtilitiesPackageVersion):
                 flext=flext,
             )
         resolved_project = project
-        return m.ProjectMetadata(
+        return FlextModelsProjectMetadata.ProjectMetadata(
             root=root,
             package_name=flext.docs.package_name
             or resolved_project.name.replace("-", "_"),

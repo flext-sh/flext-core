@@ -8,7 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from flext_core import c, e, m, p, r, t
+from flext_core import c, p, r, t
+from flext_core._exceptions import FlextExceptionsTemplate
+from flext_core._models import (
+    FlextModelsContainers,
+    FlextModelsEntity,
+    FlextModelsExceptionParams,
+    FlextModelsPydantic,
+)
 from flext_core._utilities import (
     FlextUtilitiesGuardsTypeCore,
     FlextUtilitiesMapperAccess,
@@ -63,7 +70,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
     def _extract_resolve_path_part(
         current: t.JsonPayload
         | t.JsonMapping
-        | m.ConfigMap
+        | FlextModelsContainers.ConfigMap
         | Sequence[t.JsonPayload]
         | None,
         part: str,
@@ -130,10 +137,10 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
         """
         seed_current: t.JsonPayload | None = None
-        if isinstance(data, m.BaseModel):
+        if isinstance(data, FlextModelsPydantic.BaseModel):
             seed_current = data
         elif isinstance(data, Mapping):
-            seed_current = m.ConfigMap(
+            seed_current = FlextModelsContainers.ConfigMap(
                 root={
                     k: FlextUtilitiesMapperExtract._normalize_accessible_value(v)
                     for k, v in data.items()
@@ -142,7 +149,9 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         else:
             model_dump_attr = getattr(data, "model_dump", None)
             if callable(model_dump_attr):
-                seed_current = m.ConfigMap.model_validate(model_dump_attr())
+                seed_current = FlextModelsContainers.ConfigMap.model_validate(
+                    model_dump_attr()
+                )
             elif isinstance(data, p.ValidatorSpec):
                 seed_current = str(data)
             elif data is None or isinstance(data, (*c.CONTAINER_TYPES, list, tuple)):
@@ -163,7 +172,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         for i, part in enumerate(parts):
             if current is None:
                 return FlextUtilitiesMapperExtract._extract_fail_or_default(
-                    e.render_template(
+                    FlextExceptionsTemplate.render_template(
                         c.ERR_TEMPLATE_PATH_IS_NONE,
                         path=separator.join(parts[:i]),
                     ),
@@ -174,7 +183,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 FlextUtilitiesMapperExtract._extract_resolve_path_part(
                     current,
                     part,
-                    context=m.ExtractResolvePathPartContext.model_validate({
+                    context=FlextModelsEntity.ExtractResolvePathPartContext.model_validate({
                         "path_context": separator.join(parts[:i]),
                         "default": default,
                         "required": required,
@@ -220,14 +229,14 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 separator=separator,
             )
         except (AttributeError, TypeError, ValueError, KeyError, IndexError) as exc:
-            text = e.error_text(exc)
+            text = FlextExceptionsTemplate.error_text(exc)
             return r[t.JsonPayload].fail_op(
                 "extract path",
-                e.render_template(
+                FlextExceptionsTemplate.render_template(
                     c.ERR_TEMPLATE_EXTRACT_FAILED,
                     operation="extract",
                     error=text,
-                    params=m.OperationErrorParams(
+                    params=FlextModelsExceptionParams.OperationErrorParams(
                         operation="extract",
                         reason=text,
                     ),

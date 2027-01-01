@@ -10,7 +10,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import m, p
+from flext_core import p
+from flext_core._models import FlextModelsService
 
 
 class FlextUtilitiesModelOptions:
@@ -29,7 +30,7 @@ class FlextUtilitiesModelOptions:
         A component contributes the options its service base declares through
         ``p.RuntimeBootstrapProvider`` and its own runtime seeds; a seed set on
         the instance wins over the declared value. Every value is validated by
-        ``m.RuntimeBootstrapOptions``, so a non-conforming port raises
+        ``FlextModelsService.RuntimeBootstrapOptions``, so a non-conforming port raises
         ``ValidationError`` here instead of reaching the runtime.
 
         Returns:
@@ -41,25 +42,25 @@ class FlextUtilitiesModelOptions:
         """
         match source:
             case None:
-                return m.RuntimeBootstrapOptions()
-            case m.RuntimeBootstrapOptions():
+                return FlextModelsService.RuntimeBootstrapOptions()
+            case FlextModelsService.RuntimeBootstrapOptions():
                 return source
             case p.MixinsInfrastructure():
                 declared = (
-                    m.RuntimeBootstrapOptions.model_validate(
+                    FlextModelsService.RuntimeBootstrapOptions.model_validate(
                         source.runtime_bootstrap_options(),
                         from_attributes=True,
                     )
                     if isinstance(source, p.RuntimeBootstrapProvider)
-                    else m.RuntimeBootstrapOptions()
+                    else FlextModelsService.RuntimeBootstrapOptions()
                 )
-                seeds = m.RuntimeBootstrapOptions(
+                seeds = FlextModelsService.RuntimeBootstrapOptions(
                     settings=source.runtime_settings,
                     settings_type=source.settings_type,
                     settings_overrides=source.settings_overrides,
                     context=source.initial_context,
                 )
-                return m.RuntimeBootstrapOptions.model_validate({
+                return FlextModelsService.RuntimeBootstrapOptions.model_validate({
                     **dict(declared),
                     **{name: value for name, value in seeds if value is not None},
                 })

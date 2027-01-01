@@ -10,7 +10,8 @@ from collections.abc import Mapping, Sequence
 from itertools import starmap
 from typing import TYPE_CHECKING, cast
 
-from flext_core import c, m, p, r, t
+from flext_core import c, p, r, t
+from flext_core._models import FlextModelsEntity, FlextModelsPydantic
 from flext_core._utilities import (
     FlextUtilitiesCollection,
     FlextUtilitiesGuardsTypeCore,
@@ -154,7 +155,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
             numeric_values = []
             for item in items_list:
                 raw: p.AttributeProbe | None
-                if isinstance(item, m.BaseModel):
+                if isinstance(item, FlextModelsPydantic.BaseModel):
                     raw = getattr(item, field, None)
                 elif isinstance(item, Mapping):
                     raw = cast(
@@ -258,7 +259,9 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
             The resulting ``p.Result[t.JsonMapping]``.
 
         """
-        resolved = options if options is not None else (m.TransformOptions())
+        resolved = (
+            options if options is not None else (FlextModelsEntity.TransformOptions())
+        )
         coerced: t.JsonMapping = (
             {
                 k: FlextUtilitiesPydantic.normalize_to_json_value(v)

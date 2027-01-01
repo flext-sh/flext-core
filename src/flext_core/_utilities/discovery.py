@@ -28,7 +28,8 @@ from typing import (
 
 from pydantic import BaseModel
 
-from flext_core import c, lazy, m, p, r, t
+from flext_core import c, lazy, p, r, t
+from flext_core._models import FlextModelsBase, FlextModelsContainer, FlextModelsService
 from flext_core._utilities import FlextUtilitiesModelRuntime
 
 if TYPE_CHECKING:
@@ -48,7 +49,7 @@ class FlextUtilitiesDiscovery:
         if func is None or not callable(func):
             return None
         config_raw = vars(func).get(c.FACTORY_ATTR)
-        if not isinstance(config_raw, m.FactoryDecoratorConfig):
+        if not isinstance(config_raw, FlextModelsContainer.FactoryDecoratorConfig):
             return None
         return config_raw
 
@@ -205,7 +206,7 @@ class FlextUtilitiesDiscovery:
                 payload.model_dump()
                 if isinstance(payload, p.HasModelDump)
                 else payload,
-                m.ContractModel,
+                FlextModelsBase.ContractModel,
             )
             return rejected if rejected.failure else operation.handler(provide())
         parsed = r.from_validation(payload, request, strict=False)
@@ -248,7 +249,7 @@ class FlextUtilitiesDiscovery:
             )
             raise TypeError(msg)
         return tuple(
-            m.ServiceOperationListing(
+            FlextModelsService.ServiceOperationListing(
                 name=operation.name,
                 public_name=operation.public_name,
                 summary=operation.summary,
@@ -307,7 +308,7 @@ class FlextUtilitiesDiscovery:
         """Validate one operation's shape and build its typed description.
 
         Returns:
-            The resulting ``m.ServiceOperation``.
+            The resulting ``FlextModelsService.ServiceOperation``.
 
         """
         where = (service_type, name, func.__module__)
@@ -324,7 +325,7 @@ class FlextUtilitiesDiscovery:
             where,
             signature,
         )
-        return m.ServiceOperation(
+        return FlextModelsService.ServiceOperation(
             name=name,
             public_name=name.replace("_", "-"),
             summary=doc.strip().splitlines()[0],
