@@ -29,7 +29,7 @@ class FlextUtilitiesGuardsTypeCore:
     """
 
     @staticmethod
-    def _object_sequence(
+    def object_sequence(
         value: p.AttributeProbe,
     ) -> TypeGuard[Sequence[p.AttributeProbe]]:
         """Inspect a native list/tuple shape without validating its contents.
@@ -41,7 +41,7 @@ class FlextUtilitiesGuardsTypeCore:
         return isinstance(value, c.SEQUENCE_PAIR_TYPES)
 
     @staticmethod
-    def _all_container_sequence[ItemT](
+    def all_container_sequence[ItemT](
         value: Sequence[ItemT],
     ) -> bool:
         """Check if all items in sequence are valid containers.
@@ -114,8 +114,8 @@ class FlextUtilitiesGuardsTypeCore:
         """
         if value is None or isinstance(value, c.CONTAINER_TYPES):
             return True
-        if FlextUtilitiesGuardsTypeCore._object_sequence(value):
-            return FlextUtilitiesGuardsTypeCore._all_container_sequence(value)
+        if FlextUtilitiesGuardsTypeCore.object_sequence(value):
+            return FlextUtilitiesGuardsTypeCore.all_container_sequence(value)
         if FlextUtilitiesGuardsTypeCore.mapping_view(value):
             return FlextUtilitiesGuardsTypeCore.all_container_mapping_values(value)
         return False

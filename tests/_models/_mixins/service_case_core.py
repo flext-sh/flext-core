@@ -11,7 +11,7 @@ from typing import Annotated, ClassVar, override
 
 from typing_extensions import TypeForm
 
-from flext_core import m, s, u
+from flext_core import m, s
 from tests import p, r, t
 
 
@@ -84,7 +84,7 @@ class TestsFlextModelsServiceCaseCore:
         operations: Annotated[
             Sequence[str],
             m.Field(description="Pipeline operations to execute"),
-        ] = m.Field(default_factory=u.empty(TypeForm(Sequence[str])))
+        ] = m.Field(default_factory=m.empty(TypeForm(Sequence[str])))
         expected_pipeline_length: Annotated[
             int,
             m.Field(description="Expected number of pipeline stages"),

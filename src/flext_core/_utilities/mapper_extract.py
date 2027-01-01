@@ -20,7 +20,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
     """Compose mapper extraction through its internal part hierarchy."""
 
     @staticmethod
-    def _extract_fail_or_default(
+    def extract_fail_or_default(
         msg: str,
         *,
         default: t.JsonPayload | None,
@@ -37,7 +37,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         return r[t.JsonPayload].fail_op("extract path", msg)
 
     @staticmethod
-    def _extract_resolve_result(
+    def extract_resolve_result(
         result: p.Result[t.JsonPayload],
         *,
         default: t.JsonPayload | None,
@@ -60,7 +60,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         return result.unwrap(), None
 
     @staticmethod
-    def _extract_resolve_path_part(
+    def extract_resolve_path_part(
         current: t.JsonPayload
         | t.JsonMapping
         | m.ConfigMap
@@ -87,8 +87,8 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         else:
             key_part, array_match = part, ""
 
-        get_result = FlextUtilitiesMapperExtract._extract_get_value(current, key_part)
-        next_val, early_result = FlextUtilitiesMapperExtract._extract_resolve_result(
+        get_result = FlextUtilitiesMapperExtract.extract_get_value(current, key_part)
+        next_val, early_result = FlextUtilitiesMapperExtract.extract_resolve_result(
             get_result,
             default=context.default,
             required=context.required,
@@ -103,16 +103,14 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                 and not isinstance(next_val, c.STR_BYTES_TYPES)
                 else FlextUtilitiesPydantic.normalize_to_container(next_val)
             )
-            index_result = FlextUtilitiesMapperExtract._extract_handle_array_index(
+            index_result = FlextUtilitiesMapperExtract.extract_handle_array_index(
                 narrowed_for_index,
                 array_match,
             )
-            next_val, early_result = (
-                FlextUtilitiesMapperExtract._extract_resolve_result(
-                    index_result,
-                    default=context.default,
-                    required=context.required,
-                )
+            next_val, early_result = FlextUtilitiesMapperExtract.extract_resolve_result(
+                index_result,
+                default=context.default,
+                required=context.required,
             )
             if early_result is not None:
                 return None, early_result
@@ -120,7 +118,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         return next_val, None
 
     @staticmethod
-    def _extract_seed_current(
+    def extract_seed_current(
         data: p.AccessibleData,
     ) -> t.JsonPayload | None:
         """Build the initial ``current`` cursor for path traversal.
@@ -135,7 +133,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         elif isinstance(data, Mapping):
             seed_current = m.ConfigMap(
                 root={
-                    k: FlextUtilitiesMapperExtract._normalize_accessible_value(v)
+                    k: FlextUtilitiesMapperExtract.normalize_accessible_value(v)
                     for k, v in data.items()
                 },
             )
@@ -150,7 +148,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         return seed_current
 
     @staticmethod
-    def _extract_path_parts(
+    def extract_path_parts(
         data: p.AccessibleData,
         path: str,
         *,
@@ -159,10 +157,10 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
         separator: str = ".",
     ) -> p.Result[t.JsonPayload]:
         parts = path.split(separator)
-        current = FlextUtilitiesMapperExtract._extract_seed_current(data)
+        current = FlextUtilitiesMapperExtract.extract_seed_current(data)
         for i, part in enumerate(parts):
             if current is None:
-                return FlextUtilitiesMapperExtract._extract_fail_or_default(
+                return FlextUtilitiesMapperExtract.extract_fail_or_default(
                     e.render_template(
                         c.ERR_TEMPLATE_PATH_IS_NONE,
                         path=separator.join(parts[:i]),
@@ -171,7 +169,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
                     required=required,
                 )
             current, early_return = (
-                FlextUtilitiesMapperExtract._extract_resolve_path_part(
+                FlextUtilitiesMapperExtract.extract_resolve_path_part(
                     current,
                     part,
                     context=m.ExtractResolvePathPartContext.model_validate({
@@ -184,7 +182,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
             if early_return is not None:
                 return early_return
         if current is None:
-            return FlextUtilitiesMapperExtract._extract_fail_or_default(
+            return FlextUtilitiesMapperExtract.extract_fail_or_default(
                 c.ERR_TEMPLATE_EXTRACTED_VALUE_IS_NONE,
                 default=default,
                 required=required,
@@ -212,7 +210,7 @@ class FlextUtilitiesMapperExtract(FlextUtilitiesMapperAccess):
 
         """
         try:
-            return FlextUtilitiesMapperExtract._extract_path_parts(
+            return FlextUtilitiesMapperExtract.extract_path_parts(
                 data,
                 path,
                 default=default,

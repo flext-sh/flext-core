@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, override
 
 from examples import ExamplesFlextShared, m, r
+from examples._utilities.ex_04_flext_dispatcher import (
+    ExamplesFlextUtilitiesEx04FlextDispatcher,
+)
 from flext_core import FlextDispatcher
 
 if TYPE_CHECKING:
@@ -124,13 +127,6 @@ class _FailingDeleteHandler:
         return r[str].fail("delete_failed")
 
 
-def _no_route_handler(
-    message: p.Routable,
-) -> t.JsonPayload | p.ResultView[t.JsonPayload] | None:
-    _ = message
-    return r[str].ok("no-route")
-
-
 class Ex04DispatchDsl:
     """Public dispatcher DSL example used by docs and README snippets."""
 
@@ -230,7 +226,9 @@ class _Ex04DispatchGolden(ExamplesFlextShared):
     def _exercise_error_cases(self, dispatcher: p.Dispatcher) -> None:
         """Exercise one phase of the dispatcher example."""
         self.section("error_cases")
-        no_route_registration = dispatcher.register_handler(_no_route_handler)
+        no_route_registration = dispatcher.register_handler(
+            ExamplesFlextUtilitiesEx04FlextDispatcher.no_route_handler
+        )
         no_handler = FlextDispatcher().dispatch(
             m.Examples.GetUser(username="missing"),
         )

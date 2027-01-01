@@ -40,7 +40,7 @@ class FlextUtilitiesMetadata:
             Sanitized JSON data, without changing the supplied value.
 
         """
-        return FlextUtilitiesMetadata._redact_mapping(
+        return FlextUtilitiesMetadata.redact_mapping(
             value,
             protected=frozenset(map(str.casefold, keys)),
             secrets={
@@ -51,7 +51,7 @@ class FlextUtilitiesMetadata:
         )
 
     @staticmethod
-    def _redact_mapping(
+    def redact_mapping(
         item: t.JsonMapping,
         *,
         protected: frozenset[str],
@@ -67,7 +67,7 @@ class FlextUtilitiesMetadata:
         return {
             key: replacement
             if key.casefold() in protected
-            else FlextUtilitiesMetadata._redact_value(
+            else FlextUtilitiesMetadata.redact_value(
                 nested, protected=protected, secrets=secrets, replacement=replacement
             )
             for key, nested in item.items()
@@ -75,7 +75,7 @@ class FlextUtilitiesMetadata:
         }
 
     @staticmethod
-    def _redact_value(
+    def redact_value(
         item: t.JsonValue,
         *,
         protected: frozenset[str],
@@ -89,12 +89,12 @@ class FlextUtilitiesMetadata:
 
         """
         if isinstance(item, dict):
-            return FlextUtilitiesMetadata._redact_mapping(
+            return FlextUtilitiesMetadata.redact_mapping(
                 item, protected=protected, secrets=secrets, replacement=replacement
             )
         if isinstance(item, list):
             return [
-                FlextUtilitiesMetadata._redact_value(
+                FlextUtilitiesMetadata.redact_value(
                     nested,
                     protected=protected,
                     secrets=secrets,
@@ -103,13 +103,13 @@ class FlextUtilitiesMetadata:
                 for nested in item
             ]
         if isinstance(item, str):
-            return FlextUtilitiesMetadata._redact_text(
+            return FlextUtilitiesMetadata.redact_text(
                 item, protected=protected, secrets=secrets, replacement=replacement
             )
         return item
 
     @staticmethod
-    def _redact_text(
+    def redact_text(
         text: str,
         *,
         protected: frozenset[str],
@@ -128,7 +128,7 @@ class FlextUtilitiesMetadata:
         except ValidationError:
             decoded = text
         if isinstance(decoded, (dict, list)):
-            cleaned = FlextUtilitiesMetadata._redact_value(
+            cleaned = FlextUtilitiesMetadata.redact_value(
                 decoded, protected=protected, secrets=secrets, replacement=replacement
             )
             if cleaned != decoded:

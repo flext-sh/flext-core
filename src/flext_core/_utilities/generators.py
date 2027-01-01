@@ -31,7 +31,7 @@ class FlextUtilitiesGenerators:
     """
 
     @staticmethod
-    def _determine_prefix(
+    def determine_prefix(
         kind: str | None,
         prefix: str | None,
     ) -> tuple[bool, str | None]:
@@ -89,7 +89,7 @@ class FlextUtilitiesGenerators:
         return f"{prefix}_{uuid_part}"
 
     @staticmethod
-    def _build_parts_list(
+    def build_parts_list(
         parts: tuple[t.JsonValue, ...] | None,
         *,
         include_timestamp: bool,
@@ -108,7 +108,7 @@ class FlextUtilitiesGenerators:
         return all_parts
 
     @staticmethod
-    def _generate_custom_separator_id(
+    def generate_custom_separator_id(
         actual_prefix: str,
         all_parts: Sequence[t.JsonValue],
         separator: str,
@@ -139,7 +139,7 @@ class FlextUtilitiesGenerators:
 
         """
         resolved_options = options or m.GenerateOptions()
-        _prefix_resolved, actual_prefix = FlextUtilitiesGenerators._determine_prefix(
+        _prefix_resolved, actual_prefix = FlextUtilitiesGenerators.determine_prefix(
             kind,
             resolved_options.prefix,
         )
@@ -160,7 +160,7 @@ class FlextUtilitiesGenerators:
             case ("id", None):
                 generated_id = FlextUtilitiesGenerators._generate_id()
             case (_, str() as pfx):
-                all_parts = FlextUtilitiesGenerators._build_parts_list(
+                all_parts = FlextUtilitiesGenerators.build_parts_list(
                     resolved_options.parts,
                     include_timestamp=resolved_options.include_timestamp,
                 )
@@ -174,7 +174,7 @@ class FlextUtilitiesGenerators:
                     or resolved_options.include_timestamp
                 ):
                     generated_id = (
-                        FlextUtilitiesGenerators._generate_custom_separator_id(
+                        FlextUtilitiesGenerators.generate_custom_separator_id(
                             pfx,
                             all_parts,
                             resolved_options.separator,

@@ -26,7 +26,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
     """Data structure mapping, extraction, and transformation utilities."""
 
     @staticmethod
-    def _transform_result(
+    def transform_result(
         pipeline: Callable[[], t.JsonDict],
     ) -> p.Result[t.JsonMapping]:
         """Run one transform pipeline, mapping failures to ``r``.
@@ -50,7 +50,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         return transform_result
 
     @staticmethod
-    def _normalize_step(step: t.JsonDict, *, normalize: bool) -> t.JsonDict:
+    def normalize_step(step: t.JsonDict, *, normalize: bool) -> t.JsonDict:
         """Optionally normalize a step mapping to metadata form.
 
         Returns:
@@ -65,7 +65,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         return step
 
     @staticmethod
-    def _remap_step(
+    def remap_step(
         step: t.JsonDict,
         map_keys: Mapping[str, str] | None,
         filter_keys: set[str] | None,
@@ -87,7 +87,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         return result
 
     @staticmethod
-    def _strip_step(
+    def strip_step(
         step: t.JsonDict,
         *,
         strip_none: bool,
@@ -103,19 +103,19 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         if strip_none:
             result = dict(
                 FlextUtilitiesCollection.filter(
-                    result, FlextUtilitiesMapper._is_not_none
+                    result, FlextUtilitiesMapper.is_not_none
                 )
             )
         if strip_empty:
             return dict(
                 FlextUtilitiesCollection.filter(
-                    result, FlextUtilitiesMapper._is_not_empty
+                    result, FlextUtilitiesMapper.is_not_empty
                 )
             )
         return result
 
     @staticmethod
-    def _is_not_none(value: t.JsonValue) -> bool:
+    def is_not_none(value: t.JsonValue) -> bool:
         """Whether a value is not None.
 
         Returns:
@@ -125,7 +125,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         return value is not None
 
     @staticmethod
-    def _is_not_empty(value: t.JsonValue) -> bool:
+    def is_not_empty(value: t.JsonValue) -> bool:
         """Whether a value is not an empty scalar or container.
 
         Returns:
@@ -169,7 +169,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         return agg_fn(numeric_values) if numeric_values else 0
 
     @staticmethod
-    def _deep_eq_values(
+    def deep_eq_values(
         val_a: t.JsonPayload | t.JsonValue,
         val_b: t.JsonPayload | t.JsonValue,
     ) -> bool:
@@ -192,7 +192,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         if isinstance(val_a, list) and isinstance(val_b, list):
             return len(val_a) == len(val_b) and all(
                 starmap(
-                    FlextUtilitiesMapper._deep_eq_values,
+                    FlextUtilitiesMapper.deep_eq_values,
                     zip(val_a, val_b, strict=True),
                 ),
             )
@@ -214,7 +214,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         if len(a) != len(b):
             return False
         return all(
-            key in b and FlextUtilitiesMapper._deep_eq_values(val_a, b[key])
+            key in b and FlextUtilitiesMapper.deep_eq_values(val_a, b[key])
             for key, val_a in a.items()
         )
 
@@ -235,7 +235,7 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         def accessor(
             obj: p.ConfigModelInput,
         ) -> t.JsonPayload | t.JsonValue:
-            result = FlextUtilitiesMapper._get_raw(obj, key)
+            result = FlextUtilitiesMapper.get_raw(obj, key)
             return result if result is not None else ""
 
         return accessor
@@ -269,19 +269,19 @@ class FlextUtilitiesMapper(FlextUtilitiesMapperExtract):
         )
 
         def _pipeline() -> t.JsonDict:
-            normalized = FlextUtilitiesMapper._normalize_step(
+            normalized = FlextUtilitiesMapper.normalize_step(
                 dict(coerced), normalize=resolved.normalize
             )
-            step = FlextUtilitiesMapper._remap_step(
+            step = FlextUtilitiesMapper.remap_step(
                 normalized, resolved.map_keys, filter_keys, exclude_keys
             )
-            return FlextUtilitiesMapper._strip_step(
+            return FlextUtilitiesMapper.strip_step(
                 step,
                 strip_none=resolved.strip_none,
                 strip_empty=resolved.strip_empty,
             )
 
-        return FlextUtilitiesMapper._transform_result(_pipeline)
+        return FlextUtilitiesMapper.transform_result(_pipeline)
 
 
 __all__: list[str] = ["FlextUtilitiesMapper"]

@@ -41,7 +41,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
         return FlextUtilitiesLoggingNative.native_logging
 
     @staticmethod
-    def _resolve_logger_factory(
+    def resolve_logger_factory(
         *,
         logger_factory: p.OutputLoggerFactory | None,
         async_logging: bool,
@@ -102,9 +102,9 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
         )
         factory = options.logger_factory
         if options.handlers:
-            factory = cls._handler_factory(options)
+            factory = cls.handler_factory(options)
         if factory is None:
-            factory = cls._resolve_logger_factory(
+            factory = cls.resolve_logger_factory(
                 logger_factory=None,
                 async_logging=runtime_settings.async_logging
                 if options.async_logging is None
@@ -115,7 +115,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
             raise ValueError(msg)
         return structlog.wrap_logger(
             factory(name),
-            processors=cls._build_structlog_processors(
+            processors=cls.build_structlog_processors(
                 console_renderer=console,
                 options=options,
                 trace=runtime_settings.trace,
@@ -160,7 +160,7 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
                 log_level=logging.getLevelName(options.log_level),
             )
         threshold = cls.level_number(selected.log_level)
-        processors = cls._build_structlog_processors(
+        processors = cls.build_structlog_processors(
             console_renderer=(
                 options.console_renderer
                 if options.console_renderer is not None
@@ -179,8 +179,8 @@ class FlextUtilitiesLoggingComposition(FlextUtilitiesLoggingHandlers):
         )
         logger_factory = options.logger_factory
         if options.handlers:
-            logger_factory = cls._handler_factory(options)
-        factory_to_use = cls._resolve_logger_factory(
+            logger_factory = cls.handler_factory(options)
+        factory_to_use = cls.resolve_logger_factory(
             logger_factory=logger_factory,
             async_logging=(
                 options.async_logging

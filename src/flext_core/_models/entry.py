@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from flext_core import p, t
 from flext_core._models import FlextModelsBase, FlextModelsPydantic
+from flext_core._utilities.entry import FlextUtilitiesEntry
 
 _KINDS_KEY = "kinds"
 _RESERVED_KEYS = frozenset({"id", "kind", "enabled"})
@@ -77,26 +78,6 @@ def _reattach_rules(
     if nested_changed:
         update["attributes"] = attributes
     return entry.model_copy(update=update) if update else entry
-
-
-def _describe(value: object) -> str:
-    """Describe one input value for a schema refusal message.
-
-    Returns:
-        A short description such as ``text 'many'``, ``number 12`` or ``list``.
-
-    """
-    if isinstance(value, str):
-        return f"text {value!r}"
-    if isinstance(value, bool):
-        return f"flag {str(value).lower()}"
-    if isinstance(value, (int, float)):
-        return f"number {value}"
-    if isinstance(value, Mapping):
-        return "map"
-    if isinstance(value, (list, tuple)):
-        return "list"
-    return type(value).__name__
 
 
 class FlextModelsEntry:
@@ -1036,7 +1017,8 @@ class FlextModelsEntry:
             """
             if not isinstance(raw_items, (list, tuple)):
                 msg = (
-                    f"kind '{kind}': entries must be a list; got {_describe(raw_items)}"
+                    f"kind '{kind}': entries must be a list; got "
+                    f"{FlextUtilitiesEntry.describe(raw_items)}"
                 )
                 raise TypeError(msg)
             parsed: list[FlextModelsEntry.Entry] = []
@@ -1045,7 +1027,7 @@ class FlextModelsEntry:
                 if not isinstance(raw_entry, Mapping):
                     msg = (
                         f"kind '{kind}': entry at position {index} must be a mapping; "
-                        f"got {_describe(raw_entry)}"
+                        f"got {FlextUtilitiesEntry.describe(raw_entry)}"
                     )
                     raise TypeError(msg)
                 raw_id = raw_entry.get("id")
@@ -1101,7 +1083,7 @@ class FlextModelsEntry:
                     if not isinstance(raw_value, bool):
                         msg = (
                             f"{kind} '{entry_id}': attribute 'enabled' expects a "
-                            f"flag; got {_describe(raw_value)}"
+                            f"flag; got {FlextUtilitiesEntry.describe(raw_value)}"
                         )
                         raise TypeError(msg)
                     enabled = raw_value
@@ -1337,7 +1319,8 @@ class FlextModelsEntry:
             """
             if not isinstance(raw_value, Mapping):
                 msg = (
-                    f"{where} expects a mapping of entries; got {_describe(raw_value)}"
+                    f"{where} expects a mapping of entries; got "
+                    f"{FlextUtilitiesEntry.describe(raw_value)}"
                 )
                 raise TypeError(msg)
             parsed: list[FlextModelsEntry.Entry] = []
@@ -1348,7 +1331,7 @@ class FlextModelsEntry:
                 if not isinstance(raw_child, Mapping):
                     msg = (
                         f"{child_kind} '{raw_child_id}': nested entry must be a "
-                        f"mapping; got {_describe(raw_child)}"
+                        f"mapping; got {FlextUtilitiesEntry.describe(raw_child)}"
                     )
                     raise TypeError(msg)
                 child_raw: dict[str, t.JsonValue] = dict(raw_child)
@@ -1390,19 +1373,28 @@ class FlextModelsEntry:
                 return cls._normalize_text(rule, value, where)
             if rule.syntax == "number":
                 if isinstance(value, bool) or not isinstance(value, (int, float)):
-                    msg = f"{where} expects a number; got {_describe(value)}"
+                    msg = (
+                        f"{where} expects a number; got "
+                        f"{FlextUtilitiesEntry.describe(value)}"
+                    )
                     raise TypeError(msg)
                 return float(value)
             if rule.syntax == "flag":
                 if not isinstance(value, bool):
-                    msg = f"{where} expects a flag; got {_describe(value)}"
+                    msg = (
+                        f"{where} expects a flag; got "
+                        f"{FlextUtilitiesEntry.describe(value)}"
+                    )
                     raise TypeError(msg)
                 return value
             if rule.syntax == "map":
                 return cls._normalize_map(value, where)
             if rule.syntax == "json":
                 return cls._normalize_json(value, where)
-            msg = f"{where} expects a mapping of entries; got {_describe(value)}"
+            msg = (
+                f"{where} expects a mapping of entries; got "
+                f"{FlextUtilitiesEntry.describe(value)}"
+            )
             raise TypeError(msg)
 
         @classmethod
@@ -1434,7 +1426,10 @@ class FlextModelsEntry:
                 return normalized
             if isinstance(value, (list, tuple)):
                 return [cls._normalize_json(item, where) for item in value]
-            msg = f"{where} expects a JSON value; got {_describe(value)}"
+            msg = (
+                f"{where} expects a JSON value; got "
+                f"{FlextUtilitiesEntry.describe(value)}"
+            )
             raise TypeError(msg)
 
         @classmethod
@@ -1462,7 +1457,10 @@ class FlextModelsEntry:
                 if not isinstance(value, (list, tuple)) or not all(
                     isinstance(item, str) for item in value
                 ):
-                    msg = f"{where} expects a list of text; got {_describe(value)}"
+                    msg = (
+                        f"{where} expects a list of text; got "
+                        f"{FlextUtilitiesEntry.describe(value)}"
+                    )
                     raise TypeError(msg)
                 return tuple(
                     cls._check_text(rule, item, where)
@@ -1470,7 +1468,7 @@ class FlextModelsEntry:
                     if isinstance(item, str)
                 )
             if not isinstance(value, str):
-                msg = f"{where} expects text; got {_describe(value)}"
+                msg = f"{where} expects text; got {FlextUtilitiesEntry.describe(value)}"
                 raise TypeError(msg)
             return cls._check_text(rule, value, where)
 
@@ -1518,13 +1516,16 @@ class FlextModelsEntry:
 
             """
             if not isinstance(value, Mapping):
-                msg = f"{where} expects a map; got {_describe(value)}"
+                msg = (
+                    f"{where} expects a map; got {FlextUtilitiesEntry.describe(value)}"
+                )
                 raise TypeError(msg)
             normalized: dict[str, str] = {}
             for key, item in value.items():
                 if not isinstance(key, str) or not isinstance(item, str):
                     msg = (
-                        f"{where} expects a map of text to text; got {_describe(value)}"
+                        f"{where} expects a map of text to text; got "
+                        f"{FlextUtilitiesEntry.describe(value)}"
                     )
                     raise TypeError(msg)
                 normalized[key] = item

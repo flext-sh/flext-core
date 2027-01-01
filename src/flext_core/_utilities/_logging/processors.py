@@ -36,7 +36,7 @@ class FlextUtilitiesLoggingProcessors(
     """Own the shared event pipeline and its presentation-only stages."""
 
     @staticmethod
-    def _level_based_context_filter(
+    def level_based_context_filter(
         _logger: p.OutputLogger | None,
         method_name: str,
         event_dict: p.LoggingEvent,
@@ -66,7 +66,7 @@ class FlextUtilitiesLoggingProcessors(
         return filtered_dict
 
     @classmethod
-    def _console_event(
+    def console_event(
         cls,
         logger: p.OutputLogger | None,
         method_name: str,
@@ -93,7 +93,7 @@ class FlextUtilitiesLoggingProcessors(
         return {key: value for key, value in event.items() if key not in hidden}
 
     @classmethod
-    def _observe_event(
+    def observe_event(
         cls,
         logger: p.OutputLogger,
         method_name: str,
@@ -126,7 +126,7 @@ class FlextUtilitiesLoggingProcessors(
                     c.SENSITIVE_ERROR_DATA_KEYS | frozenset(options.redacted_keys)
                 ),
                 values=options.redacted_values,
-                rewrites=cls._rejected_inputs(
+                rewrites=cls.rejected_inputs(
                     original_exception, str(event.get("exception"))
                 )
                 if isinstance(original_exception, BaseException)
@@ -145,7 +145,7 @@ class FlextUtilitiesLoggingProcessors(
         return sanitized
 
     @classmethod
-    def _build_structlog_processors(
+    def build_structlog_processors(
         cls,
         *,
         console_renderer: bool,
@@ -171,10 +171,10 @@ class FlextUtilitiesLoggingProcessors(
                 threshold=cls.level_number(runtime_settings.log_level),
             ),
             structlog.stdlib.PositionalArgumentsFormatter(),
-            cls._level_based_context_filter,
+            cls.level_based_context_filter,
             structlog.processors.TimeStamper(fmt="iso"),
             structlog.processors.StackInfoRenderer(),
-            cls._exception_metadata,
+            cls.exception_metadata,
         ]
         if any((
             debug,
@@ -201,15 +201,15 @@ class FlextUtilitiesLoggingProcessors(
                     show_locals=False, max_frames=sys.maxsize
                 )
                 if trace
-                else cls._format_exception
+                else cls.format_exception
             ),
-            partial(cls._observe_event, options=options),
+            partial(cls.observe_event, options=options),
         ))
         if options.handlers:
             processors.append(structlog.stdlib.ProcessorFormatter.wrap_for_formatter)
         elif console_renderer:
             processors.append(
-                partial(cls._console_event, runtime_settings=runtime_settings)
+                partial(cls.console_event, runtime_settings=runtime_settings)
             )
             processors.append(structlog.dev.ConsoleRenderer(colors=sys.stderr.isatty()))
         else:

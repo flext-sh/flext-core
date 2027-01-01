@@ -40,7 +40,7 @@ class FlextUtilitiesDiscovery:
     """Auto-discovery of @factory() functions and typed service operations."""
 
     @staticmethod
-    def _factory_config_for(
+    def factory_config_for(
         module: ModuleType,
         name: str,
     ) -> p.FactoryDecoratorConfig | None:
@@ -68,9 +68,7 @@ class FlextUtilitiesDiscovery:
                 (name, config)
                 for name in dir(module)
                 if not name.startswith("_")
-                and (
-                    config := FlextUtilitiesDiscovery._factory_config_for(module, name)
-                )
+                and (config := FlextUtilitiesDiscovery.factory_config_for(module, name))
                 is not None
             ],
             key=operator.itemgetter(0),
@@ -121,7 +119,7 @@ class FlextUtilitiesDiscovery:
                     )
                 )
             return tuple(operation for operation in catalog if operation.name in names)
-        service_facade = FlextUtilitiesDiscovery._service_root(service_type)
+        service_facade = FlextUtilitiesDiscovery.service_root(service_type)
         below = service_type.__mro__[: service_type.__mro__.index(service_facade)]
         if owner is not None and owner not in below:
             message = (
@@ -141,7 +139,7 @@ class FlextUtilitiesDiscovery:
             if not name.startswith("_")
         } - set(dir(service_facade))
         operations = tuple(
-            FlextUtilitiesDiscovery._operation(
+            FlextUtilitiesDiscovery.operation(
                 service_type, below, name, member, metadata
             )
             for name in sorted(members)
@@ -233,14 +231,14 @@ class FlextUtilitiesDiscovery:
             TypeError: If the class is not a service or has no operations.
 
         """
-        root = FlextUtilitiesDiscovery._service_root(
+        root = FlextUtilitiesDiscovery.service_root(
             lazy.load("flext_core.service").FlextService,
         )
         loaded: object = lazy.load(module_path)
         for segment in qualname.split("."):
             loaded = getattr(loaded, segment)
         if not isinstance(loaded, type) or root not in loaded.__mro__:
-            members = FlextUtilitiesDiscovery._service_members()
+            members = FlextUtilitiesDiscovery.service_members()
             msg = c.ERR_SERVICE_NOT_A_SERVICE.format(
                 service=qualname,
                 module=module_path,
@@ -257,7 +255,7 @@ class FlextUtilitiesDiscovery:
         )
 
     @staticmethod
-    def _service_members() -> frozenset[str]:
+    def service_members() -> frozenset[str]:
         """Return the members ``p.Service`` declares beyond its bases.
 
         Returns:
@@ -267,7 +265,7 @@ class FlextUtilitiesDiscovery:
         return get_protocol_members(p.Service) & vars(p.Service).keys()
 
     @staticmethod
-    def _service_root(service_type: type) -> type:
+    def service_root(service_type: type) -> type:
         """Return the MRO class that first declares the service's own members.
 
         The members are the ones ``p.Service`` declares beyond its bases
@@ -281,7 +279,7 @@ class FlextUtilitiesDiscovery:
             TypeError: If no MRO class declares them.
 
         """
-        members = FlextUtilitiesDiscovery._service_members()
+        members = FlextUtilitiesDiscovery.service_members()
         roots = [
             klass
             for klass in service_type.__mro__
@@ -297,7 +295,7 @@ class FlextUtilitiesDiscovery:
         return roots[-1]
 
     @staticmethod
-    def _operation(
+    def operation(
         service_type: type,
         below: tuple[type, ...],
         name: str,
@@ -312,13 +310,13 @@ class FlextUtilitiesDiscovery:
         """
         where = (service_type, name, func.__module__)
         signature = inspect.signature(func)
-        FlextUtilitiesDiscovery._validate_operation_shape(func, below, where, signature)
-        doc = FlextUtilitiesDiscovery._require_operation_docstring(
+        FlextUtilitiesDiscovery.validate_operation_shape(func, below, where, signature)
+        doc = FlextUtilitiesDiscovery.require_operation_docstring(
             func,
             where,
             signature,
         )
-        request = FlextUtilitiesDiscovery._resolve_operation_request(
+        request = FlextUtilitiesDiscovery.resolve_operation_request(
             func,
             metadata,
             where,
@@ -334,12 +332,12 @@ class FlextUtilitiesDiscovery:
             execution_mode=metadata.execution_mode,
             requires_ticket=metadata.requires_ticket,
             request=request,
-            output=FlextUtilitiesDiscovery._resolve_operation_output(func),
+            output=FlextUtilitiesDiscovery.resolve_operation_output(func),
             handler=func,
         )
 
     @staticmethod
-    def _validate_operation_shape(
+    def validate_operation_shape(
         func: FunctionType,
         below: tuple[type, ...],
         where: tuple[type, str, str],
@@ -370,7 +368,7 @@ class FlextUtilitiesDiscovery:
             raise error(where, signature, c.ERR_SERVICE_OPERATION_SIGNATURE)
 
     @staticmethod
-    def _require_operation_docstring(
+    def require_operation_docstring(
         func: FunctionType,
         where: tuple[type, str, str],
         signature: inspect.Signature,
@@ -392,7 +390,7 @@ class FlextUtilitiesDiscovery:
         return doc
 
     @staticmethod
-    def _resolve_operation_request(
+    def resolve_operation_request(
         func: FunctionType,
         metadata: p.DecoratorConfig,
         where: tuple[type, str, str],
@@ -442,7 +440,7 @@ class FlextUtilitiesDiscovery:
         return request
 
     @staticmethod
-    def _resolve_operation_output(
+    def resolve_operation_output(
         func: FunctionType,
     ) -> type | None:
         """Return the type carried by the operation's ``p.Result`` annotation.

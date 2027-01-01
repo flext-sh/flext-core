@@ -56,7 +56,7 @@ class FlextUtilitiesLoggingExceptionInfo:
         raise TypeError(msg)
 
     @staticmethod
-    def _exception_metadata(
+    def exception_metadata(
         logger: p.OutputLogger,
         method_name: str,
         event: p.LoggingEvent,
@@ -79,7 +79,7 @@ class FlextUtilitiesLoggingExceptionInfo:
         return event
 
     @staticmethod
-    def _rejected_inputs(error: BaseException, rendered: str) -> Mapping[str, str]:
+    def rejected_inputs(error: BaseException, rendered: str) -> Mapping[str, str]:
         """Pair each validation error of a chain with its text without the input.
 
         The chain covers causes, contexts, groups and arguments. A native text is
@@ -120,7 +120,7 @@ class FlextUtilitiesLoggingExceptionInfo:
         return rewrites
 
     @staticmethod
-    def _format_exception(exc_info: t.LoggingExceptionInfo) -> str:
+    def format_exception(exc_info: t.LoggingExceptionInfo) -> str:
         """Render native causes and notes without expanding traceback frames.
 
         Returns:

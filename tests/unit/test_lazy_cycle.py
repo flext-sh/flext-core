@@ -13,23 +13,10 @@ from typing import TYPE_CHECKING
 from flext_infra import FlextInfraTestRunner
 
 from tests import lazy, tm
+from tests._utilities.lazy_cycle import TestsFlextUtilitiesLazyCycle
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-def _write_package(root: Path, name: str, sources: dict[str, str]) -> None:
-    """Write a real package tree under ``root``."""
-    package = root / name
-    package.mkdir()
-    for module, source in sources.items():
-        (package / module).write_text(source, encoding="utf-8")
-
-
-def _drop_modules(prefix: str) -> None:
-    """Remove every imported module of ``prefix`` from the interpreter."""
-    for name in [n for n in sys.modules if n == prefix or n.startswith(f"{prefix}.")]:
-        sys.modules.pop(name, None)
 
 
 class TestsFlextCoreLazyCycle:
@@ -38,7 +25,7 @@ class TestsFlextCoreLazyCycle:
     @staticmethod
     def test_permanent_failure_propagates(tmp_path: Path) -> None:
         """A broken import that is not in flight raises the real error."""
-        _write_package(
+        TestsFlextUtilitiesLazyCycle.write_package(
             tmp_path,
             "cycle_permanent",
             {
@@ -52,12 +39,12 @@ class TestsFlextCoreLazyCycle:
                 lazy.load("cycle_permanent.a")
         finally:
             sys.path.remove(str(tmp_path))
-            _drop_modules("cycle_permanent")
+            TestsFlextUtilitiesLazyCycle.drop_modules("cycle_permanent")
 
     @staticmethod
     def test_protocol_use_during_initialization_fails_loud(tmp_path: Path) -> None:
         """A premature export read fails before a value can be consumed."""
-        _write_package(
+        TestsFlextUtilitiesLazyCycle.write_package(
             tmp_path,
             "cycle_protocol",
             {
@@ -90,12 +77,12 @@ class TestsFlextCoreLazyCycle:
             tm.ok("Export" not in vars(package))
         finally:
             sys.path.remove(str(tmp_path))
-            _drop_modules("cycle_protocol")
+            TestsFlextUtilitiesLazyCycle.drop_modules("cycle_protocol")
 
     @staticmethod
     def test_failed_cycle_never_caches_partial_exports(tmp_path: Path) -> None:
         """A repaired provider resolves after its earlier circular import failed."""
-        _write_package(
+        TestsFlextUtilitiesLazyCycle.write_package(
             tmp_path,
             "cycle_cache",
             {
@@ -133,4 +120,4 @@ class TestsFlextCoreLazyCycle:
             tm.ok(lazy.module_cache["cycle_cache.provider"] is provider)
         finally:
             sys.path.remove(str(tmp_path))
-            _drop_modules("cycle_cache")
+            TestsFlextUtilitiesLazyCycle.drop_modules("cycle_cache")

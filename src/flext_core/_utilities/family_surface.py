@@ -38,7 +38,7 @@ class FlextUtilitiesFamilySurface:
     """
 
     @staticmethod
-    def _distribution_in_family_discovery(
+    def distribution_in_family_discovery(
         distribution_name: str,
         requirement_names: Sequence[str],
     ) -> bool:
@@ -62,7 +62,7 @@ class FlextUtilitiesFamilySurface:
         )
 
     @staticmethod
-    def _distribution_import_root(
+    def distribution_import_root(
         distribution: importlib.metadata.Distribution,
         normalized_name: str,
     ) -> str:
@@ -106,19 +106,19 @@ class FlextUtilitiesFamilySurface:
         for dist in FlextUtilitiesProjectMetadata.installed_distributions():
             raw_name = dist.metadata["Name"] or ""
             name = raw_name.lower().replace("-", "_")
-            if FlextUtilitiesFamilySurface._distribution_in_family_discovery(
+            if FlextUtilitiesFamilySurface.distribution_in_family_discovery(
                 name,
                 FlextUtilitiesProjectMetadata.distribution_requirement_names(dist),
             ):
                 candidates.append((
                     name,
-                    FlextUtilitiesFamilySurface._distribution_import_root(dist, name),
+                    FlextUtilitiesFamilySurface.distribution_import_root(dist, name),
                 ))
         return tuple(candidates)
 
     @staticmethod
     @functools.lru_cache(maxsize=1)
-    def _surface_snapshot() -> tuple[
+    def surface_snapshot() -> tuple[
         tuple[
             str,
             frozenset[str],
@@ -186,12 +186,12 @@ class FlextUtilitiesFamilySurface:
         declaration = tuple(name[0].lower() for name in c.NAMESPACE_LAYER_NAMES)
         owners = {
             name: tuple(alias for alias in declaration if alias in published)
-            for name, published, _ in (FlextUtilitiesFamilySurface._surface_snapshot())
+            for name, published, _ in (FlextUtilitiesFamilySurface.surface_snapshot())
         }
         return MappingProxyType(owners)
 
     @staticmethod
-    def _lazy_suffix(module_path: str) -> str:
+    def lazy_suffix(module_path: str) -> str:
         name = module_path.rsplit(".", 1)[-1]
         if name == "typings":
             return "Types"
@@ -215,7 +215,7 @@ class FlextUtilitiesFamilySurface:
             (
                 alias,
                 module_path,
-                FlextUtilitiesFamilySurface._lazy_suffix(module_path),
+                FlextUtilitiesFamilySurface.lazy_suffix(module_path),
             )
             for alias, entry in lazy_imports.items()
             if len(alias) == 1 and alias.islower()

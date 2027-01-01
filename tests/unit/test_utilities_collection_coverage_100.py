@@ -12,23 +12,12 @@ from typing import TYPE_CHECKING
 from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, t, tm, u
+from tests._utilities.utilities_collection_coverage_100 import (
+    TestsFlextUtilitiesUtilitiesCollectionCoverage100,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-def _is_same(expected: object) -> Callable[[object], bool]:
-    """Build a typed identity predicate for ``tm.that(where=...)``.
-
-    Returns:
-        The resulting ``Callable[[object], bool]``.
-
-    """
-
-    def matches(candidate: object) -> bool:
-        return candidate is expected
-
-    return matches
 
 
 class TestsFlextCoreUtilitiesCollection:
@@ -56,10 +45,17 @@ class TestsFlextCoreUtilitiesCollection:
             aggregate_id="acme",
             data=config_payload,
         )
-        tm.that(event.data, where=_is_same(config_payload))
+        tm.that(
+            event.data,
+            where=TestsFlextUtilitiesUtilitiesCollectionCoverage100.is_same(
+                config_payload
+            ),
+        )
         tm.that(
             event.data.root["repository_root"],
-            where=_is_same(repository_root),
+            where=TestsFlextUtilitiesUtilitiesCollectionCoverage100.is_same(
+                repository_root
+            ),
         )
         tm.that(event.data.root["ignored"], none=True)
 

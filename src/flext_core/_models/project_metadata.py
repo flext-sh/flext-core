@@ -24,7 +24,9 @@ from flext_core._models._project_metadata import (
 class FlextModelsProjectMetadata(FlextModelsProjectMetadataDocument):
     """Public project metadata model facade."""
 
-    class PyprojectDocument(FlextModelsPyprojectIngressContract):
+    class PyprojectDocument(
+        FlextModelsPyprojectIngressContract.FlextModelsPyprojectIngressContract
+    ):
         """Complete validated project document ingress."""
 
         project: Annotated[

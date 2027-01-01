@@ -25,7 +25,7 @@ class FlextUtilitiesDispatcherExecute:
     """Handler execution helper extracted from FlextDispatcher."""
 
     @staticmethod
-    def _adapt_dispatcher_output(
+    def adapt_dispatcher_output(
         raw_output: t.JsonPayload | p.Result[t.JsonPayload] | None,
         dispatch_result: type[r[t.JsonPayload]],
     ) -> p.Result[t.JsonPayload]:
@@ -63,7 +63,7 @@ class FlextUtilitiesDispatcherExecute:
         return result
 
     @staticmethod
-    def _normalize_dispatcher_output(
+    def normalize_dispatcher_output(
         raw_candidate: t.JsonPayload | p.ResultView[t.JsonPayload] | None,
         dispatch_result: type[r[t.JsonPayload]],
     ) -> t.JsonPayload | p.Result[t.JsonPayload] | None:
@@ -72,7 +72,7 @@ class FlextUtilitiesDispatcherExecute:
         if raw_candidate is None:
             return None
         if isinstance(raw_candidate, p.ResultView):
-            return FlextUtilitiesDispatcherExecute._from_result_view(
+            return FlextUtilitiesDispatcherExecute.from_result_view(
                 raw_candidate,
                 dispatch_result,
             )
@@ -86,7 +86,7 @@ class FlextUtilitiesDispatcherExecute:
         )
 
     @staticmethod
-    def _from_result_view(
+    def from_result_view(
         view: p.ResultView[t.JsonPayload],
         dispatch_result: type[r[t.JsonPayload]],
     ) -> t.JsonPayload | p.Result[t.JsonPayload]:
@@ -130,11 +130,11 @@ class FlextUtilitiesDispatcherExecute:
         dispatch_result = r[t.JsonPayload]
         try:
             raw_candidate = resolved_handler(message)
-            raw_output = FlextUtilitiesDispatcherExecute._normalize_dispatcher_output(
+            raw_output = FlextUtilitiesDispatcherExecute.normalize_dispatcher_output(
                 raw_candidate,
                 dispatch_result,
             )
-            return FlextUtilitiesDispatcherExecute._adapt_dispatcher_output(
+            return FlextUtilitiesDispatcherExecute.adapt_dispatcher_output(
                 raw_output,
                 dispatch_result,
             )

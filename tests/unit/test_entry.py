@@ -15,6 +15,7 @@ from enum import StrEnum
 from flext_infra import FlextInfraTestRunner
 
 from tests import m, p, t, tm
+from tests._utilities.entry import TestsFlextUtilitiesEntry
 
 
 class _WidgetKey(StrEnum):
@@ -28,289 +29,6 @@ class _WidgetKey(StrEnum):
     ENVIRONMENT = "environment"
     CREDENTIAL = "credential"
     NOTE = "note"
-
-
-def _widget_document(
-    *,
-    rules: t.JsonMapping | None = None,
-    entries: list[t.JsonValue] | None = None,
-) -> t.JsonMapping:
-    """Build one domain document with ``widget`` and ``credential`` kinds.
-
-    Returns:
-        The document mapping.
-
-    """
-    widget_rules: dict[str, t.JsonValue] = {
-        "name": {"required": True},
-        "count": {"syntax": "number", "default": 1},
-        "active": {"syntax": "flag", "default": True},
-        "mode": {"values": ["fast", "safe"], "default": "fast"},
-        "tags": {"many": True, "default": []},
-        "environment": {"syntax": "map"},
-        "credential": {"syntax": "entry", "kind": "credential"},
-        "note": {},
-    }
-    if rules:
-        widget_rules.update(rules)
-    default_entries: list[t.JsonValue] = [
-        {
-            "id": "alpha",
-            "name": "first",
-            "environment": {"MODE": "fast"},
-            "credential": {"API_TOKEN": {"variable": "API_TOKEN"}},
-        },
-        {"id": "beta", "name": "second", "enabled": False},
-    ]
-    return {
-        "kinds": {
-            "widget": widget_rules,
-            "credential": {
-                "variable": {"required": True, "pattern": "^[A-Z_][A-Z0-9_]*$"},
-                "prefix": {},
-            },
-        },
-        "widgets": default_entries if entries is None else list(entries),
-    }
-
-
-def _refusal_cases() -> tuple[tuple[t.JsonMapping, type[Exception], str], ...]:
-    """Build every schema refusal case of ADR-043 Decision 5.
-
-    Returns:
-        Tuples of document, expected exception type and expected message.
-
-    """
-    return (
-        (
-            _widget_document(
-                entries=[{"id": "alpha", "name": "first", "color": "red"}]
-            ),
-            ValueError,
-            "widget 'alpha': unknown attribute 'color'",
-        ),
-        (
-            _widget_document(entries=[{"id": "alpha"}]),
-            ValueError,
-            "widget 'alpha': attribute 'name' is required",
-        ),
-        (
-            _widget_document(entries=[{"id": "alpha", "name": 12}]),
-            TypeError,
-            "widget 'alpha': attribute 'name' expects text; got number 12",
-        ),
-        (
-            _widget_document(
-                entries=[{"id": "alpha", "name": "first", "count": "many"}]
-            ),
-            TypeError,
-            "widget 'alpha': attribute 'count' expects a number; got text 'many'",
-        ),
-        (
-            _widget_document(
-                entries=[{"id": "alpha", "name": "first", "active": "yes-please"}]
-            ),
-            TypeError,
-            "widget 'alpha': attribute 'active' expects a flag; got text 'yes-please'",
-        ),
-        (
-            _widget_document(
-                entries=[{"id": "alpha", "name": "first", "environment": ["MODE"]}]
-            ),
-            TypeError,
-            "widget 'alpha': attribute 'environment' expects a map; got list",
-        ),
-        (
-            _widget_document(
-                entries=[{"id": "alpha", "name": "first", "mode": "turbo"}]
-            ),
-            ValueError,
-            (
-                "widget 'alpha': attribute 'mode' must be one of ['fast', 'safe']; "
-                "got 'turbo'"
-            ),
-        ),
-        (
-            _widget_document(
-                rules={"slug": {"pattern": "^[a-z][a-z0-9-]*$"}},
-                entries=[{"id": "alpha", "name": "first", "slug": "Alpha"}],
-            ),
-            ValueError,
-            (
-                "widget 'alpha': attribute 'slug' does not match "
-                "'^[a-z][a-z0-9-]*$'; got 'Alpha'"
-            ),
-        ),
-        (
-            _widget_document(
-                rules={
-                    "transport": {"required": True, "values": ["stdio", "http"]},
-                    "url": {
-                        "required": True,
-                        "pattern": "^https://",
-                        "when": {"transport": ["http"]},
-                    },
-                },
-                entries=[
-                    {
-                        "id": "alpha",
-                        "name": "first",
-                        "transport": "stdio",
-                        "url": "https://example.test",
-                    }
-                ],
-            ),
-            ValueError,
-            "widget 'alpha': attribute 'url' is not allowed when transport is 'stdio'",
-        ),
-        (
-            _widget_document(
-                entries=[
-                    {"id": "alpha", "name": "first"},
-                    {"id": "alpha", "name": "second"},
-                ]
-            ),
-            ValueError,
-            "widget: duplicate id 'alpha'",
-        ),
-        (
-            {
-                "kinds": {"widget": {"name": {"required": True}}},
-                "gadgets": [],
-            },
-            ValueError,
-            "unknown kind 'gadget'",
-        ),
-        (
-            _widget_document(rules={"id": {}}),
-            ValueError,
-            "kind 'widget': 'id' is a reserved entry key",
-        ),
-        (
-            _widget_document(rules={"count": {"syntax": "number", "min": 1}}),
-            ValueError,
-            "kind 'widget': attribute 'count' has unknown schema key 'min'",
-        ),
-        (
-            _widget_document(rules={"count": {"syntax": "number", "many": True}}),
-            ValueError,
-            (
-                "kind 'widget': attribute 'count' uses 'many' with syntax "
-                "'number'; 'many' requires 'text'"
-            ),
-        ),
-        (
-            _widget_document(rules={"credential": {"syntax": "entry"}}),
-            ValueError,
-            "kind 'widget': attribute 'credential' uses syntax 'entry' without 'kind'",
-        ),
-        (
-            _widget_document(
-                rules={"credential": {"syntax": "entry", "kind": "missing"}}
-            ),
-            ValueError,
-            "kind 'widget': attribute 'credential' references unknown kind 'missing'",
-        ),
-        (
-            _widget_document(rules={"count": {"syntax": "number", "default": "x"}}),
-            TypeError,
-            "kind 'widget': attribute 'count' default expects a number; got text 'x'",
-        ),
-        (
-            _widget_document(
-                rules={
-                    "environment": {"syntax": "map"},
-                    "bindings": {
-                        "syntax": "entry",
-                        "kind": "credential",
-                        "disjoint": ["environment"],
-                    },
-                },
-                entries=[
-                    {
-                        "id": "alpha",
-                        "name": "first",
-                        "environment": {"MODE": "fast"},
-                        "bindings": {"MODE": {"variable": "MODE"}},
-                    }
-                ],
-            ),
-            ValueError,
-            (
-                "widget 'alpha': attribute 'bindings' key 'MODE' collides with "
-                "'environment'"
-            ),
-        ),
-        (
-            _widget_document(
-                entries=[
-                    {
-                        "id": "alpha",
-                        "name": "first",
-                        "kind": "credential",
-                    }
-                ]
-            ),
-            ValueError,
-            "widget 'alpha': kind 'credential' does not match collection kind 'widget'",
-        ),
-        (
-            _widget_document(
-                entries=[{"id": "alpha", "name": "first", "enabled": "yes"}]
-            ),
-            TypeError,
-            "widget 'alpha': attribute 'enabled' expects a flag; got text 'yes'",
-        ),
-        (
-            {
-                "kinds": {"widget": {"name": {"required": True}}},
-                "widgets": {"id": "alpha"},
-            },
-            TypeError,
-            "kind 'widget': entries must be a list; got map",
-        ),
-        (
-            _widget_document(entries=["alpha"]),
-            TypeError,
-            "kind 'widget': entry at position 0 must be a mapping; got text 'alpha'",
-        ),
-        (
-            _widget_document(entries=[{"name": "first"}]),
-            ValueError,
-            "kind 'widget': entry at position 0 has no valid 'id'",
-        ),
-        (
-            _widget_document(
-                entries=[
-                    {
-                        "id": "alpha",
-                        "name": "first",
-                        "credential": {
-                            "API_TOKEN": {
-                                "variable": "API_TOKEN",
-                                "extra": "x",
-                            }
-                        },
-                    }
-                ]
-            ),
-            ValueError,
-            "credential 'API_TOKEN': unknown attribute 'extra'",
-        ),
-        (
-            _widget_document(
-                entries=[
-                    {
-                        "id": "alpha",
-                        "name": "first",
-                        "credential": {"API_TOKEN": {}},
-                    }
-                ]
-            ),
-            ValueError,
-            "credential 'API_TOKEN': attribute 'variable' is required",
-        ),
-    )
 
 
 class TestsFlextCoreEntry:
@@ -378,7 +96,9 @@ class TestsFlextCoreEntry:
     @staticmethod
     def test_document_builds_flat_entries_with_defaults() -> None:
         """Flat entries read concrete types, defaults and nested entries."""
-        catalog = m.EntryCatalog.from_document(_widget_document())
+        catalog = m.EntryCatalog.from_document(
+            TestsFlextUtilitiesEntry.widget_document()
+        )
         tm.that(len(catalog.entries("widget")), eq=2)
         alpha = catalog.entry("widget", "alpha")
         tm.that(alpha.id, eq="alpha")
@@ -406,7 +126,9 @@ class TestsFlextCoreEntry:
     @staticmethod
     def test_attribute_map_reads_attributes() -> None:
         """Entry inherits the common AttributeMap read interface."""
-        catalog = m.EntryCatalog.from_document(_widget_document())
+        catalog = m.EntryCatalog.from_document(
+            TestsFlextUtilitiesEntry.widget_document()
+        )
         alpha = catalog.entry("widget", "alpha")
         tm.that(alpha.has_attribute("name"), truth=True)
         tm.that(alpha.has_attribute("color"), eq=False)
@@ -419,7 +141,9 @@ class TestsFlextCoreEntry:
     @staticmethod
     def test_view_exposes_properties_and_excludes_entry_from_dump() -> None:
         """The typed view wraps one entry and stays out of serialization."""
-        catalog = m.EntryCatalog.from_document(_widget_document())
+        catalog = m.EntryCatalog.from_document(
+            TestsFlextUtilitiesEntry.widget_document()
+        )
         view = TestsFlextCoreEntry._WidgetView(entry=catalog.entry("widget", "alpha"))
         tm.that(view.id, eq="alpha")
         tm.that(view.kind, eq="widget")
@@ -434,7 +158,9 @@ class TestsFlextCoreEntry:
     @staticmethod
     def test_readers_fail_loud_on_wrong_reader_and_unknown_key() -> None:
         """Wrong reader is TypeError; declared/absent key is KeyError."""
-        catalog = m.EntryCatalog.from_document(_widget_document())
+        catalog = m.EntryCatalog.from_document(
+            TestsFlextUtilitiesEntry.widget_document()
+        )
         alpha = catalog.entry("widget", "alpha")
         with FlextInfraTestRunner.nodes.raises(TypeError) as wrong_number:
             alpha.number("name")
@@ -473,7 +199,9 @@ class TestsFlextCoreEntry:
     @staticmethod
     def test_catalog_refuses_unknown_kind_and_entry() -> None:
         """Catalog lookups fail loud naming declared alternatives."""
-        catalog = m.EntryCatalog.from_document(_widget_document())
+        catalog = m.EntryCatalog.from_document(
+            TestsFlextUtilitiesEntry.widget_document()
+        )
         with FlextInfraTestRunner.nodes.raises(KeyError) as unknown_kind:
             catalog.entries("gadget")
         tm.that(
@@ -495,7 +223,7 @@ class TestsFlextCoreEntry:
 
     @FlextInfraTestRunner.nodes.mark.parametrize(
         ("document", "expected", "message"),
-        _refusal_cases(),
+        TestsFlextUtilitiesEntry.refusal_cases(),
     )
     def test_refusals_name_kind_id_and_key(
         self,
@@ -523,7 +251,7 @@ class TestsFlextCoreEntry:
             },
         }
         catalog = m.EntryCatalog.from_document(
-            _widget_document(
+            TestsFlextUtilitiesEntry.widget_document(
                 rules=rules,
                 entries=[
                     {
@@ -540,7 +268,7 @@ class TestsFlextCoreEntry:
         tm.that(alpha.has_attribute("command"), eq=False)
         with FlextInfraTestRunner.nodes.raises(ValueError) as missing:
             m.EntryCatalog.from_document(
-                _widget_document(
+                TestsFlextUtilitiesEntry.widget_document(
                     rules=rules,
                     entries=[
                         {
@@ -560,7 +288,7 @@ class TestsFlextCoreEntry:
     def test_default_is_skipped_when_condition_is_false() -> None:
         """A default of a conditional attribute never violates its ``when``."""
         catalog = m.EntryCatalog.from_document(
-            _widget_document(
+            TestsFlextUtilitiesEntry.widget_document(
                 rules={
                     "transport": {"required": True, "values": ["stdio", "http"]},
                     "url": {
@@ -691,7 +419,9 @@ class TestsFlextCoreEntry:
     @staticmethod
     def test_payload_reader_refuses_another_syntax() -> None:
         """Reading a text attribute with payload() names the declared syntax."""
-        catalog = m.EntryCatalog.from_document(_widget_document())
+        catalog = m.EntryCatalog.from_document(
+            TestsFlextUtilitiesEntry.widget_document()
+        )
         alpha = catalog.entry("widget", "alpha")
         with FlextInfraTestRunner.nodes.raises(TypeError) as raised:
             alpha.payload("name")

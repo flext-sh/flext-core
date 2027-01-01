@@ -9,6 +9,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from examples import ExamplesFlextShared, c, ex_12_registry_support, h, m, r, t, u
+from examples._utilities.ex_12_registry_support import (
+    ExamplesFlextUtilitiesEx12RegistrySupport,
+)
 from flext_core import FlextDispatcher, FlextRegistry
 
 if TYPE_CHECKING:
@@ -30,7 +33,7 @@ class ExamplesFlextRegistryFlow(ExamplesFlextShared):
         self.audit_check(
             "discovery.callable_identity",
             any(
-                handler is ex_12_registry_support.discovered_handler
+                handler is ExamplesFlextUtilitiesEx12RegistrySupport.discovered_handler
                 for _, handler, _ in discovered
             ),
         )
@@ -75,13 +78,17 @@ class ExamplesFlextRegistryFlow(ExamplesFlextShared):
         registry = FlextRegistry.create()
         command = m.Examples.CommandA(value=self.rand_str(6))
         amount = m.Examples.CommandB(amount=self.rand_int(1, 100))
-        first = registry.register_handler(ex_12_registry_support.discovered_handler)
+        first = registry.register_handler(
+            ExamplesFlextUtilitiesEx12RegistrySupport.discovered_handler
+        )
         self.audit_check("register_handler.success", first.success)
         self.audit_check(
             "register_handler.id_present", bool(first.value.registration_id)
         )
         repeated = registry.register_bindings({
-            m.Examples.CommandA: ex_12_registry_support.discovered_handler
+            m.Examples.CommandA: (
+                ExamplesFlextUtilitiesEx12RegistrySupport.discovered_handler
+            )
         }).value
         self.audit_check(
             "binding.duplicate_exact",
@@ -89,7 +96,9 @@ class ExamplesFlextRegistryFlow(ExamplesFlextShared):
             and tuple(repeated.skipped) == (u.resolve_message_route(command),),
         )
         contradictory = registry.register_bindings({
-            m.Examples.CommandB: ex_12_registry_support.discovered_handler
+            m.Examples.CommandB: (
+                ExamplesFlextUtilitiesEx12RegistrySupport.discovered_handler
+            )
         })
         self.audit_check("binding.metadata_conflict", contradictory.failure)
 
@@ -103,7 +112,9 @@ class ExamplesFlextRegistryFlow(ExamplesFlextShared):
             return "conflicting handler"
 
         failed = registry.register_bindings({
-            m.Examples.CommandB: ex_12_registry_support.amount_handler,
+            m.Examples.CommandB: (
+                ExamplesFlextUtilitiesEx12RegistrySupport.amount_handler
+            ),
             m.Examples.CommandA: conflicting_handler,
         })
         self.audit_check("batch.conflict", failed.failure)
@@ -115,7 +126,9 @@ class ExamplesFlextRegistryFlow(ExamplesFlextShared):
             registry.dispatcher.dispatch(command).value is command,
         )
         added = registry.register_bindings({
-            m.Examples.CommandB: ex_12_registry_support.amount_handler
+            m.Examples.CommandB: (
+                ExamplesFlextUtilitiesEx12RegistrySupport.amount_handler
+            )
         }).value
         self.audit_check(
             "binding.exact_registered",

@@ -17,28 +17,28 @@ if TYPE_CHECKING:
     from tests import p
 
 
-def _case_insensitive_options() -> p.ParseOptions[bool]:
-    """Build case-insensitive parse options for the public parser scenario.
-
-    Returns:
-        The resulting ``m.ParseOptions[bool]``.
-
-    """
-    return cast("m.ParseOptions[bool]", m.ParseOptions(case_insensitive=True))
-
-
-def _field_name_options() -> p.ParseOptions[bool]:
-    """Build field-name parse options for the public parser context scenario.
-
-    Returns:
-        The resulting ``m.ParseOptions[bool]``.
-
-    """
-    return cast("m.ParseOptions[bool]", m.ParseOptions(field_name="flag"))
-
-
 class TestsFlextUtilitiesParserScenarios:
     """Parser scenario helpers."""
+
+    @staticmethod
+    def case_insensitive_options() -> p.ParseOptions[bool]:
+        """Build case-insensitive parse options for the public parser scenario.
+
+        Returns:
+        The resulting ``m.ParseOptions[bool]``.
+
+        """
+        return cast("m.ParseOptions[bool]", m.ParseOptions(case_insensitive=True))
+
+    @staticmethod
+    def field_name_options() -> p.ParseOptions[bool]:
+        """Build field-name parse options for the public parser context scenario.
+
+        Returns:
+        The resulting ``m.ParseOptions[bool]``.
+
+        """
+        return cast("m.ParseOptions[bool]", m.ParseOptions(field_name="flag"))
 
     """Centralized parser scenarios - single source of truth."""
 
@@ -105,7 +105,7 @@ class TestsFlextUtilitiesParserScenarios:
             "name": "enum-case-insensitive",
             "input_value": "INACTIVE",
             "target": c.Tests.STATUS_ENUM,
-            "options": _case_insensitive_options(),
+            "options": case_insensitive_options(),
             "should_succeed": True,
             "expected_value": c.Tests.STATUS_INACTIVE,
             "description": "Public parse resolves StrEnum values case-insensitively",
@@ -143,7 +143,7 @@ class TestsFlextUtilitiesParserScenarios:
             "name": "invalid-bool-field-context",
             "input_value": "maybe",
             "target": bool,
-            "options": _field_name_options(),
+            "options": field_name_options(),
             "should_succeed": False,
             "error_contains": "flag",
             "description": "Public parse includes field context on bool failure",
