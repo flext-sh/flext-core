@@ -17,7 +17,8 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
+from flext_core import c, p, t
+from flext_core._models import FlextModelsOptions
 from flext_core._utilities import FlextUtilitiesSettings
 
 if TYPE_CHECKING:
@@ -138,7 +139,7 @@ class FlextUtilitiesGenerators:
             The resulting ``str``.
 
         """
-        resolved_options = options or m.GenerateOptions()
+        resolved_options = options or FlextModelsOptions.GenerateOptions()
         _prefix_resolved, actual_prefix = FlextUtilitiesGenerators._determine_prefix(
             kind,
             resolved_options.prefix,

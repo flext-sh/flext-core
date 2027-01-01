@@ -18,7 +18,8 @@ import time
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, r
+from flext_core import c, p, r
+from flext_core._models import FlextModelsConfig
 from flext_core._utilities import FlextUtilitiesArgs
 
 if TYPE_CHECKING:
@@ -120,7 +121,7 @@ class FlextUtilitiesReliability:
         opts_res = FlextUtilitiesArgs.resolve_options(
             options,
             kwargs,
-            m.RetryOptions,
+            FlextModelsConfig.RetryOptions,
         )
         if opts_res.failure:
             # Preserve the validated options failure metadata for every consumer.

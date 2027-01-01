@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import c, m, r
+from flext_core import c, r
 from flext_core._exceptions import FlextExceptionsTemplate
+from flext_core._models import FlextModelsExceptionParams
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -75,7 +76,9 @@ class FlextExceptionsFactoriesFail:
         options: p.ExceptionFactoryOptions | None = None,
     ) -> tuple[p.ExceptionFactoryOptions, Exception | str | None]:
         resolved_options = (
-            options if options is not None else m.ExceptionFactoryOptions()
+            options
+            if options is not None
+            else FlextModelsExceptionParams.ExceptionFactoryOptions()
         )
         return resolved_options, resolved_options.error
 
@@ -119,7 +122,7 @@ class FlextExceptionsFactoriesFail:
             R[T].fail with a canonical operation-error message.
 
         """
-        params = m.OperationErrorParams(
+        params = FlextModelsExceptionParams.OperationErrorParams(
             operation=operation,
             reason=FlextExceptionsTemplate.error_text(exc) if exc is not None else None,
         )
@@ -131,7 +134,9 @@ class FlextExceptionsFactoriesFail:
         return FlextExceptionsFactoriesFail._fail_result(
             msg,
             params,
-            options=m.ExceptionFactoryOptions(error=exc) if exc is not None else None,
+            options=FlextModelsExceptionParams.ExceptionFactoryOptions(error=exc)
+            if exc is not None
+            else None,
             default_error_code=error_code or c.ErrorCode.OPERATION_ERROR,
             result_type=result_type,
         )
@@ -154,7 +159,7 @@ class FlextExceptionsFactoriesFail:
             R[T].fail with a canonical not-found message.
 
         """
-        params = m.NotFoundErrorParams(
+        params = FlextModelsExceptionParams.NotFoundErrorParams(
             resource_type=resource_type,
             resource_id=resource_id,
         )
@@ -185,7 +190,7 @@ class FlextExceptionsFactoriesFail:
 
             return e.fail_type_mismatch("Service", "str")
             return e.fail_type_mismatch(
-                m.ServiceLookupParams(
+                FlextModelsExceptionParams.ServiceLookupParams(
                     service_name="connection",
                     expected_type="DirectoryConnection",
                     actual_type=type(raw).__name__,
@@ -197,7 +202,9 @@ class FlextExceptionsFactoriesFail:
 
         """
         params = (
-            m.ServiceLookupParams(expected_type=details, actual_type=actual)
+            FlextModelsExceptionParams.ServiceLookupParams(
+                expected_type=details, actual_type=actual
+            )
             if isinstance(details, str)
             else details
         )
@@ -232,7 +239,9 @@ class FlextExceptionsFactoriesFail:
 
             return e.fail_validation("config_key", error=exc)
             return e.fail_validation(
-                m.ValidationErrorParams(field="config_key", value=raw_value),
+                FlextModelsExceptionParams.ValidationErrorParams(
+                    field="config_key", value=raw_value
+                ),
                 error=exc,
             )
 
@@ -243,7 +252,7 @@ class FlextExceptionsFactoriesFail:
         params = (
             details
             if details is not None and not isinstance(details, str)
-            else m.ValidationErrorParams(field=details)
+            else FlextModelsExceptionParams.ValidationErrorParams(field=details)
         )
         field_name = params.field if params.field is not None else "input"
         base_msg = (
@@ -263,7 +272,7 @@ class FlextExceptionsFactoriesFail:
         return FlextExceptionsFactoriesFail._fail_result(
             base_msg,
             params,
-            options=m.ExceptionFactoryOptions(error=error)
+            options=FlextModelsExceptionParams.ExceptionFactoryOptions(error=error)
             if error is not None
             else None,
             default_error_code=error_code or c.ErrorCode.VALIDATION_ERROR,
@@ -289,7 +298,7 @@ class FlextExceptionsFactoriesFail:
 
         """
         options, error = FlextExceptionsFactoriesFail._resolve_options(options)
-        params = m.ConfigurationErrorParams(
+        params = FlextModelsExceptionParams.ConfigurationErrorParams(
             config_key=config_key,
             config_source=config_source,
         )
@@ -320,8 +329,10 @@ class FlextExceptionsFactoriesFail:
 
             return e.fail_connection(
                 "directory.example.com",
-                params=m.ConnectionErrorParams(host="directory.example.com", port=636),
-                options=m.ExceptionFactoryOptions(error=exc),
+                params=FlextModelsExceptionParams.ConnectionErrorParams(
+                    host="directory.example.com", port=636
+                ),
+                options=FlextModelsExceptionParams.ExceptionFactoryOptions(error=exc),
             )
 
         Returns:
@@ -329,7 +340,7 @@ class FlextExceptionsFactoriesFail:
 
         """
         options, error = FlextExceptionsFactoriesFail._resolve_options(options)
-        params = params or m.ConnectionErrorParams(host=host)
+        params = params or FlextModelsExceptionParams.ConnectionErrorParams(host=host)
         msg = FlextExceptionsFactoriesFail._failure_message(
             f"connect to {host}",
             params=params,
@@ -361,7 +372,7 @@ class FlextExceptionsFactoriesFail:
             R[T].fail with a canonical timeout message.
 
         """
-        params = m.TimeoutErrorParams(
+        params = FlextModelsExceptionParams.TimeoutErrorParams(
             timeout_seconds=timeout_seconds,
             operation=operation,
         )
@@ -396,7 +407,9 @@ class FlextExceptionsFactoriesFail:
 
         """
         options, error = FlextExceptionsFactoriesFail._resolve_options(options)
-        params = m.AuthenticationErrorParams(auth_method=auth_method, user_id=user_id)
+        params = FlextModelsExceptionParams.AuthenticationErrorParams(
+            auth_method=auth_method, user_id=user_id
+        )
         msg = FlextExceptionsFactoriesFail._failure_message(
             f"authenticate user {user_id or 'unknown'}",
             params=params,
@@ -430,7 +443,7 @@ class FlextExceptionsFactoriesFail:
 
         """
         options, error = FlextExceptionsFactoriesFail._resolve_options(options)
-        params = m.AuthorizationErrorParams(
+        params = FlextModelsExceptionParams.AuthorizationErrorParams(
             user_id=user_id,
             resource=resource,
             permission=permission,
@@ -468,7 +481,7 @@ class FlextExceptionsFactoriesFail:
 
         """
         options, error = FlextExceptionsFactoriesFail._resolve_options(options)
-        params = m.ConflictErrorParams(
+        params = FlextModelsExceptionParams.ConflictErrorParams(
             resource_type=resource_type,
             resource_id=resource_id,
             conflict_reason=reason,

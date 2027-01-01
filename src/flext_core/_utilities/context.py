@@ -13,7 +13,8 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from flext_core import c, m, p, t
+from flext_core import c, p, t
+from flext_core._models import FlextModelsContainers, FlextModelsContext
 from flext_core._utilities import FlextUtilitiesGenerators, FlextUtilitiesLogging
 
 if TYPE_CHECKING:
@@ -69,7 +70,9 @@ class FlextUtilitiesContext:
                 structlog.contextvars.unbind_contextvars(self._key)
             else:
                 _ = structlog.contextvars.bind_contextvars(**{self._key: value})
-            return m.StructlogProxyToken(key=self._key, previous_value=previous)
+            return FlextModelsContext.StructlogProxyToken(
+                key=self._key, previous_value=previous
+            )
 
     CORRELATION_ID: ClassVar[p.ContextProxy[str]] = StructlogProxyContextVar[str](
         c.ContextKey.CORRELATION_ID
@@ -241,7 +244,7 @@ class FlextUtilitiesContext:
             str(c.MetadataKey.START_TIME): start.isoformat(),
             str(c.ContextKey.OPERATION_NAME): operation_name or "",
         }
-        metadata = m.ConfigMap.model_validate(payload)
+        metadata = FlextModelsContainers.ConfigMap.model_validate(payload)
         start_token = FlextUtilitiesContext.OPERATION_START_TIME.set(start)
         meta_token = FlextUtilitiesContext.OPERATION_METADATA.set(payload)
         op_token = (
@@ -342,11 +345,11 @@ class FlextUtilitiesContext:
         }
         values = {"scope_vars": scope_vars}
         if metadata is not None:
-            return m.ContextRuntimeState.model_validate({
+            return FlextModelsContext.ContextRuntimeState.model_validate({
                 **values,
                 "metadata": metadata.model_copy(),
             })
-        return m.ContextRuntimeState.model_validate(values)
+        return FlextModelsContext.ContextRuntimeState.model_validate(values)
 
     @staticmethod
     def resolve_context_scope_var(

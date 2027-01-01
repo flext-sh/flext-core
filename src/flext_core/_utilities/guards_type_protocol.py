@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import c, m
+from flext_core import c
+from flext_core._models import FlextModelsPydantic
 from flext_core._utilities._guards import (
     FlextUtilitiesGuardsTypeProtocolSpecs,
     FlextUtilitiesGuardsTypeProtocolString,
@@ -57,7 +58,7 @@ class FlextUtilitiesGuardsTypeProtocol(
                     type_name in c.NON_EMPTY_SELECTORS
                     and isinstance(
                         value,
-                        (m.BaseModel, m.RootModel),
+                        (FlextModelsPydantic.BaseModel, FlextModelsPydantic.RootModel),
                     )
                 ) and FlextUtilitiesGuardsTypeProtocol._run_string_type_check(
                     type_name,

@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from flext_core import c, e, m, p, r, t
-from flext_core._models import FlextModelsContainers
+from flext_core import c, p, r, t
+from flext_core._exceptions import FlextExceptionsTemplate
+from flext_core._models import FlextModelsContainers, FlextModelsPydantic
 from flext_core._utilities import FlextUtilitiesGuardsTypeCore, FlextUtilitiesPydantic
 
 
@@ -31,12 +32,12 @@ class FlextUtilitiesMapperAccess:
         if value is None:
             # Preserve nulls so the extraction contract decides fail/default policy.
             return None
-        if isinstance(value, m.BaseModel):
+        if isinstance(value, FlextModelsPydantic.BaseModel):
             return value
         model_dump_attr = getattr(value, "model_dump", None)
         if callable(model_dump_attr):
             return FlextUtilitiesPydantic.normalize_to_container(
-                m.ConfigMap.model_validate(model_dump_attr()),
+                FlextModelsContainers.ConfigMap.model_validate(model_dump_attr()),
             )
         return FlextUtilitiesMapperAccess._normalize_payload_value(value)
 
@@ -95,7 +96,9 @@ class FlextUtilitiesMapperAccess:
         if raw is None:
             return r[t.JsonPayload].fail_op(
                 "resolve extracted value",
-                e.render_template(c.ERR_TEMPLATE_PATH_IS_NONE, path=key_part),
+                FlextExceptionsTemplate.render_template(
+                    c.ERR_TEMPLATE_PATH_IS_NONE, path=key_part
+                ),
             )
         return r[t.JsonPayload].ok(
             raw if FlextUtilitiesGuardsTypeCore.container_value(raw) else str(raw),
@@ -105,7 +108,7 @@ class FlextUtilitiesMapperAccess:
     def _extract_get_value(
         current: t.JsonPayload
         | t.JsonMapping
-        | m.ConfigMap
+        | FlextModelsContainers.ConfigMap
         | Sequence[t.JsonValue | t.JsonPayload]
         | None,
         key_part: str,
@@ -118,11 +121,13 @@ class FlextUtilitiesMapperAccess:
         """
         not_found_result: p.Result[t.JsonPayload] = r[t.JsonPayload].fail_op(
             "extract key",
-            e.render_template(c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part),
+            FlextExceptionsTemplate.render_template(
+                c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part
+            ),
         )
         result: p.Result[t.JsonPayload]
         mapping_obj: Mapping[str, t.JsonValue | t.JsonPayload] | None = None
-        if isinstance(current, m.ConfigMap):
+        if isinstance(current, FlextModelsContainers.ConfigMap):
             mapping_obj = current.root
         elif isinstance(current, Mapping):
             mapping_obj = current
@@ -135,7 +140,9 @@ class FlextUtilitiesMapperAccess:
                 if key_part in mapping_obj
                 else r[t.JsonPayload].fail_op(
                     "extract mapping key",
-                    e.render_template(c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part)
+                    FlextExceptionsTemplate.render_template(
+                        c.ERR_TEMPLATE_KEY_NOT_FOUND, key=key_part
+                    )
                     + " in Mapping",
                 )
             )
@@ -187,14 +194,18 @@ class FlextUtilitiesMapperAccess:
         except ValueError:
             return r[int].fail_op(
                 "extract array index",
-                e.render_template(c.ERR_TEMPLATE_INVALID_INDEX, index=array_match),
+                FlextExceptionsTemplate.render_template(
+                    c.ERR_TEMPLATE_INVALID_INDEX, index=array_match
+                ),
             )
         resolved_idx = sequence_size + idx if idx < 0 else idx
         if 0 <= resolved_idx < sequence_size:
             return r[int].ok(resolved_idx)
         return r[int].fail_op(
             "extract array index",
-            e.render_template(c.ERR_TEMPLATE_INDEX_OUT_OF_RANGE, index=idx),
+            FlextExceptionsTemplate.render_template(
+                c.ERR_TEMPLATE_INDEX_OUT_OF_RANGE, index=idx
+            ),
         )
 
     @staticmethod
@@ -211,7 +222,9 @@ class FlextUtilitiesMapperAccess:
         match data:
             case dict() | Mapping() if key in data:
                 return FlextUtilitiesMapperAccess._normalize_accessible_value(data[key])
-            case m.ConfigMap() | m.Dict() if key in data.root:
+            case FlextModelsContainers.ConfigMap() | FlextModelsContainers.Dict() if (
+                key in data.root
+            ):
                 return FlextUtilitiesMapperAccess._normalize_accessible_value(
                     data.root[key],
                 )

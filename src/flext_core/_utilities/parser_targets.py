@@ -10,7 +10,8 @@ from collections.abc import Mapping
 from enum import StrEnum
 from typing import TYPE_CHECKING, cast
 
-from flext_core import c, m, p, r, t
+from flext_core import c, p, r, t
+from flext_core._models import FlextModelsConfig, FlextModelsPydantic
 from flext_core._utilities import (
     FlextUtilitiesGuardsTypeModel,
     FlextUtilitiesModel,
@@ -40,8 +41,8 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
             opts = options
         else:
             opts = cast(
-                "m.ParseOptions[T]",
-                m.ParseOptions.model_validate(kwargs),
+                "FlextModelsConfig.ParseOptions[T]",
+                FlextModelsConfig.ParseOptions.model_validate(kwargs),
             )
         return opts, f"{opts.field_name}: " if opts.field_name else ""
 
@@ -173,7 +174,7 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
         Raises:
             TypeError: If ``not FlextUtilitiesGuardsTypeModel.model_type(target)``; or
                 if ``not isinstance(value, Mapping) and (not isinstance(value,
-                m.BaseModel))``.
+                FlextModelsPydantic.BaseModel))``.
 
         """
         opts, fp = FlextUtilitiesParserTargets._resolve_opts(options, kwargs)
@@ -186,7 +187,7 @@ class FlextUtilitiesParserTargets(FlextUtilitiesParserCoerce):
             ).unwrap()
         if not isinstance(value, Mapping) and not isinstance(
             value,
-            m.BaseModel,
+            FlextModelsPydantic.BaseModel,
         ):
             raise TypeError(
                 c.ERR_PARSER_CANNOT_PARSE_SCALAR_TO_MODEL.format(
