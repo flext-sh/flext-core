@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, override
 
-from flext_tests import r
-
 from flext_core import s
-from tests import c, m, p
+from tests import c, m, p, r
 
 if TYPE_CHECKING:
     from tests import t

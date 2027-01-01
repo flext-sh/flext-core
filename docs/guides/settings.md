@@ -166,10 +166,10 @@ Resolving an old type alias emits a `DeprecationWarning`. Migrate within seven
 days of the first release carrying the warning. A later release does not
 restart that window.
 
-| Former name | Replacement |
-| --- | --- |
-| `t.SettingsConfigDict` | `FlextSettingsConfig.SettingsConfigDict` |
-| `t.PydanticBaseSettings` | `FlextSettingsConfig.BaseSettings` |
+| Former name                    | Replacement                                      |
+| ------------------------------ | ------------------------------------------------ |
+| `t.SettingsConfigDict`         | `FlextSettingsConfig.SettingsConfigDict`         |
+| `t.PydanticBaseSettings`       | `FlextSettingsConfig.BaseSettings`               |
 | `t.PydanticBaseSettingsSource` | `FlextSettingsConfig.PydanticBaseSettingsSource` |
 
 ```python

@@ -97,8 +97,9 @@ forbids a loader in a consumer, yet a consumer has to write both today.
 
 The new public names are `home`, `bin_dir`, `system_data_dirs`, `system_config_dirs` and
 `directories_for` on `FlextSettings`; `PLACEHOLDERS` and `VERBATIM_DOMAINS` on
-`FlextConfig`; `FlextSettings.AppDirectories`, `c.XdgEnv.*` and `c.Placeholder.PATTERN`. No public
-module is added, and every subclass inherits them. Directories are computed when read,
+`FlextConfig`; `FlextSettings.AppDirectories`, `c.XdgEnv.*` and
+`c.Placeholder.PATTERN`. No public module is added, and every subclass inherits
+them. Directories are computed when read,
 and the table is built inside `fetch_global`, so an import does no work.
 
 A complete consumer:
