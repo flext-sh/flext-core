@@ -10,17 +10,10 @@ from pathlib import Path
 from typing import override
 
 from examples import c, e, m, r
+from examples._utilities.ex_07_flext_exceptions import (
+    ExamplesFlextUtilitiesEx07FlextExceptions,
+)
 from examples.ex_07_flext_exceptions_helpers import ExamplesFlextExceptionSubclasses
-
-
-def _raise_value_error() -> None:
-    """Raise the style example error.
-
-    Raises:
-        ValueError: Always.
-
-    """
-    raise ValueError(m.Examples.ErrorMessages.BOOM)
 
 
 class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
@@ -33,7 +26,7 @@ class ExamplesFlextExceptions(ExamplesFlextExceptionSubclasses):
         self.audit_check("import.r_ok", r[str].ok("ok").success)
         self.audit_check("import.constant", c.ErrorCode.UNKNOWN_ERROR)
         try:
-            _raise_value_error()
+            ExamplesFlextUtilitiesEx07FlextExceptions.raise_value_error()
         except ValueError as exc:
             self.audit_check("style.raise_msg", str(exc))
         self._exercise_base_error()

@@ -19,26 +19,10 @@ from typing import TYPE_CHECKING
 from flext_infra import FlextInfraTestRunner
 
 from tests import FlextContainer, tm
+from tests._utilities.container_memory import TestsFlextUtilitiesContainerMemory
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-
-def get_memory_usage() -> int:
-    """Get the memory this process allocated since tracing started, in bytes.
-
-    ``tracemalloc`` counts only allocations made while tracing, so the
-    measurement is immune to objects left by other tests and to host load;
-    counting ``gc.get_objects()`` measured global process state instead. No
-    collection is forced either: a full one walks the heap of the whole test
-    session, and garbage left by the traced operations only raises the figure
-    that the budget limits.
-
-    Returns:
-        Memory usage in bytes (traced).
-
-    """
-    return tracemalloc.get_traced_memory()[0]
 
 
 class TestsFlextContainerMemory:
@@ -51,10 +35,10 @@ class TestsFlextContainerMemory:
         container = FlextContainer.shared()
         tracemalloc.start()
         try:
-            initial_memory = get_memory_usage()
+            initial_memory = TestsFlextUtilitiesContainerMemory.get_memory_usage()
             for i in range(100):
                 _ = container.bind(f"service_{i}", f"value_{i}")
-            after_registration = get_memory_usage()
+            after_registration = TestsFlextUtilitiesContainerMemory.get_memory_usage()
         finally:
             tracemalloc.stop()
         permitted_growth_bytes = 5_000_000
@@ -81,10 +65,10 @@ class TestsFlextContainerMemory:
             return lambda: f"value_{captured_i}"
 
         try:
-            initial_memory = get_memory_usage()
+            initial_memory = TestsFlextUtilitiesContainerMemory.get_memory_usage()
             for i in range(100):
                 _ = container.factory(f"factory_{i}", make_factory(i))
-            after_registration = get_memory_usage()
+            after_registration = TestsFlextUtilitiesContainerMemory.get_memory_usage()
         finally:
             tracemalloc.stop()
         permitted_growth_bytes = 5_000_000
@@ -113,10 +97,10 @@ class TestsFlextContainerMemory:
         run_lifecycle()
         tracemalloc.start()
         try:
-            initial_memory = get_memory_usage()
+            initial_memory = TestsFlextUtilitiesContainerMemory.get_memory_usage()
             for _ in range(10):
                 run_lifecycle()
-            final_memory = get_memory_usage()
+            final_memory = TestsFlextUtilitiesContainerMemory.get_memory_usage()
         finally:
             tracemalloc.stop()
         memory_increase = final_memory - initial_memory

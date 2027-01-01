@@ -20,7 +20,7 @@ class FlextUtilitiesChecker:
     """Compose the checker namespace through the internal part hierarchy."""
 
     @staticmethod
-    def _is_subclass_of(
+    def is_subclass_of(
         candidate: t.TypeHintSpecifier,
         parent: type,
     ) -> bool:
@@ -33,17 +33,17 @@ class FlextUtilitiesChecker:
         return isinstance(candidate, type) and issubclass(candidate, parent)
 
     @classmethod
-    def _is_dict_type(cls, candidate: t.TypeHintSpecifier) -> bool:
+    def is_dict_type(cls, candidate: t.TypeHintSpecifier) -> bool:
         """Check if candidate is dict or a subclass of dict.
 
         Returns:
             The resulting ``bool``.
 
         """
-        return cls._is_subclass_of(candidate, dict)
+        return cls.is_subclass_of(candidate, dict)
 
     @classmethod
-    def _check_dict_compatibility(
+    def check_dict_compatibility(
         cls,
         expected_type: t.TypeHintSpecifier,
         message_type: t.MessageTypeSpecifier,
@@ -56,18 +56,18 @@ class FlextUtilitiesChecker:
             The resulting ``bool``.
 
         """
-        origin_is_dict = cls._is_dict_type(origin_type)
-        message_origin_is_dict = cls._is_dict_type(message_origin)
+        origin_is_dict = cls.is_dict_type(origin_type)
+        message_origin_is_dict = cls.is_dict_type(message_origin)
         if origin_is_dict and (
-            message_origin_is_dict or cls._is_dict_type(message_type)
+            message_origin_is_dict or cls.is_dict_type(message_type)
         ):
             return True
-        return cls._is_dict_type(message_type) and (
-            origin_is_dict or cls._is_dict_type(expected_type)
+        return cls.is_dict_type(message_type) and (
+            origin_is_dict or cls.is_dict_type(expected_type)
         )
 
     @classmethod
-    def _check_object_type_compatibility(
+    def check_object_type_compatibility(
         cls,
         expected_type: t.TypeHintSpecifier,
     ) -> bool:
@@ -80,7 +80,7 @@ class FlextUtilitiesChecker:
         return expected_type is t.JsonPayload
 
     @classmethod
-    def _extract_message_type_from_parameter(
+    def extract_message_type_from_parameter(
         cls,
         parameter: inspect.Parameter,
         type_hints: Mapping[str, t.TypeHintSpecifier | None],
@@ -109,7 +109,7 @@ class FlextUtilitiesChecker:
         )
 
     @classmethod
-    def _get_method_signature(
+    def get_method_signature(
         cls,
         handle_method: FunctionType | MethodType,
     ) -> p.Result[inspect.Signature]:
@@ -127,7 +127,7 @@ class FlextUtilitiesChecker:
             )
 
     @classmethod
-    def _get_type_hints_safe(
+    def get_type_hints_safe(
         cls,
         handle_method: FunctionType | MethodType,
         handler_class: type,
@@ -155,7 +155,7 @@ class FlextUtilitiesChecker:
         return hints
 
     @classmethod
-    def _handle_instance_check(
+    def handle_instance_check(
         cls,
         message_type: t.TypeHintSpecifier,
         origin_type: t.TypeHintSpecifier,
@@ -168,7 +168,7 @@ class FlextUtilitiesChecker:
         """
         try:
             if isinstance(origin_type, type):
-                matched = isinstance(message_type, origin_type) or cls._is_subclass_of(
+                matched = isinstance(message_type, origin_type) or cls.is_subclass_of(
                     message_type,
                     origin_type,
                 )
@@ -180,7 +180,7 @@ class FlextUtilitiesChecker:
             return matched
 
     @classmethod
-    def _handle_type_or_origin_check(
+    def handle_type_or_origin_check(
         cls,
         expected_type: t.TypeHintSpecifier,
         message_type: t.TypeHintSpecifier,
@@ -194,7 +194,7 @@ class FlextUtilitiesChecker:
 
         """
         try:
-            matched = cls._match_type_or_origin(
+            matched = cls.match_type_or_origin(
                 expected_type,
                 message_type,
                 origin_type,
@@ -206,7 +206,7 @@ class FlextUtilitiesChecker:
             return matched
 
     @classmethod
-    def _match_type_or_origin(
+    def match_type_or_origin(
         cls,
         expected_type: t.TypeHintSpecifier,
         message_type: t.TypeHintSpecifier,
@@ -222,11 +222,11 @@ class FlextUtilitiesChecker:
         if hasattr(message_type, "__origin__"):
             return message_origin is origin_type
         if isinstance(origin_type, type):
-            return cls._is_subclass_of(message_type, origin_type)
+            return cls.is_subclass_of(message_type, origin_type)
         return message_type is expected_type
 
     @classmethod
-    def _evaluate_type_compatibility(
+    def evaluate_type_compatibility(
         cls,
         expected_type: t.TypeHintSpecifier,
         message_type: t.MessageTypeSpecifier,
@@ -237,12 +237,12 @@ class FlextUtilitiesChecker:
             The resulting ``bool``.
 
         """
-        object_check = cls._check_object_type_compatibility(expected_type)
+        object_check = cls.check_object_type_compatibility(expected_type)
         if object_check:
             return object_check
         origin_type = get_origin(expected_type) or expected_type
         message_origin = get_origin(message_type) or message_type
-        dict_check = cls._check_dict_compatibility(
+        dict_check = cls.check_dict_compatibility(
             expected_type,
             message_type,
             origin_type,
@@ -251,16 +251,16 @@ class FlextUtilitiesChecker:
         if dict_check:
             return dict_check
         if isinstance(message_type, type) or hasattr(message_type, "__origin__"):
-            return cls._handle_type_or_origin_check(
+            return cls.handle_type_or_origin_check(
                 expected_type,
                 message_type,
                 origin_type,
                 message_origin,
             )
-        return cls._handle_instance_check(message_type, origin_type)
+        return cls.handle_instance_check(message_type, origin_type)
 
     @classmethod
-    def _extract_generic_message_types(
+    def extract_generic_message_types(
         cls,
         handler_class: type,
     ) -> Sequence[t.TypeHintSpecifier]:
@@ -309,7 +309,7 @@ class FlextUtilitiesChecker:
         return metadata_types
 
     @classmethod
-    def _extract_message_type_from_handle(
+    def extract_message_type_from_handle(
         cls,
         handler_class: type,
     ) -> p.Result[t.TypeHintSpecifier]:
@@ -331,15 +331,15 @@ class FlextUtilitiesChecker:
                 c.ERR_CHECKER_HANDLER_HANDLE_NOT_CALLABLE,
             )
         handle_method = handle_method_raw
-        signature_result = cls._get_method_signature(handle_method)
+        signature_result = cls.get_method_signature(handle_method)
         if signature_result.failure:
             return r[t.TypeHintSpecifier].from_failure(signature_result)
         signature = signature_result.unwrap()
-        type_hints = cls._get_type_hints_safe(handle_method, handler_class)
+        type_hints = cls.get_type_hints_safe(handle_method, handler_class)
         for name, parameter in signature.parameters.items():
             if name == c.FRAME_SELF_KEY:
                 continue
-            return cls._extract_message_type_from_parameter(parameter, type_hints, name)
+            return cls.extract_message_type_from_parameter(parameter, type_hints, name)
         return r[t.TypeHintSpecifier].fail(c.ERR_CHECKER_NO_MESSAGE_PARAMETER)
 
     @classmethod
@@ -357,7 +357,7 @@ class FlextUtilitiesChecker:
         if not accepted_types or message_type is None:
             return False
         for expected_type in accepted_types:
-            if cls._evaluate_type_compatibility(expected_type, message_type):
+            if cls.evaluate_type_compatibility(expected_type, message_type):
                 return True
         return False
 
@@ -373,10 +373,10 @@ class FlextUtilitiesChecker:
 
         """
         message_types: MutableSequence[t.TypeHintSpecifier] = []
-        generic_types = cls._extract_generic_message_types(handler_class)
+        generic_types = cls.extract_generic_message_types(handler_class)
         message_types.extend(generic_types)
         if not message_types:
-            explicit_type_result = cls._extract_message_type_from_handle(handler_class)
+            explicit_type_result = cls.extract_message_type_from_handle(handler_class)
             if explicit_type_result.success:
                 message_types.append(explicit_type_result.unwrap())
         return tuple(message_types)

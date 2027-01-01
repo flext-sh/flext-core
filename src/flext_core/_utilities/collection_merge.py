@@ -27,19 +27,19 @@ class FlextUtilitiesCollectionMerge:
     """Mapping-merge strategies + dispatcher (`merge_mappings`)."""
 
     @staticmethod
-    def _is_json_mapping(
+    def is_json_mapping(
         value: p.AttributeProbe,
     ) -> TypeGuard[t.JsonMapping]:
         return isinstance(value, Mapping)
 
     @staticmethod
-    def _is_json_list(
+    def is_json_list(
         value: p.AttributeProbe,
     ) -> TypeGuard[t.MutableJsonList]:
         return isinstance(value, list)
 
     @staticmethod
-    def _merge_deep_single_key(
+    def merge_deep_single_key(
         result: t.MutableJsonMapping,
         key: str,
         value: t.JsonValue,
@@ -51,10 +51,10 @@ class FlextUtilitiesCollectionMerge:
 
         """
         current_val = result.get(key)
-        if FlextUtilitiesCollectionMerge._is_json_mapping(
+        if FlextUtilitiesCollectionMerge.is_json_mapping(
             current_val,
-        ) and FlextUtilitiesCollectionMerge._is_json_mapping(value):
-            nested = FlextUtilitiesCollectionMerge._merge_deep(current_val, value)
+        ) and FlextUtilitiesCollectionMerge.is_json_mapping(value):
+            nested = FlextUtilitiesCollectionMerge.merge_deep(current_val, value)
             if nested.failure:
                 return r[bool].from_failure(nested)
             result[key] = FlextUtilitiesPydantic.normalize_to_json_value(nested.value)
@@ -63,7 +63,7 @@ class FlextUtilitiesCollectionMerge:
         return r[bool].ok(value=True)
 
     @staticmethod
-    def _merge_replace(
+    def merge_replace(
         other: t.JsonMapping,
         base: t.JsonMapping,
     ) -> p.Result[t.JsonMapping]:
@@ -78,7 +78,7 @@ class FlextUtilitiesCollectionMerge:
         return r[t.JsonMapping].ok(result)
 
     @staticmethod
-    def _merge_filter_none(
+    def merge_filter_none(
         other: t.JsonMapping,
         base: t.JsonMapping,
     ) -> p.Result[t.JsonMapping]:
@@ -93,7 +93,7 @@ class FlextUtilitiesCollectionMerge:
         return r[t.JsonMapping].ok(result)
 
     @staticmethod
-    def _merge_filter_empty(
+    def merge_filter_empty(
         other: t.JsonMapping,
         base: t.JsonMapping,
     ) -> p.Result[t.JsonMapping]:
@@ -112,7 +112,7 @@ class FlextUtilitiesCollectionMerge:
         return r[t.JsonMapping].ok(result)
 
     @staticmethod
-    def _merge_append(
+    def merge_append(
         other: t.JsonMapping,
         base: t.JsonMapping,
     ) -> p.Result[t.JsonMapping]:
@@ -125,9 +125,9 @@ class FlextUtilitiesCollectionMerge:
         result: t.MutableJsonMapping = dict(other)
         for key, value in base.items():
             current_val = result.get(key)
-            if FlextUtilitiesCollectionMerge._is_json_list(
+            if FlextUtilitiesCollectionMerge.is_json_list(
                 current_val,
-            ) and FlextUtilitiesCollectionMerge._is_json_list(value):
+            ) and FlextUtilitiesCollectionMerge.is_json_list(value):
                 result[key] = FlextUtilitiesPydantic.normalize_to_json_value([
                     *current_val,
                     *value,
@@ -137,7 +137,7 @@ class FlextUtilitiesCollectionMerge:
         return r[t.JsonMapping].ok(result)
 
     @staticmethod
-    def _merge_deep(
+    def merge_deep(
         other: t.JsonMapping,
         base: t.JsonMapping,
     ) -> p.Result[t.JsonMapping]:
@@ -149,7 +149,7 @@ class FlextUtilitiesCollectionMerge:
         """
         result: t.MutableJsonMapping = dict(other)
         for key, value in base.items():
-            merge_result = FlextUtilitiesCollectionMerge._merge_deep_single_key(
+            merge_result = FlextUtilitiesCollectionMerge.merge_deep_single_key(
                 result,
                 key,
                 value,
@@ -167,13 +167,13 @@ class FlextUtilitiesCollectionMerge:
             ],
         ]
     ] = {
-        c.MergeStrategy.REPLACE: _merge_replace,
-        c.MergeStrategy.OVERRIDE: _merge_replace,
-        c.MergeStrategy.FILTER_NONE: _merge_filter_none,
-        c.MergeStrategy.FILTER_EMPTY: _merge_filter_empty,
-        c.MergeStrategy.FILTER_BOTH: _merge_filter_empty,
-        c.MergeStrategy.APPEND: _merge_append,
-        c.MergeStrategy.DEEP: _merge_deep,
+        c.MergeStrategy.REPLACE: merge_replace,
+        c.MergeStrategy.OVERRIDE: merge_replace,
+        c.MergeStrategy.FILTER_NONE: merge_filter_none,
+        c.MergeStrategy.FILTER_EMPTY: merge_filter_empty,
+        c.MergeStrategy.FILTER_BOTH: merge_filter_empty,
+        c.MergeStrategy.APPEND: merge_append,
+        c.MergeStrategy.DEEP: merge_deep,
     }
 
     @staticmethod

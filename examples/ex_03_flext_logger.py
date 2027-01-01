@@ -12,17 +12,8 @@ from pathlib import Path
 from typing import override
 
 from examples import ExamplesFlextShared, c, m, p, t, u
+from examples._utilities.ex_03_flext_logger import ExamplesFlextUtilitiesEx03FlextLogger
 from flext_core import FlextContainer, FlextSettings
-
-
-def _raise_value_error(message: str) -> None:
-    """Raise the logged example error.
-
-    Raises:
-        ValueError: Always.
-
-    """
-    raise ValueError(message)
 
 
 class ExamplesFlextLogger(ExamplesFlextShared):
@@ -55,7 +46,7 @@ class ExamplesFlextLogger(ExamplesFlextShared):
         """
         message = "boom"
         try:
-            _raise_value_error(message)
+            ExamplesFlextUtilitiesEx03FlextLogger.raise_value_error(message)
         except ValueError as exc:
             return ExamplesFlextLogger._ok(logger.exception(label, exception=exc))
         msg = f"expected ValueError({message!r}) was not raised"

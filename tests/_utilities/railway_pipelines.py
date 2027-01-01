@@ -8,17 +8,15 @@ from __future__ import annotations
 
 from typing import cast
 
-from tests import c, e, p, r
+from tests import c, e, p, r, t
 from tests._utilities import TestsFlextUtilitiesRailwayServices
-
-type _V1Payload = str | p.Tests.User | p.Tests.EmailResponse
 
 
 class TestsFlextUtilitiesRailwayPipelines(TestsFlextUtilitiesRailwayServices):
     """Railway pipeline helpers."""
 
     @staticmethod
-    def _v1_email_view(value: _V1Payload) -> str:
+    def v1_email_view(value: t.Tests.V1Payload) -> str:
         """Project one V1 pipeline payload onto its email view.
 
         Returns:
@@ -28,7 +26,7 @@ class TestsFlextUtilitiesRailwayPipelines(TestsFlextUtilitiesRailwayServices):
         return value.email if isinstance(value, p.Tests.User) else str(value)
 
     @staticmethod
-    def _v1_send_email(value: _V1Payload) -> p.Result[p.Tests.EmailResponse]:
+    def v1_send_email(value: t.Tests.V1Payload) -> p.Result[p.Tests.EmailResponse]:
         """Send one V1 pipeline email for the current payload.
 
         Returns:
@@ -43,14 +41,14 @@ class TestsFlextUtilitiesRailwayPipelines(TestsFlextUtilitiesRailwayServices):
         ).execute()
 
     @staticmethod
-    def _v1_identity_response(
+    def v1_identity_response(
         response: p.Tests.EmailResponse,
     ) -> p.Tests.EmailResponse:
         """Return one V1 pipeline email response unchanged."""
         return response
 
     @staticmethod
-    def _v1_status_view(value: _V1Payload) -> str:
+    def v1_status_view(value: t.Tests.V1Payload) -> str:
         """Project one V1 pipeline payload onto its status view.
 
         Returns:
@@ -85,13 +83,13 @@ class TestsFlextUtilitiesRailwayPipelines(TestsFlextUtilitiesRailwayServices):
         )
         for operation in case.operations:
             if operation == "get_email":
-                result = result.map(TestsFlextUtilitiesRailwayPipelines._v1_email_view)
+                result = result.map(TestsFlextUtilitiesRailwayPipelines.v1_email_view)
             elif operation == "send_email":
                 result = result.flat_map(
-                    TestsFlextUtilitiesRailwayPipelines._v1_send_email
-                ).map(TestsFlextUtilitiesRailwayPipelines._v1_identity_response)
+                    TestsFlextUtilitiesRailwayPipelines.v1_send_email
+                ).map(TestsFlextUtilitiesRailwayPipelines.v1_identity_response)
             elif operation == "get_status":
-                result = result.map(TestsFlextUtilitiesRailwayPipelines._v1_status_view)
+                result = result.map(TestsFlextUtilitiesRailwayPipelines.v1_status_view)
         return cast("p.ResultView[str | p.Tests.User | p.Tests.EmailResponse]", result)
 
     @staticmethod

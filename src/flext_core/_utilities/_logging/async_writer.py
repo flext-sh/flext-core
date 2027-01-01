@@ -27,7 +27,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
         self.queue: queue.Queue[p.AsyncLogJob] = queue.Queue(maxsize=c.MAX_ITEMS)
         self.stop_event = threading.Event()
         self.thread = threading.Thread(
-            target=self._worker,
+            target=self.worker,
             daemon=True,
             name="flext-async-log-writer",
         )
@@ -47,7 +47,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
     @override
     def flush(self) -> None:
         """Wait for submitted writes and propagate the first native failure."""
-        completion = self._admit(None)
+        completion = self.admit(None)
         _ = completion.result()
 
     def drain(self) -> None:
@@ -57,7 +57,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
             TimeoutError: If the stream does not accept them in time.
 
         """
-        completion = self._admit(None)
+        completion = self.admit(None)
         if not wait((completion,), timeout=c.LOG_SHUTDOWN_JOIN_SECONDS).done:
             msg = "Async log writer did not finish before shutdown timeout"
             raise TimeoutError(msg)
@@ -82,7 +82,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
             raise TimeoutError(msg)
         atexit.unregister(self.shutdown)
         with self._admission:
-            self._raise_failure()
+            self.raise_failure()
 
     @override
     def write(self, s: str, /) -> int:
@@ -92,10 +92,10 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
             The number of characters admitted to the output queue.
 
         """
-        _ = self._admit(s)
+        _ = self.admit(s)
         return len(s)
 
-    def _admit(self, text: str | None) -> t.LoggingWriteCompletion:
+    def admit(self, text: str | None) -> t.LoggingWriteCompletion:
         """Admit typed work atomically with worker failure and termination.
 
         Returns:
@@ -108,7 +108,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
         """
         completion: t.LoggingWriteCompletion = Future()
         with self._admission:
-            self._raise_failure()
+            self.raise_failure()
             self._check_open()
             if self.stop_event.is_set():
                 msg = "I/O operation on stopped async log writer"
@@ -117,7 +117,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
                 if not c.ASYNC_BLOCK_ON_FULL:
                     raise queue.Full
                 self._admission.wait()
-                self._raise_failure()
+                self.raise_failure()
                 self._check_open()
                 if self.stop_event.is_set():
                     msg = "I/O operation on stopped async log writer"
@@ -126,12 +126,12 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
             self.queue.put_nowait(job)
         return completion
 
-    def _raise_failure(self) -> None:
+    def raise_failure(self) -> None:
         failure = self._failure
         if failure is not None:
             raise failure
 
-    def _worker(self) -> None:
+    def worker(self) -> None:
         """Write serially and transfer the original failure to each Future."""
         while True:
             try:
@@ -151,7 +151,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
                 self.queue.task_done()
                 continue
             try:
-                written = self._write_job(job)
+                written = self.write_job(job)
             # A user-owned sink can raise any Exception. Deliver that exact
             # object to the caller's Future, rather than logging or hiding it.
             except Exception as failure:  # ruff: ignore[catch-exception-or-base-exception] - intentional broad catch to deliver any sink failure to the caller Future
@@ -165,7 +165,7 @@ class FlextUtilitiesLoggingAsyncWriter(FlextUtilitiesLoggingStream.TextStream):
                 job.completion.set_result(written)
             self.queue.task_done()
 
-    def _write_job(self, job: p.AsyncLogJob) -> int:
+    def write_job(self, job: p.AsyncLogJob) -> int:
         """Let a native Future retain every sink failure for the caller.
 
         Returns:

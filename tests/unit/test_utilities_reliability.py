@@ -16,64 +16,12 @@ from typing import TYPE_CHECKING
 from flext_infra import FlextInfraTestRunner
 
 from tests import m, p, r, tm, u
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from tests._utilities.utilities_reliability import (
+    TestsFlextUtilitiesUtilitiesReliability,
+)
 
 if TYPE_CHECKING:
     from typing import Final
-
-
-def _counting_operation(
-    fail_before: int,
-    success_value: int,
-) -> tuple[Callable[[], p.Result[int]], list[int]]:
-    """Build an operation that fails ``fail_before`` times then succeeds.
-
-    Returns the operation plus the shared attempts log so callers can assert how
-    many times the public ``retry`` contract invoked the operation.
-
-    Returns:
-        The resulting ``tuple[Callable[[], p.Result[int]], list[int]]``.
-
-    """
-    attempts: list[int] = []
-
-    def op() -> p.Result[int]:
-        attempts.append(len(attempts))
-        if len(attempts) >= fail_before:
-            return r[int].ok(success_value)
-        return r[int].fail("transient")
-
-    return op, attempts
-
-
-def _raising_result_operation(exc: Exception) -> Callable[[], p.Result[int]]:
-    """Build a Result-returning operation that raises ``exc`` on every call.
-
-    Returns:
-        The resulting ``Callable[[], p.Result[int]]``.
-
-    """
-
-    def op() -> p.Result[int]:
-        raise exc
-
-    return op
-
-
-def _raising_value_operation(exc: Exception) -> Callable[[], int]:
-    """Build a plain-value operation that raises ``exc`` on every call.
-
-    Returns:
-        The resulting ``Callable[[], int]``.
-
-    """
-
-    def op() -> int:
-        raise exc
-
-    return op
 
 
 class TestsFlextCoreUtilitiesReliability:
@@ -85,7 +33,7 @@ class TestsFlextCoreUtilitiesReliability:
 
     def test_retry_returns_first_attempt_result_when_operation_succeeds(self) -> None:
         """Test retry returns first attempt result when operation succeeds."""
-        op, attempts = _counting_operation(
+        op, attempts = TestsFlextUtilitiesUtilitiesReliability.counting_operation(
             fail_before=1,
             success_value=self.SUCCESS_VALUE,
         )
@@ -98,7 +46,7 @@ class TestsFlextCoreUtilitiesReliability:
 
     def test_retry_recovers_after_transient_failures(self) -> None:
         """Test retry recovers after transient failures."""
-        op, attempts = _counting_operation(
+        op, attempts = TestsFlextUtilitiesUtilitiesReliability.counting_operation(
             fail_before=3,
             success_value=self.SUCCESS_VALUE,
         )
@@ -111,7 +59,7 @@ class TestsFlextCoreUtilitiesReliability:
 
     def test_retry_reports_failure_after_exhausting_attempts(self) -> None:
         """Test retry reports failure after exhausting attempts."""
-        op, attempts = _counting_operation(
+        op, attempts = TestsFlextUtilitiesUtilitiesReliability.counting_operation(
             fail_before=99,
             success_value=self.SUCCESS_VALUE,
         )
@@ -146,7 +94,9 @@ class TestsFlextCoreUtilitiesReliability:
     def test_retry_surfaces_exception_message_when_all_attempts_raise() -> None:
         """Test retry surfaces exception message when all attempts raise."""
         result: p.Result[int] = u.retry(
-            _raising_result_operation(RuntimeError("still broken")),
+            TestsFlextUtilitiesUtilitiesReliability.raising_result_operation(
+                RuntimeError("still broken")
+            ),
             max_attempts=2,
             delay_seconds=0.0,
         )
@@ -171,7 +121,7 @@ class TestsFlextCoreUtilitiesReliability:
 
     def test_retry_accepts_configuration_via_options_model(self) -> None:
         """Test retry accepts configuration via options model."""
-        op, attempts = _counting_operation(
+        op, attempts = TestsFlextUtilitiesUtilitiesReliability.counting_operation(
             fail_before=2,
             success_value=self.SUCCESS_VALUE,
         )
@@ -196,7 +146,9 @@ class TestsFlextCoreUtilitiesReliability:
     def test_try_translates_configured_exception_into_labeled_failure() -> None:
         """Test try translates configured exception into labeled failure."""
         result: p.Result[int] = u.try_(
-            _raising_value_operation(ValueError("boom")),
+            TestsFlextUtilitiesUtilitiesReliability.raising_value_operation(
+                ValueError("boom")
+            ),
             catch=ValueError,
             op_name="parse",
         )
@@ -210,7 +162,12 @@ class TestsFlextCoreUtilitiesReliability:
     def test_try_propagates_exception_outside_configured_catch() -> None:
         """Test try propagates exception outside configured catch."""
         with FlextInfraTestRunner.nodes.raises(KeyError):
-            u.try_(_raising_value_operation(KeyError("k")), catch=ValueError)
+            u.try_(
+                TestsFlextUtilitiesUtilitiesReliability.raising_value_operation(
+                    KeyError("k")
+                ),
+                catch=ValueError,
+            )
 
     # -- guard_result -----------------------------------------------------
 
@@ -233,7 +190,9 @@ class TestsFlextCoreUtilitiesReliability:
     def test_guard_result_translates_exception_into_labeled_failure() -> None:
         """Test guard result translates exception into labeled failure."""
         result: p.Result[int] = u.guard_result(
-            _raising_result_operation(RuntimeError("io down")),
+            TestsFlextUtilitiesUtilitiesReliability.raising_result_operation(
+                RuntimeError("io down")
+            ),
             catch=RuntimeError,
             op_name="io",
         )
@@ -247,7 +206,12 @@ class TestsFlextCoreUtilitiesReliability:
     def test_guard_result_propagates_exception_outside_configured_catch() -> None:
         """Test guard result propagates exception outside configured catch."""
         with FlextInfraTestRunner.nodes.raises(KeyError):
-            u.guard_result(_raising_result_operation(KeyError("k")), catch=ValueError)
+            u.guard_result(
+                TestsFlextUtilitiesUtilitiesReliability.raising_result_operation(
+                    KeyError("k")
+                ),
+                catch=ValueError,
+            )
 
     # -- RetryOptions model ----------------------------------------------
 

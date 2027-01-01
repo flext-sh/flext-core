@@ -6,8 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from flext_infra import FlextInfraTestRunner
 
 from tests import (
@@ -23,23 +21,7 @@ from tests import (
     tm,
     u,
 )
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-
-def _is_same(expected: object) -> Callable[[object], bool]:
-    """Build a typed identity predicate for ``tm.that(where=...)``.
-
-    Returns:
-        The resulting ``Callable[[object], bool]``.
-
-    """
-
-    def matches(candidate: object) -> bool:
-        return candidate is expected
-
-    return matches
+from tests._utilities.registry import TestsFlextUtilitiesRegistry
 
 
 class TestsFlextCoreRegistry:
@@ -232,7 +214,7 @@ class TestsFlextCoreRegistry:
             )
             tm.that(
                 registry.fetch_plugin("identity", "payload", scope=scope).value,
-                where=_is_same(plugin),
+                where=TestsFlextUtilitiesRegistry.is_same(plugin),
             )
         finally:
             tm.that(
@@ -262,7 +244,7 @@ class TestsFlextCoreRegistry:
             )
             tm.that(
                 registry.fetch_plugin("bound", "method", scope=scope).value,
-                where=_is_same(original),
+                where=TestsFlextUtilitiesRegistry.is_same(original),
             )
         finally:
             tm.that(

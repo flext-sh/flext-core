@@ -33,16 +33,7 @@ from tests import (
     t,
     tm,
 )
-
-
-def _increment_step(value: int) -> p.Result[int]:
-    """Fallible increment used to exercise ``flat_map`` bindings.
-
-    Returns:
-        The resulting ``p.Result[int]``.
-
-    """
-    return r[int].ok(value + 1)
+from tests._utilities.public_api_contract import TestsFlextUtilitiesPublicApiContract
 
 
 class TestsFlextCorePublicApiContract:
@@ -145,8 +136,14 @@ class TestsFlextCorePublicApiContract:
     def test_flat_map_chains_success_and_short_circuits_failure() -> None:
         """``flat_map`` binds the next fallible step, skipping it on failure."""
         # Arrange / Act
-        chained = r[int].ok(3).flat_map(_increment_step)
-        short = r[int].fail("boom").flat_map(_increment_step)
+        chained = (
+            r[int].ok(3).flat_map(TestsFlextUtilitiesPublicApiContract.increment_step)
+        )
+        short = (
+            r[int]
+            .fail("boom")
+            .flat_map(TestsFlextUtilitiesPublicApiContract.increment_step)
+        )
         # Assert
         tm.that(chained.value, eq=4)
         tm.that(short.failure is True, truth=True)

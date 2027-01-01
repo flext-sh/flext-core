@@ -12,16 +12,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import operator
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import c, e, m, p, tm
-
-type FailureFactory = Callable[[], p.Result[bool]]
+from tests import c, e, m, p, t, tm
 
 FAILURES: Sequence[
-    tuple[str, FailureFactory, str, str, Mapping[str, str | int | None]]
+    tuple[str, t.Tests.FailureFactory, str, str, Mapping[str, str | int | None]]
 ] = [
     (
         "config",
@@ -121,10 +119,9 @@ FAILURES: Sequence[
     ),
 ]
 
-type ErrorFactory = Callable[[], e.BaseError]
 
 STRUCTURED_ERRORS: Sequence[
-    tuple[str, ErrorFactory, str, str, Mapping[str, str | int | None]]
+    tuple[str, t.Tests.ErrorFactory, str, str, Mapping[str, str | int | None]]
 ] = [
     (
         "validation",
@@ -249,7 +246,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
     )
     def test_structured_errors_expose_public_contract(
         name: str,
-        factory: ErrorFactory,
+        factory: t.Tests.ErrorFactory,
         expected_domain: str,
         expected_code: str,
         expected_payload: Mapping[str, str | int | None],
@@ -277,7 +274,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
     )
     def test_structured_errors_are_raisable_and_preserve_contract(
         name: str,
-        factory: ErrorFactory,
+        factory: t.Tests.ErrorFactory,
         expected_domain: str,
         expected_code: str,
         expected_payload: Mapping[str, str | int | None],
@@ -363,7 +360,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
     )
     def test_failure_factories_return_public_result_contract(
         name: str,
-        factory: FailureFactory,
+        factory: t.Tests.FailureFactory,
         expected_fragment: str,
         expected_code: str,
         expected_data: Mapping[str, str | int | None],
@@ -390,7 +387,7 @@ class TestsFlextCoreExceptionsStructuredContracts:
     )
     def test_failure_results_honor_combinator_contract(
         name: str,
-        factory: FailureFactory,
+        factory: t.Tests.FailureFactory,
         expected_fragment: str,
         expected_code: str,
         expected_data: Mapping[str, str | int | None],

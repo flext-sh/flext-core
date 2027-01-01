@@ -42,11 +42,11 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
             The resulting ``T``.
 
         """
-        opts, fp = FlextUtilitiesParser._resolve_opts(options, kwargs)
-        return FlextUtilitiesParser._dispatch(value, target, opts, fp, kwargs)
+        opts, fp = FlextUtilitiesParser.resolve_opts(options, kwargs)
+        return FlextUtilitiesParser.dispatch(value, target, opts, fp, kwargs)
 
     @staticmethod
-    def _dispatch[T](
+    def dispatch[T](
         value: t.JsonPayload,
         target: type[T],
         opts: p.ParseOptions[T],
@@ -62,7 +62,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
         resolved_value: T
         if value is None:
             default_result_initial: p.Result[T] = (
-                FlextUtilitiesParser._parse_with_default(
+                FlextUtilitiesParser.parse_with_default(
                     opts,
                     c.ERR_PARSER_VALUE_IS_NONE.format(field_prefix=fp),
                 )
@@ -73,14 +73,14 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
         else:
             match target:
                 case tgt if issubclass(tgt, StrEnum):
-                    enum_result: p.Result[T] = FlextUtilitiesParser._parse_try_enum(
+                    enum_result: p.Result[T] = FlextUtilitiesParser.parse_try_enum(
                         value,
                         target,
                         options=None,
                         **kwargs,
                     )
                     resolved_value = (
-                        FlextUtilitiesParser._parse_with_default(
+                        FlextUtilitiesParser.parse_with_default(
                             opts,
                             r.require_error(enum_result),
                         ).unwrap()
@@ -88,14 +88,14 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
                         else enum_result.value
                     )
                 case tgt if FlextUtilitiesGuardsTypeModel.model_type(tgt):
-                    model_result: p.Result[T] = FlextUtilitiesParser._parse_try_model(
+                    model_result: p.Result[T] = FlextUtilitiesParser.parse_try_model(
                         value,
                         target,
                         options=None,
                         **kwargs,
                     )
                     resolved_value = (
-                        FlextUtilitiesParser._parse_with_default(
+                        FlextUtilitiesParser.parse_with_default(
                             opts,
                             r.require_error(model_result),
                         ).unwrap()
@@ -103,7 +103,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
                         else model_result.value
                     )
                 case tgt if tgt in {int, float, str, bool}:
-                    prim: T | None = FlextUtilitiesParser._parse_try_primitive(
+                    prim: T | None = FlextUtilitiesParser.parse_try_primitive(
                         value,
                         target,
                         options=None,
@@ -111,7 +111,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
                     resolved_value = (
                         prim
                         if prim is not None
-                        else FlextUtilitiesParser._parse_with_default(
+                        else FlextUtilitiesParser.parse_with_default(
                             opts,
                             c.ERR_PARSER_PARSE_FAILED_FOR_TARGET.format(
                                 field_prefix=fp,
@@ -121,7 +121,7 @@ class FlextUtilitiesParser(FlextUtilitiesParserTargets):
                         ).unwrap()
                     )
                 case _:
-                    resolved_value = FlextUtilitiesParser._parse_try_direct(
+                    resolved_value = FlextUtilitiesParser.parse_try_direct(
                         value,
                         target,
                         options=None,

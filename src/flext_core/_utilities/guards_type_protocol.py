@@ -46,9 +46,9 @@ class FlextUtilitiesGuardsTypeProtocol(
         matched = False
         if isinstance(type_spec, str):
             type_name = type_spec.lower()
-            protocol_specs = FlextUtilitiesGuardsTypeProtocol._get_protocol_specs()
+            protocol_specs = FlextUtilitiesGuardsTypeProtocol.get_protocol_specs()
             if type_name in protocol_specs:
-                matched = FlextUtilitiesGuardsTypeProtocol._check_protocol(
+                matched = FlextUtilitiesGuardsTypeProtocol.check_protocol(
                     value,
                     type_name,
                 )
@@ -59,7 +59,7 @@ class FlextUtilitiesGuardsTypeProtocol(
                         value,
                         (m.BaseModel, m.RootModel),
                     )
-                ) and FlextUtilitiesGuardsTypeProtocol._run_string_type_check(
+                ) and FlextUtilitiesGuardsTypeProtocol.run_string_type_check(
                     type_name,
                     value,
                 )
@@ -67,10 +67,10 @@ class FlextUtilitiesGuardsTypeProtocol(
             matched = isinstance(value, type_spec)
         elif isinstance(type_spec, type):
             protocol_name = (
-                FlextUtilitiesGuardsTypeProtocol._get_protocol_type_map().get(type_spec)
+                FlextUtilitiesGuardsTypeProtocol.get_protocol_type_map().get(type_spec)
             )
             if protocol_name is not None:
-                matched = FlextUtilitiesGuardsTypeProtocol._check_protocol(
+                matched = FlextUtilitiesGuardsTypeProtocol.check_protocol(
                     value,
                     protocol_name,
                 )

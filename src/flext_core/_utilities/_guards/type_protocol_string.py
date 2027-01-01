@@ -19,7 +19,7 @@ class FlextUtilitiesGuardsTypeProtocolString:
     """Evaluate the named predicates used by protocol guards."""
 
     @staticmethod
-    def _run_string_type_check(type_name: str, value: p.ProtocolGuardInput) -> bool:
+    def run_string_type_check(type_name: str, value: p.ProtocolGuardInput) -> bool:
         """Match a named type or a non-empty collection.
 
         Returns:

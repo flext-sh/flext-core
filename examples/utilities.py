@@ -6,11 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import u
+from flext_core import FlextUtilities
 
 
-class ExamplesFlextUtilities:
+class ExamplesFlextUtilities(FlextUtilities):
     """Utilities facade for examples."""
 
 
-__all__: list[str] = ["u"]
+u = ExamplesFlextUtilities
+__all__: list[str] = ["ExamplesFlextUtilities", "u"]
